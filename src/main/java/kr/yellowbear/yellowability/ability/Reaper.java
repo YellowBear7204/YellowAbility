@@ -1,0 +1,128 @@
+package kr.yellowbear.yellowability.ability;
+
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.entity.*;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.*;
+
+/** 사신 (S) 1.3.7: 철괴 타격 → 맞은 플레이어와 함께 80칸 위 기반암 상자(바깥 17×17, 안 15×15×6)에 15초. 처치 패시브는 없앰 */
+public class Reaper extends Ability {
+    public Reaper() {
+        super("reaper", "사신", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.HIT, 60, 15,
+                "철괴 타격: 맞은 플레이어와 함께 높이 80칸 위 기반암 결투장(바깥 17×17, 안쪽 빈 공간 15×15, 높이 6칸)에 15초 동안 갇힘. 자신은 힘 I·저항 I, 상대는 실명 I·나약함 I (15초). 끝나면 결투장은 사라지고 살아남은 사람은 원래 위치로 돌아감", null);
+    }
+
+    @Override
+    public int duration() { return 15; }
+
+    /** 결투장 하나 */
+    static final class Duel {
+        Player reaper, foe; Location reaperFrom, foeFrom; final List<Block> placed = new ArrayList<>(); BoundingBoxHolder box; BukkitTask task; boolean over;
+    }
+    record BoundingBoxHolder(World w, int x0, int y0, int z0, int x1, int y1, int z1) {}
+    static final Set<UUID> inDuel = new HashSet<>();
+    private final Map<UUID, Duel> duels = new HashMap<>();
+
+    @Override
+    public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
+        if (!(target instanceof Player t) || t.getGameMode() == GameMode.SPECTATOR) return fail(p, "플레이어에게만 쓸 수 있어요");
+        if (inDuel.contains(p.getUniqueId()) || inDuel.contains(t.getUniqueId())) return fail(p, "이미 결투장에 있어요");
+        World w = p.getWorld();
+        int cx = p.getLocation().getBlockX(), cz = p.getLocation().getBlockZ();
+        int y = Math.min(p.getLocation().getBlockY() + 80, w.getMaxHeight() - 9);
+        Duel d = new Duel();
+        d.reaper = p; d.foe = t; d.reaperFrom = p.getLocation().clone(); d.foeFrom = t.getLocation().clone();
+        d.box = new BoundingBoxHolder(w, cx - 7, y + 1, cz - 7, cx + 7, y + 6, cz + 7); // 안쪽 빈 공간
+        if (!listening) { listening = true; Bukkit.getPluginManager().registerEvents(new Guard(), plugin()); }
+        var rm = plugin().restore();
+        for (int x = cx - 8; x <= cx + 8; x++) for (int z = cz - 8; z <= cz + 8; z++) for (int dy = 0; dy <= 7; dy++) {
+            boolean wall = x == cx - 8 || x == cx + 8 || z == cz - 8 || z == cz + 8 || dy == 0 || dy == 7;
+            boolean lamp = !wall && dy == 6 && Math.floorMod(x - cx, 4) == 1 && Math.floorMod(z - cz, 4) == 1;
+            if (!wall && !lamp) continue;
+            Block b = w.getBlockAt(x, y + dy, z);
+            if (!b.getType().isAir()) continue; // 원래 공기인 곳에만
+            rm.record(b);
+            if (lamp) { b.setType(Material.LIGHT, false); if (b.getBlockData() instanceof org.bukkit.block.data.Levelled lv) { lv.setLevel(15); b.setBlockData(lv, false); } }
+            else b.setType(Material.BEDROCK, false);
+            d.placed.add(b);
+        }
+        inDuel.add(p.getUniqueId()); inDuel.add(t.getUniqueId());
+        duels.put(p.getUniqueId(), d);
+        activate(p, duration());
+        Location rl = new Location(w, cx - 5.5, y + 1, cz + 0.5, -90, 0), tl = new Location(w, cx + 6.5, y + 1, cz + 0.5, 90, 0);
+        Bukkit.getScheduler().runTask(plugin(), () -> {
+            if (d.over) return;
+            p.teleport(rl); t.teleport(tl);
+            p.setFallDistance(0); t.setFallDistance(0);
+            buff(p, PotionEffectType.STRENGTH, duration(), 1);
+            buff(p, PotionEffectType.RESISTANCE, duration(), 1);
+            effect(t, PotionEffectType.BLINDNESS, duration(), 1);
+            effect(t, PotionEffectType.WEAKNESS, duration(), 1);
+            w.playSound(rl, Sound.ENTITY_WITHER_SPAWN, 0.7f, 1.2f);
+            w.spawnParticle(Particle.SOUL, tl.clone().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.05);
+            kr.yellowbear.yellowability.Msg.bar(t, "§5사신의 결투장으로 끌려왔어요! §7(" + duration() + "초)");
+        });
+        long end = System.currentTimeMillis() + duration() * 1000L + 100;
+        d.task = Bukkit.getScheduler().runTaskTimer(plugin(), () -> {
+            if (System.currentTimeMillis() >= end || !alive(d.reaper) || !alive(d.foe)) finish(d);
+        }, 5L, 5L);
+        return true;
+    }
+
+    private static boolean alive(Player x) { return x.isOnline() && !x.isDead() && x.getGameMode() != GameMode.SPECTATOR; }
+
+    /** 결투장을 없애고 살아남은 사람을 원래 위치로. 떨어진 아이템은 살아남은 사람의 원래 위치로 */
+    private void finish(Duel d) {
+        if (d.over) return;
+        d.over = true;
+        if (d.task != null) d.task.cancel();
+        duels.remove(d.reaper.getUniqueId(), d);
+        inDuel.remove(d.reaper.getUniqueId()); inDuel.remove(d.foe.getUniqueId());
+        var bx = d.box;
+        boolean ra = alive(d.reaper), fa = alive(d.foe);
+        Location drop = ra ? d.reaperFrom : fa ? d.foeFrom : d.reaperFrom;
+        if (ra && inBox(d.reaper.getLocation(), bx)) { d.reaper.teleport(d.reaperFrom); d.reaper.setFallDistance(0); }
+        if (fa && inBox(d.foe.getLocation(), bx)) { d.foe.teleport(d.foeFrom); d.foe.setFallDistance(0); }
+        for (Entity e : bx.w().getNearbyEntities(new org.bukkit.util.BoundingBox(bx.x0() - 1, bx.y0() - 2, bx.z0() - 1, bx.x1() + 2, bx.y1() + 3, bx.z1() + 2)))
+            if (e instanceof Item || e instanceof ExperienceOrb) e.teleport(drop);
+        for (Block b : d.placed) if (b.getType() == Material.BEDROCK || b.getType() == Material.LIGHT) b.setType(Material.AIR, false);
+        d.placed.clear();
+    }
+
+    private static boolean inBox(Location l, BoundingBoxHolder b) {
+        return l.getWorld() == b.w() && l.getX() >= b.x0() - 2 && l.getX() <= b.x1() + 3 && l.getZ() >= b.z0() - 2 && l.getZ() <= b.z1() + 3 && l.getY() >= b.y0() - 3;
+    }
+
+    private static boolean inside(Location l, BoundingBoxHolder b) {
+        return l != null && l.getWorld() == b.w() && l.getX() >= b.x0() && l.getX() < b.x1() + 1 && l.getZ() >= b.z0() && l.getZ() < b.z1() + 1 && l.getY() >= b.y0() - 0.1 && l.getY() < b.y1() + 1;
+    }
+
+    private boolean listening;
+
+    /** 결투 중에는 엔더진주·능력 순간이동으로 상자 밖에 나갈 수 없음 */
+    final class Guard implements org.bukkit.event.Listener {
+        @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.HIGH, ignoreCancelled = true)
+        public void onTp(org.bukkit.event.player.PlayerTeleportEvent e) {
+            Player pl = e.getPlayer();
+            if (!inDuel.contains(pl.getUniqueId()) || !alive(pl)) return;
+            var c = e.getCause();
+            boolean pearl = c == org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.ENDER_PEARL || c == org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT;
+            if (!pearl && (c != org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN || !plugin().game().fighting(pl))) return; // 명령어(/tp)·경기 끝·탈락 처리 이동은 막지 않음
+            for (Duel d : duels.values()) {
+                if (d.over || (d.reaper != pl && d.foe != pl) || !alive(d.reaper) || !alive(d.foe)) continue;
+                if (!inside(e.getTo(), d.box)) { e.setCancelled(true); kr.yellowbear.yellowability.Msg.bar(e.getPlayer(), "§5사신의 결투장에서는 밖으로 나갈 수 없어요"); }
+            }
+        }
+    }
+
+    /** 능력 회수·경기 끝·서버 꺼짐: 결투장 정리 */
+    @Override
+    public void reset(Player p) {
+        Duel d = duels.get(p.getUniqueId());
+        if (d != null) finish(d);
+    }
+}

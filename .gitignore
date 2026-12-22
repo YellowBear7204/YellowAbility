@@ -1,0 +1,15 @@
+# 빌드 결과
+build/
+out/
+.gradle/
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 서버·맵·백업 (올리지 않음)
+맵/
+원본_수정전/
+*.zip

@@ -1,0 +1,91 @@
+package kr.yellowbear.yellowability.ability;
+
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Block;
+import org.bukkit.entity.*;
+import org.bukkit.event.entity.*;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
+
+import java.util.*;
+
+/** 자폭 (B): 쓰러질 때 크게 폭발 */
+public class LastWord extends Ability {
+    public LastWord() {
+        super("lastword", "자폭", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+                "죽는 순간 크게 폭발: 주변 6칸 안 적에게 피해 25, 6~12칸 적에게 피해 18, 반경 약 12칸까지 일반 폭발처럼 블록을 부숨 (단단한 블록은 덜 부서지고 흑요석 등은 버팀, 아이템은 안 떨어짐, 경기가 끝나면 복원)", SAME);
+    }
+
+    @Override
+    public void onFatal(Player p, EntityDamageEvent e) {
+        var inv = p.getInventory();
+        if (inv.getItemInMainHand().getType() == Material.TOTEM_OF_UNDYING || inv.getItemInOffHand().getType() == Material.TOTEM_OF_UNDYING) return; // 토템으로 살아남음
+        org.bukkit.Location c = p.getLocation().add(0, 1, 0);
+        org.bukkit.World w = c.getWorld();
+        // 범위 12칸 전체에 큰 폭발 이펙트
+        w.spawnParticle(Particle.EXPLOSION_EMITTER, c, 4, 1.5, 1, 1.5, 0);
+        java.util.Random r = new java.util.Random();
+        for (int k = 0; k < 24; k++) {
+            double a = r.nextDouble() * Math.PI * 2, d = 3 + r.nextDouble() * (R - 3), y = (r.nextDouble() - 0.3) * 6;
+            w.spawnParticle(Particle.EXPLOSION_EMITTER, c.clone().add(Math.cos(a) * d, y, Math.sin(a) * d), 1, 0, 0, 0, 0);
+        }
+        w.spawnParticle(Particle.LARGE_SMOKE, c, 300, R / 2.0, 3, R / 2.0, 0.05);
+        w.spawnParticle(Particle.FLAME, c, 200, R / 2.0, 2, R / 2.0, 0.08);
+        w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 8f, 0.5f);
+        w.playSound(c, Sound.ENTITY_DRAGON_FIREBALL_EXPLODE, 6f, 0.6f);
+        w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 4f, 0.8f);
+        for (LivingEntity t : enemies(p, R)) hurt(p, t, t.getLocation().distance(p.getLocation()) <= 6 ? 25 : 18); // 처치는 자폭 능력자에게
+        blast(c);
+    }
+
+    /** 반경, 폭발 세기 (마크 폭발 계산으로 흙·돌 섞인 땅에서 약 12칸) */
+    private static final int R = 12;
+    private static final float POWER = 18f;
+    private static final int RAYS_PER_TICK = 1500;
+    private static double[][] rays;
+
+    /** 마크 폭발과 같은 방식: 사방으로 광선을 쏴서, 블록 폭발 저항만큼 힘이 줄며 힘이 남은 블록을 부숨. 폭발 피해·넉백·드롭 없음 */
+    private void blast(org.bukkit.Location c) {
+        if (rays == null) { // 정육면체 겉면 32x32 격자 방향 (마크는 16x16, 범위가 커서 촘촘하게)
+            java.util.List<double[]> l = new java.util.ArrayList<>();
+            int n = 32;
+            for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) for (int z = 0; z < n; z++) {
+                if (x != 0 && x != n - 1 && y != 0 && y != n - 1 && z != 0 && z != n - 1) continue;
+                double dx = x / (n - 1.0) * 2 - 1, dy = y / (n - 1.0) * 2 - 1, dz = z / (n - 1.0) * 2 - 1, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                l.add(new double[]{dx / len * 0.3, dy / len * 0.3, dz / len * 0.3});
+            }
+            rays = l.toArray(new double[0][]);
+        }
+        org.bukkit.World w = c.getWorld();
+        int minY = w.getMinHeight(), maxY = w.getMaxHeight();
+        var restore = plugin().restore();
+        java.util.Random rnd = new java.util.Random();
+        java.util.Set<org.bukkit.block.Block> done = new java.util.HashSet<>();
+        int[] at = {0};
+        org.bukkit.Bukkit.getScheduler().runTaskTimer(plugin(), task -> {
+            int end = Math.min(rays.length, at[0] + RAYS_PER_TICK);
+            for (; at[0] < end; at[0]++) {
+                double[] d = rays[at[0]];
+                float power = POWER * (0.7f + rnd.nextFloat() * 0.6f);
+                double x = c.getX(), y = c.getY(), z = c.getZ();
+                while (power > 0) {
+                    if (y < minY || y >= maxY) break;
+                    double dx = x - c.getX(), dy = y - c.getY(), dz = z - c.getZ();
+                    if (dx * dx + dy * dy + dz * dz > R * R) break;
+                    org.bukkit.block.Block b = w.getBlockAt((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+                    Material m = b.getType();
+                    if (!m.isAir()) power -= (m.getBlastResistance() + 0.3f) * 0.3f;
+                    if (power > 0 && !m.isAir() && !b.isLiquid() && m.getHardness() >= 0 && done.add(b)) {
+                        restore.recordWithNeighbours(b);
+                        b.setType(Material.AIR, false);
+                    }
+                    x += d[0]; y += d[1]; z += d[2];
+                    power -= 0.22500001f;
+                }
+            }
+            if (at[0] >= rays.length) task.cancel();
+        }, 1L, 1L);
+    }
+}

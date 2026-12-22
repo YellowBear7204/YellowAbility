@@ -1,0 +1,204 @@
+# YellowAbility 설정 (1.21.1 Spigot/Paper)
+# 시간 단위는 모두 초
+
+추첨:
+  확정대기시간: 90       # 이 시간 안에 예/아니오를 안 누르면 자동 확정
+  확정안내간격: 15       # 확정 안 한 사람이 있을 때 안내를 보내는 간격(초). 0이면 안 보냄
+  재추첨횟수: 1
+  중복허용: false        # 능력 수보다 인원이 많으면 자동으로 중복 허용
+
+무적사용: true           # 시작하고 잠시 피해를 받지 않게 함. false 면 무장을 받고 흩어진 뒤 바로 전투
+무적시간: 60             # 무적(준비) 시간
+시작위치흩어짐: true      # 준비 시작 때 경기장 안 무작위 위치로 이동 (팀전은 팀마다 한곳)
+시작위치방식: random      # random(경기장 안 무작위) / spawn(모두 월드 스폰) / points(시작위치목록에 한 사람·한 팀씩, 남으면 무작위). /ya startpos
+시작위치목록: []          # /ya startpos add 로 추가 ("월드;x;y;z;yaw;pitch")
+좌표알림: true            # 전투가 시작되고(무적이 끝난 뒤) 간격마다 생존자 좌표를 모두에게. /ya coords on|off
+좌표알림간격: 60          # 초
+탈락자숨김: true          # /ya alist 에서 탈락한 사람을 뺌. /ya alisthide on|off
+내구도무한: true          # 모든 아이템 내구도가 닳지 않음 (게임과 상관없이 늘). /ya durability on|off
+킬로그: true              # 처치하면 '…님과의 전투에서 승리하였습니다.'. false 면 승리 줄 없이 능력·탈락 줄만 (마크 기본 사망 문구는 늘 숨김). /ya killlog on|off
+종료이동: true            # 게임이 끝나면 모두 스폰으로 이동. false 면 그 자리에. /ya endtp on|off
+스코어보드:
+  사용: true             # 게임 중 오른쪽 스코어보드 (능력·쿨타임·지속시간·킬·어시스트). /ya scoreboard on|off
+  서버주소: ''           # 맨 아래 줄에 보일 서버 주소 (비우면 줄 없음). /ya scoreboard address <글>
+인벤세이브: false         # 죽어도 아이템·경험치 유지 (모든 월드 keepInventory). /ya keepinv on|off
+나가기보호: false        # 게임 중 나가도 탈락 안 하고 다시 들어오면 이어서 (무적 시간 중엔 늘 이어서). /ya quitsafe on|off
+스폰위치: ''             # /ya setspawn 으로 정한 정확한 스폰 (월드;X;Y;Z). 비우면 마크 월드 스폰
+시간고정: 'off'             # off / day(낮 6000) / night(밤 18000). 게임과 상관없이. /ya time
+날씨고정: 'off'             # off / clear(맑음) / rain(비). 게임과 상관없이. /ya weather
+
+게임시작때몹제거: true     # 시작할 때 경기장 안의 몹을 없앰. 길들인 동물·이름표 붙은 몹은 남김 (없앤 몹은 경기 후에도 돌아오지 않음)
+몹스폰막기: true          # 게임 전·중·후 모두 몬스터·동물이 저절로 나오지 않음 (능력으로 소환하는 것은 나옴). /ya mob on|off
+배고픔고정사용: true       # 게임 전·중·후 모두 배고픔을 아래 값으로 고정. /ya hunger on|off
+배고픔고정: 19            # 고정할 값 (19 = 반 칸 모자람: 체력이 저절로 차고 음식도 먹을 수 있음). 0이면 끔
+
+팀전:
+  기본사용: false        # true면 /ya start 만 해도 팀전
+  팀당최대인원: 2         # /ya teamsize <수> 로 바꿀 수 있음
+  팀개수: 0             # 0 = 자동 (인원 ÷ 팀당 최대 인원, 혼자인 팀이 없게 고르게). /ya teamcount
+  최소참가인원: 3
+
+사망:
+  아이템떨굼: true
+  
+경기후:
+  원래인벤토리돌려주기: true   # 경기 전 인벤토리·레벨을 되돌림 (체력·배고픔은 가득 채움)
+
+옛날전투: true           # true(기본) 면 Minecraft 1.8 처럼 공격 딜레이(게이지) 없이 계속 때림. 서버가 켜진 동안 모두에게. /ya delay on = false(딜레이 있음), off = true
+우클릭방패: false        # 검을 들고 우클릭하는 동안 왼손에 방패가 생겨 막음. /ya shield on|off
+휩쓸기없음: true         # 검으로 때릴 때 옆 상대까지 맞는 휩쓸기와 휩쓸기 인챈트를 없앰 (게임 전·후에도). /ya sweep off = true, on = false
+눈덩이넉백: true         # Minecraft 1.8 처럼 눈덩이·계란에 맞은 플레이어가 피해 없이 밀려남 (게임 전·후에도)
+무기1_8피해: true        # 늘(경기 밖에서도) 검·도끼·곡괭이·삽·괭이 피해를 정한 값으로. 설명에 보이는 값 = 실제 피해. /ya weapon on|off (예전 이름: 도끼1_8피해)
+방어1_8: true            # 갑옷 방어력 1점마다 4%(최대 20점), 보호 인챈트 Minecraft 1.8 방식(조각 점수 I 1, II 2, III 3, IV 5 → 최대 25 → 맞을 때마다 50~100% → 최대 20, 1점당 4%). /ya armor on|off
+                         # 검 나무·금 4 돌 5 철 6 다이아 7 네더라이트 8 / 도끼 4·4·5·6·7·8 / 곡괭이 2·2·3·4·5·6 / 삽 1·1·2·3·4·5 / 괭이 1 (설명 = 실제 피해)
+
+기본무장지급: true       # false 면 무장과 갑옷을 주지 않고 빈손으로 시작
+기본무장:   # 재료이름:개수
+  - IRON_SWORD:1
+  - IRON_AXE:1
+  - IRON_PICKAXE:1
+  - BOW:1
+  - IRON_INGOT:64
+  - WATER_BUCKET:3
+  - OAK_LOG:64
+  - ARROW:16
+  - GOLD_INGOT:64
+기본갑옷: [IRON_HELMET, IRON_CHESTPLATE, IRON_LEGGINGS, IRON_BOOTS]
+
+레벨지급: false          # true 면 시작할 때 아래 레벨과 물품을 줌. 경기가 끝나면 원래 레벨로 돌아감
+시작레벨: 51
+레벨지급물품:   # 레벨을 줄 때만 추가로 줌
+  - LAPIS_LAZULI:64
+  - BOOKSHELF:64
+  - ENCHANTING_TABLE:1
+
+경기장:
+  자동탐색반경: 480       # 스폰 주변 이 반경(블록) 안에서 건축물이 모인 구역을 찾음
+  자동여백: 16            # 찾은 구역 바깥에 더하는 여백
+  기본크기: 300           # 자동 탐색으로 못 찾았을 때 쓰는 한 변 길이
+  자기장밖피해: 1.0        # 자기장 밖 블록당 초당 피해
+  # 축소 단계: 대기(초) 후 축소시간(초) 동안 시작 크기의 비율까지 줄어듦
+  축소단계:
+    - {대기: 300, 비율: 0.66, 축소시간: 60}
+    - {대기: 240, 비율: 0.40, 축소시간: 60}
+    - {대기: 180, 비율: 0.20, 축소시간: 60}
+
+자기장레벨:
+  사용: true             # true: 레벨 수만큼 줄어들고 마지막은 최종 구역 크기까지. false: 위 축소단계 그대로. /ya border on|off
+  레벨: 3                # 줄어드는 횟수 (1~10). /ya border level <1~10>
+  대기합계: 720           # 모든 단계 대기 시간 합(초). 단계마다 합계 ÷ 레벨
+  축소시간: 60            # 단계마다 줄어드는 시간(초)
+  최종크기면이동생략: true  # 최종 인원이 되기 전에 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않음. /ya border skiptp on|off
+
+최종구역:
+  발동인원: 2             # 생존자가 이 수 이하가 되면 최종 장소로 모음 (0: 모으지 않음). /ya final count 로도 바꿈
+  크기: 40               # 최종 구역 한 변 길이 (기본 40, 10~500). /ya final size 로도 바꿈
+
+능력끄기: []             # 추첨에서 뺄 능력 id 목록 (예: [thunder])
+
+# 능력 이름을 원하는 이름으로 바꿔 보여 줌. "" 이면 기본 이름(오른쪽). 색은 &c 처럼 쓸 수 있음
+# 예: judge: "번개의 심판"   바꾼 뒤 /ya reload
+능력표시이름:
+  zeus: ""         # GOD 제우스
+  lastbell: ""     # GOD 종말의 종소리
+  timestop: ""     # GOD 시간 정지
+  judge: ""        # GOD 심판자
+  sniper: ""       # L 저격수
+  dimension: ""    # L 차원 도약
+  poseidon: ""     # L 포세이돈
+  blackhole: ""    # L 블랙홀
+  star: ""         # L 메테오
+  phoenix: ""      # L 불사조
+  athena: ""       # SS 아테나
+  hera: ""         # L 헤라
+  thunder: ""      # SS 뇌제
+  freeze: ""       # SS 빙결
+  artemis: ""      # SS 아르테미스
+  apollo: ""       # SS 아폴론
+  giant: ""        # SS 거인
+  hermes: ""       # SS 헤르메스
+  assassin: ""     # SS 암살자
+  gravity: ""      # SS 중력장
+  quake: ""        # SS 지진
+  stormeye: ""     # SS 폭풍의 눈
+  whirl: ""        # SS 회오리베기
+  berserker: ""    # SS 광전사
+  wrath: ""        # SS 천벌
+  wolves: ""       # S 늑대 친구
+  demeter: ""      # S 데메테르
+  silence: ""      # S 침묵
+  bomber: ""       # S 폭탄마
+  poison: ""       # S 독술사
+  homing: ""       # S 따라가는 화살
+  ares: ""         # S 아레스
+  aphrodite: ""    # S 아프로디테
+  uppercut: ""     # S 어퍼컷
+  bond: ""         # S 운명의 끈
+  vampire: ""      # S 흡혈
+  finisher: ""     # S 마무리 일격
+  reflect: ""      # S 반사
+  reaper: ""       # S 사신
+  spider: ""       # A 거미
+  archer: ""       # A 궁수
+  swamp: ""        # A 늪
+  firewall: ""     # A 불의 장막
+  hunter: ""       # A 사냥꾼의 표식
+  swap: ""         # A 자리바꿈
+  mace: ""         # A 철퇴
+  blastarrow: ""   # A 폭발 화살
+  rewind: ""       # A 되감기
+  wisp: ""         # A 떠도는 불빛
+  guardian: ""     # A 수호천사
+  decoy: ""        # A 허수아비
+  turret: ""       # A 꼬마 포탑
+  hephaestus: ""   # A 헤파이스토스
+  absorb: ""       # A 흡수
+  miner: ""        # A 광부
+  shade: ""        # B 은신
+  ram: ""          # B 들이받기
+  dionysus: ""     # B 디오니소스
+  mage: ""         # B 마법사
+  bees: ""         # B 벌 떼
+  firetrail: ""    # B 불 발자국
+  lift: ""         # B 붕 띄우기
+  chainarrow: ""   # B 사슬 화살
+  landmine: ""     # B 지뢰
+  healer: ""       # B 치유사
+  arrowrain: ""    # B 화살비
+  gambler: ""      # B 도박사
+  disarm: ""       # B 무장 해제
+  combo: ""        # B 복서
+  lastword: ""     # B 자폭
+  thorns: ""       # C 가시
+  hook: ""         # C 갈고리
+  blindarrow: ""   # C 눈가림 화살
+  leap: ""         # C 도약
+  resting: ""      # C 숨쉬기 운동
+  dizzy: ""        # C 어질어질
+  smoke: ""        # C 연막
+  warparrow: ""    # C 이동 화살
+  ironwall: ""     # C 철벽
+  cloudstep: ""    # C 구름 발판
+  frost: ""        # C 서리
+  payback: ""      # C 길동무
+  cleanse: ""      # C 정화
+  rally: ""        # C 회복 깃발
+  arrowguard: ""   # C 화살 막이
+  runner: ""       # C 달리기 선수
+  instinct: ""     # F 위기 본능
+  sunlight: ""     # F 광합성
+  fence: ""        # F 돌담
+  firstaid: ""     # F 응급처치
+  gale: ""         # F 질풍
+  stone: ""        # F 투석
+  lucky: ""        # F 행운아
+  feather: ""      # F 경량화
+  glutton: ""      # F 대식가
+  tracker: ""      # F 길잡이
+  owl: ""          # F 올빼미
+  swimmer: ""      # F 수영 선수
+
+# 쿨타임·지속시간이 카운트초 이내로 남으면 능력 주인에게 1초마다 알려 줌
+카운트표시: true
+카운트초: 3          # 몇 초 남았을 때부터 셀지
+카운트위치: 채팅   # 채팅 또는 액션바

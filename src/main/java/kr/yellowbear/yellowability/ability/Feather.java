@@ -1,0 +1,22 @@
+package kr.yellowbear.yellowability.ability;
+
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.potion.PotionEffectType;
+
+import java.util.Map;
+
+/** 경량화 (F): 몸이 가벼움 */
+public class Feather extends Ability {
+    public Feather() {
+        super("feather", "경량화", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0, "점프 강화 I·신속 I 상시, 낙하 피해 30% 감소", SAME);
+    }
+
+    @Override
+    public Map<PotionEffectType, Integer> constant() { return Map.of(PotionEffectType.JUMP_BOOST, 1, PotionEffectType.SPEED, 1); }
+
+    @Override
+    public void onDamaged(Player p, EntityDamageEvent e) {
+        if (e.getCause() == EntityDamageEvent.DamageCause.FALL) e.setDamage(e.getDamage() * 0.7);
+    }
+}

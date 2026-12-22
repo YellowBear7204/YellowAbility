@@ -1,0 +1,488 @@
+package kr.yellowbear.yellowability;
+
+import kr.yellowbear.yellowability.ability.Ability;
+import kr.yellowbear.yellowability.ability.Grade;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.SkullMeta;
+
+import java.util.*;
+import java.util.function.Consumer;
+
+/**
+ * /ya menu: 모든 명령어를 누를 수 있는 상자 화면.
+ * 버튼은 기존 명령어를 그대로 실행함(performCommand). 새 명령어를 만들면 여기에도 버튼을 하나 추가하면 됨
+ */
+public class MenuGui implements Listener {
+    private static final int PER_PAGE = 45; // 목록 화면: 위 5줄이 내용, 맨 아랫줄이 쪽 넘기기
+    private final YellowAbility plugin;
+    public MenuGui(YellowAbility plugin) { this.plugin = plugin; }
+
+    /** 우리 화면이라는 표시 + 칸마다 할 일 */
+    private static final class Screen implements InventoryHolder {
+        Inventory inv;
+        final Map<Integer, Consumer<ClickType>> act = new HashMap<>();
+        @Override public Inventory getInventory() { return inv; }
+    }
+
+    private static boolean admin(Player p) { return p.hasPermission("yellowability.admin"); }
+
+    // ---------- 화면들 ----------
+    public void openMain(Player p) {
+        GameManager g = plugin.game();
+        Screen s = screen("YellowAbility 메뉴");
+        Ability mine = plugin.abilities().of(p);
+        put(s, 10, Material.NETHER_STAR, "§e내 능력", c -> say(p, "ya help"), "지금 내 능력 설명을 다시 봐요.", mine == null ? "§7지금은 가진 능력이 없어요." : null);
+        if (g.undecided(p)) {
+            put(s, 12, Material.LIME_CONCRETE, "§a능력 확정", c -> say(p, "ya yes"), "추첨된 능력으로 정해요.");
+            put(s, 13, Material.RED_CONCRETE, "§c재추첨", c -> say(p, "ya no"), "능력을 다시 뽑아요. 결과는 자동으로 확정돼요.", "§7남은 기회 " + g.rerollsLeft(p) + "회");
+        }
+        boolean ob = g.isOb(p);
+        put(s, 14, ob ? Material.ENDER_EYE : Material.ENDER_PEARL, "§b관전 " + (ob ? "§a[켜짐]" : "§c[꺼짐]"), c -> { run(p, "ya ob"); openMain(p); },
+                ob ? "다음 게임 추첨에서 빠져요." : "다음 게임에 참가해요.", "§e클릭: 바꾸기", "§8명령어: /ya ob · /ya 관전");
+        if (mine instanceof kr.yellowbear.yellowability.ability.Absorber) put(s, 11, Material.DRAGON_BREATH, "§d흡수한 능력", c -> say(p, "ya absorb"), "처치해서 흡수한 액티브 1개와 패시브 목록을 봐요.", "§8명령어: /ya absorb · /ya 흡수");
+        put(s, 16, Material.ENCHANTED_BOOK, "§d능력 목록 (" + plugin.abilities().all().size() + "개)", c -> openAbilities(p, 0, null), "모든 능력을 등급별로 봐요.");
+        put(s, 19, Material.CLOCK, "§f게임 상태", c -> say(p, "ya status"), "지금 단계와 생존자를 봐요.", "§8명령어: /ya status · /ya 상태");
+        put(s, 21, Material.PAPER, "§f내 기록", c -> say(p, "ya stats"), "우승·처치·참가 횟수를 봐요.", "§8명령어: /ya stats · /ya 기록");
+        put(s, 23, Material.GOLD_INGOT, "§6우승 순위", c -> say(p, "ya top"), "우승을 많이 한 10명을 봐요.", "§8명령어: /ya top · /ya 순위");
+        put(s, 25, Material.BOOK, "§f명령어 도움말", c -> openHelp(p), "쪽을 골라 모든 명령어를 봐요.");
+        if (admin(p)) { // 관리자 설정은 주제별 화면으로
+            put(s, 37, Material.IRON_SWORD, "§a게임 진행", c -> openGame(p), "시작·종료, 팀 인원, 무적 시간, 무장,", "능력 주기, 참가 제외, 티피올");
+            put(s, 38, Material.GOLDEN_SWORD, "§c전투", c -> openCombat(p), "공격 딜레이, 무기 피해, 검 휩쓸기,", "우클릭 방패, 눈덩이·계란 넉백, 내구도 무한");
+            put(s, 39, Material.GRASS_BLOCK, "§2경기장·위치", c -> openArena(p), "경기장, 최종 장소, 시작 위치,", "자기장 레벨, 최종 구역 크기");
+            put(s, 41, Material.COMPASS, "§b표시·알림", c -> openShow(p), "좌표 알림, 탈락자 숨김, 스코어보드, 킬 로그");
+            put(s, 42, Material.SUNFLOWER, "§e월드·기타", c -> openWorld(p), "몹 막기, 배고픔 고정, 인벤토리 세이브,", "시간·날씨 고정, 설정 다시 읽기");
+        }
+        put(s, 49, Material.BARRIER, "§f닫기", c -> p.closeInventory());
+        show(p, s);
+    }
+
+    private void openGame(Player p) {
+        GameManager g = plugin.game();
+        Screen s = screen("관리자 - 게임 진행");
+        String busy = g.running() ? "§c지금 게임 중이라 시작할 수 없어요. (먼저 게임 종료)" : null;
+        put(s, 10, Material.IRON_SWORD, (g.running() ? "§7" : "§a") + "개인전 시작", c -> say(p, "ya start solo"), "모두가 서로 싸우는 게임을 시작해요.", busy, "§8명령어: /ya start solo · /ya 시작 개인");
+        put(s, 11, Material.DIAMOND_SWORD, (g.running() ? "§7" : "§a") + "팀전 시작", c -> say(p, "ya start team"), "3명부터 할 수 있어요.", busy, "§8명령어: /ya start team · /ya 시작 팀");
+        put(s, 12, Material.RED_CONCRETE, "§c게임 종료", c -> confirm(p, "게임 종료", "진행 중인 게임을 멈추고 맵과 플레이어를 되돌려요.", "ya stop", this::openGame), "진행 중인 게임을 멈춰요.", g.running() ? null : "§7지금은 진행 중인 게임이 없어요.", "§7한 번 더 물어봐요.", "§8명령어: /ya stop · /ya 종료");
+        int n = plugin.getConfig().getInt("팀전.팀당최대인원", 2);
+        num(s, 14, Material.LEATHER_CHESTPLATE, "팀당 최대 인원", n, "명", 1, 1, 1, v -> run(p, "ya teamsize " + v), () -> openGame(p), "다음 게임부터 적용돼요.");
+        int tc = plugin.getConfig().getInt("팀전.팀개수", 0);
+        num(s, 13, Material.WHITE_BANNER, "팀 개수 (0 = 자동)", tc, tc == 0 ? " (자동)" : "개", 1, 1, 0, v -> run(p, "ya teamcount " + (v < 2 ? (v > tc ? 2 : 0) : Math.min(v, GameManager.maxTeams()))), () -> openGame(p), "0 은 자동: 인원 ÷ 팀당 최대 인원으로 정하고 혼자인 팀이 없게 고르게 나눠요.");
+        int safe = GameManager.safeSeconds(plugin.getConfig());
+        num(s, 15, Material.CLOCK, "무적 시간", safe, "초", 10, 30, 10, v -> run(p, "ya safe " + v), () -> openGame(p), "다음 게임부터 적용돼요.");
+        sw(s, p, 16, "무적 시간 쓰기", "safe", plugin.getConfig().getBoolean("무적사용", true), true, "끄면 준비 시간 없이 바로 싸워요.", this::openGame);
+        sw(s, p, 19, "기본 무장 주기", "kit", plugin.getConfig().getBoolean("기본무장지급", true), true, "시작할 때 무기와 갑옷을 줘요.", this::openGame);
+        sw(s, p, 20, "레벨 주기", "level", plugin.getConfig().getBoolean("레벨지급", false), false, "시작할 때 레벨 " + plugin.getConfig().getInt("시작레벨", 51) + "과 마법 부여 재료를 줘요.", this::openGame);
+        sw(s, p, 22, "나가기 보호", "quitsafe", plugin.getConfig().getBoolean("나가기보호", false), false, "켜면 게임 중에 나가도 탈락하지 않고, 다시 들어오면 그 자리에서 이어서 해요. 꺼져 있어도 무적 시간 중엔 이어서 해요.", this::openGame);
+        sw(s, p, 21, "종료 때 스폰 이동", "endtp", plugin.getConfig().getBoolean("종료이동", true), true, "게임이 끝나면 모두 스폰으로 옮겨요.", this::openGame);
+        put(s, 23, Material.ENDER_PEARL, "§e티피올", c -> { if (g.running()) confirm(p, "티피올", "게임 중이에요. 접속한 모두를 내 위치로 옮겨요.", "ya tpall confirm", this::openGame); else say(p, "ya tpall"); }, "접속한 모두(관전자 포함)를 내 위치로 옮겨요.", "§7게임 중이면 한 번 더 물어봐요.");
+        put(s, 28, Material.BLAZE_ROD, "§e능력 주기", c -> openPlayers(p, 0, true), "플레이어를 고르고 능력을 골라요. (시험용)");
+        put(s, 29, Material.OAK_SIGN, "§e참가 제외·포함", c -> openPlayers(p, 0, false), "다른 사람을 다음 게임에서 빼거나 넣어요.");
+        put(s, 30, Material.WRITABLE_BOOK, "§e플레이어별 능력", c -> say(p, "ya alist"), "누가 어떤 능력을 가졌는지 채팅으로 봐요.");
+        nav(s, p, this::openMain);
+        show(p, s);
+    }
+
+    private void openCombat(Player p) {
+        Screen s = screen("관리자 - 전투");
+        put(s, 4, Material.CLOCK, "§eMinecraft 1.8 방식", null, "켜면 Minecraft 1.8 처럼 싸워요. /ya version 으로도 바꿀 수 있어요.");
+        String[][] V = YaCommand.v18(); int[] at = {10, 11, 12, 13, 14};
+        for (int i = 0; i < V.length; i++) sw(s, p, at[i], V[i][3] + " (1.8)", "version " + V[i][0], plugin.getConfig().getBoolean(V[i][2], true), true, V[i][4], this::openCombat);
+        put(s, 19, Material.LIME_DYE, "§aMinecraft 1.8 전체 켜기", c -> { run(p, "ya version all on"); openCombat(p); }, "위 다섯 가지를 한 번에 켜요.");
+        put(s, 20, Material.RED_DYE, "§cMinecraft 1.8 전체 끄기", c -> { run(p, "ya version all off"); openCombat(p); }, "위 다섯 가지를 한 번에 꺼요. (지금 마크 방식)");
+        sw(s, p, 15, "내구도 무한", "durability", plugin.getConfig().getBoolean("내구도무한", true), true, "무기·갑옷·도구·활·방패 등 모든 아이템의 내구도가 닳지 않아요.", this::openCombat);
+        sw(s, p, 16, "우클릭 방패", "shield", plugin.shield().on(), false, "검을 들고 우클릭하는 동안 방패로 막아요.", this::openCombat);
+        put(s, 22, Material.PAPER, "§f모두 게임과 상관없이 바로 적용돼요.", null, "서버가 켜진 동안 늘 적용돼요.");
+        nav(s, p, this::openMain);
+        show(p, s);
+    }
+
+    private void openShow(Player p) {
+        Screen s = screen("관리자 - 표시·알림");
+        sw(s, p, 10, "좌표 알림", "coords", plugin.getConfig().getBoolean("좌표알림", true), true, "전투 중 정해진 간격마다 살아 있는 사람의 좌표를 알려요.", this::openShow);
+        int every = Math.max(10, plugin.getConfig().getInt("좌표알림간격", 60));
+        num(s, 11, Material.CLOCK, "좌표 알림 간격", every, "초", 10, 60, 10, v -> run(p, "ya coords " + v), () -> openShow(p), "첫 알림은 전투 시작(무적이 끝난 때) 뒤 이 시간이 지나서예요.");
+        sw(s, p, 13, "탈락자 숨김", "alisthide", plugin.getConfig().getBoolean("탈락자숨김", true), true, "/ya alist 에서 탈락한 사람을 빼요.", this::openShow);
+        sw(s, p, 14, "스코어보드", "scoreboard", plugin.side().on(), true, "게임 중 오른쪽에 능력·쿨타임·지속시간·킬·어시스트를 보여요. 서버 주소 줄은 /ya scoreboard address <글>.", this::openShow);
+        sw(s, p, 15, "킬 로그", "killlog", plugin.getConfig().getBoolean("킬로그", true), true, "처치하면 승리 문구, 끄면 승리 줄 없이 능력·탈락 줄만 나와요. 마크 기본 사망 문구는 늘 숨겨요.", this::openShow);
+        nav(s, p, this::openMain);
+        show(p, s);
+    }
+
+    private void openWorld(Player p) {
+        Screen s = screen("관리자 - 월드·기타");
+        sw(s, p, 10, "몹 막기", "mob", plugin.mobs().on(), true, "저절로 나오는 몹을 게임 전에도 막아요.", this::openWorld);
+        sw(s, p, 11, "배고픔 고정", "hunger", plugin.game().fixedFood() > 0, true, "배고픔이 게임 전에도 줄지 않아요.", this::openWorld);
+        sw(s, p, 12, "인벤토리 세이브", "keepinv", plugin.getConfig().getBoolean("인벤세이브", false), false, "죽어도 아이템과 경험치가 그대로예요. 게임 중에도 적용돼요.", this::openWorld);
+        cycle(s, p, 13, Material.SUNFLOWER, "시간 고정", "time", plugin.rules().time(), List.of("off", "day", "night"), List.of("꺼짐", "낮", "밤"), this::openWorld);
+        cycle(s, p, 14, Material.WATER_BUCKET, "날씨 고정", "weather", plugin.rules().weather(), List.of("off", "clear", "rain"), List.of("꺼짐", "맑음", "비"), this::openWorld);
+        put(s, 16, Material.COMPARATOR, "§c설정 다시 읽기", c -> confirm(p, "설정 다시 읽기", "config.yml 을 다시 읽어요.", "ya reload", this::openWorld), "config.yml 을 다시 읽어요.", "§7한 번 더 물어봐요.");
+        nav(s, p, this::openMain);
+        show(p, s);
+    }
+
+    /** 켜기/끄기 버튼: 켜짐 연두 염료, 꺼짐 회색 염료. 누르면 그 화면을 다시 그림 */
+    private void sw(Screen s, Player p, int slot, String name, String cmd, boolean on, boolean def, String why, Consumer<Player> again) {
+        List<String> lore = new ArrayList<>(wrap(why, "§7"));
+        String yes = cmd.equals("delay") ? "켜짐(있음)" : "켜짐", no = cmd.equals("delay") ? "꺼짐(없음)" : "꺼짐";
+        lore.add("§f현재: " + (on ? "§a" + yes : "§c" + no) + " §7/ 기본: " + (def ? yes : no));
+        lore.add("§e클릭: 바꾸기");
+        String first = cmd.split(" ")[0], rest = cmd.substring(first.length()), k = YaCommand.ko(first);
+        lore.add("§8명령어: /ya " + cmd + " on|off" + (k != null ? " · /ya " + k + rest + " 켜기|끄기" : ""));
+        put(s, slot, on ? Material.LIME_DYE : Material.RED_DYE, "§e" + name + ": " + (on ? "§a[" + yes + "]" : "§c[" + no + "]"), c -> { run(p, "ya " + cmd + " " + (on ? "off" : "on")); again.accept(p); }, lore.toArray(new String[0]));
+    }
+
+    /** 숫자 설정: 좌클릭 +, 우클릭 -, Shift 를 누르면 크게 */
+    private void num(Screen s, int slot, Material m, String name, int now, String unit, int step, int big, int min, Consumer<Integer> set, Runnable again, String why) {
+        put(s, slot, m, "§e" + name + ": §f" + now + unit, c -> {
+            int d = c.isShiftClick() ? big : step;
+            int v = Math.max(min, c.isRightClick() ? now - d : now + d);
+            if (v != now) set.accept(v);
+            again.run();
+        }, why, "§f현재: §a" + now + unit, "§e좌클릭 +" + step + ", 우클릭 -" + step, "§eShift 를 누르면 " + big + "씩", "§7가장 작게: " + min + unit);
+    }
+
+    /** 누를 때마다 다음 값으로 */
+    private void cycle(Screen s, Player p, int slot, Material m, String name, String cmd, String now, List<String> en, List<String> ko, Consumer<Player> again) {
+        int i = Math.max(0, en.indexOf(now));
+        put(s, slot, m, "§e" + name + ": " + (i == 0 ? "§c" : "§a") + ko.get(i), c -> { run(p, "ya " + cmd + " " + en.get((i + 1) % en.size())); again.accept(p); },
+                "§f현재: " + (i == 0 ? "§c" : "§a") + ko.get(i) + " §7/ 기본: 꺼짐", "누르면 " + String.join(" → ", ko) + " 순서로 바뀌어요.", "§7게임과 상관없이 바로 적용돼요.", "§e클릭: 바꾸기", "§8명령어: /ya " + cmd + " " + String.join("|", en) + (YaCommand.ko(cmd) != null ? " · /ya " + YaCommand.ko(cmd) : ""));
+    }
+
+    /** 경기장 꼭짓점 목록: 누르면 지울지 물어봄 */
+    private void openVertices(Player p) {
+        Screen s = screen("경기장 꼭짓점 목록");
+        List<String> list = plugin.arena().vertexList();
+        for (int i = 0; i < Math.min(PER_PAGE, list.size()); i++) {
+            int n = i + 1;
+            String[] v = list.get(i).split(";");
+            String where = v[0] + " X " + (int) Math.floor(Double.parseDouble(v[1])) + " Z " + (int) Math.floor(Double.parseDouble(v[2]));
+            put(s, i, Material.YELLOW_BANNER, "§f" + n + ". " + where, c -> confirm(p, n + "번 꼭짓점 지우기", where, "ya arena pos remove " + n, this::openVertices, true), "§c누르면 이 꼭짓점을 지워요. (한 번 더 물어봐요)", "§7뒤 번호는 하나씩 당겨져요.");
+        }
+        if (list.isEmpty()) put(s, 22, Material.PAPER, "§7찍은 꼭짓점이 없어요.", null, "경기장 화면에서 '지금 위치를 꼭짓점으로'를 눌러요.");
+        else put(s, 50, Material.TNT, "§c모두 지우기", c -> confirm(p, "꼭짓점 모두 지우기", "찍은 꼭짓점 " + list.size() + "개를 모두 지워요.", "ya arena pos clear confirm", this::openVertices, true), "§7한 번 더 물어봐요.");
+        nav(s, p, this::openArena);
+        show(p, s);
+    }
+
+    /** 시작 위치 목록: 누르면 지울지 물어봄 */
+    private void openPoints(Player p) {
+        Screen s = screen("시작 위치 목록");
+        List<String> list = plugin.getConfig().getStringList("시작위치목록");
+        for (int i = 0; i < Math.min(PER_PAGE, list.size()); i++) {
+            int n = i + 1;
+            String[] v = list.get(i).split(";");
+            String where = v.length >= 4 ? v[0] + " X " + (int) Math.floor(Double.parseDouble(v[1])) + " Y " + (int) Math.floor(Double.parseDouble(v[2])) + " Z " + (int) Math.floor(Double.parseDouble(v[3])) : list.get(i);
+            put(s, i, Material.PAPER, "§f" + n + ". " + where, c -> confirm(p, n + "번 시작 위치 지우기", where, "ya startpos remove " + n, this::openPoints, true), "§c누르면 이 위치를 지워요. (한 번 더 물어봐요)");
+        }
+        if (list.isEmpty()) put(s, 22, Material.PAPER, "§7저장한 시작 위치가 없어요.", null, "경기장 화면에서 '지금 위치를 시작 위치로 추가'를 눌러요.");
+        if (!list.isEmpty()) put(s, 50, Material.TNT, "§c모두 지우기", c -> confirm(p, "시작 위치 모두 지우기", "저장한 시작 위치 " + list.size() + "개를 모두 지워요.", "ya startpos clear confirm", this::openPoints, true), "§7한 번 더 물어봐요.");
+        nav(s, p, this::openArena);
+        show(p, s);
+    }
+
+    /** 명령어 도움말 쪽 고르기 */
+    private void openHelp(Player p) {
+        Screen s = screen("명령어 도움말");
+        int pages = YaCommand.helpPages(p);
+        for (int i = 1; i <= pages; i++) { int n = i; put(s, 9 + i, Material.BOOK, "§f" + i + "쪽", c -> say(p, "ya ability " + n), "/ya ability " + n); }
+        nav(s, p, this::openMain);
+        show(p, s);
+    }
+
+    private void openArena(Player p) {
+        Screen s = screen("경기장 설정");
+        ArenaManager ar = plugin.arena();
+        List<String> now = new ArrayList<>(List.of(ar.describe(p.getWorld()).split("\n")));
+        now.add("§7누르면 채팅에도 보여 줘요.");
+        put(s, 13, Material.MAP, "§e지금 설정", c -> say(p, "ya arena"), now.toArray(new String[0]));
+        put(s, 19, Material.SPYGLASS, "§a자동 탐색", c -> confirm(p, "자동 탐색", "직접 정한 경기장 설정을 지우고 건축물 구역을 찾아요.", "ya arena auto", this::openArena), "건축물이 모인 구역을 찾아요.", "§c직접 정한 설정은 지워져요.");
+        put(s, 20, Material.LODESTONE, "§a여기를 중심으로", c -> { run(p, "ya arena center"); openArena(p); }, "서 있는 곳이 경기장 중심이 돼요.");
+        int size = ar.wantedSize();
+        num(s, 22, Material.STRUCTURE_VOID, "한 변 길이", size, "칸", 10, 50, 10, v -> run(p, "ya arena size " + v), () -> openArena(p), "경기장 한 변의 길이예요.");
+        put(s, 24, Material.RED_BANNER, "§a모서리 1", c -> { run(p, "ya arena pos1"); openArena(p); }, "서 있는 곳을 첫 번째 모서리로 정해요.");
+        put(s, 25, Material.BLUE_BANNER, "§a모서리 2", c -> { run(p, "ya arena pos2"); openArena(p); }, "서 있는 곳을 두 번째 모서리로 정해요.", "§7둘 다 정하면 경기장이 돼요.");
+        int need = plugin.getConfig().getInt("최종구역.발동인원", 2);
+        put(s, 28, Material.PLAYER_HEAD, "§e최종 장소로 모이는 인원: " + (need < 2 ? "끔" : need + "명"), c -> {
+            run(p, "ya final count " + (!c.isRightClick() ? Math.max(2, need + 1) : need <= 2 ? 0 : need - 1));
+            openArena(p);
+        }, "생존자가 이 수 이하가 되면 모여요.", "§f현재: §a" + (need < 2 ? "끔" : need + "명"), "§e좌클릭 +1, 우클릭 -1", "§82명에서 더 줄이면 꺼져요.");
+        put(s, 30, Material.BEACON, "§a최종 장소를 여기로", c -> { run(p, "ya final"); openArena(p); }, "서 있는 곳이 마지막 싸움터가 돼요.", "§7지금 자기장 기준: §f" + plugin.arena().baseText(p.getWorld()), "§8(최종 장소 → 경기장 중심 → 스폰 순서)");
+        put(s, 31, Material.TNT, "§c경기장 설정 초기화", c -> confirm(p, "경기장 설정 초기화", "직접 정한 경기장을 지우고 자동 탐색으로 돌아가요.", "ya arena reset", this::openArena), "직접 정한 경기장을 지워요.");
+        String sp = plugin.getConfig().getString("시작위치방식", "random");
+        List<String> spEn = List.of("random", "spawn", "points"), spKo = List.of("무작위", "스폰", "지정");
+        int spI = Math.max(0, spEn.indexOf(sp)), spN = plugin.getConfig().getStringList("시작위치목록").size();
+        put(s, 37, Material.COMPASS, "§e시작 위치: " + spKo.get(spI), c -> { run(p, "ya startpos " + spEn.get((spI + 1) % 3)); openArena(p); }, "누르면 무작위 → 스폰 → 지정 순서로 바뀌어요.", "§7지정: 저장한 위치에 한 사람(팀)씩, 남으면 무작위");
+        put(s, 38, Material.LIME_BANNER, "§a지금 위치를 시작 위치로 추가", c -> { run(p, "ya startpos add"); openArena(p); }, "서 있는 곳과 바라보는 방향을 저장해요.", "§7저장한 위치 " + spN + "개");
+        int vn = plugin.arena().vertexList().size();
+        put(s, 40, Material.YELLOW_BANNER, "§a지금 위치를 꼭짓점 " + (vn + 1) + "로", c -> { run(p, "ya arena pos" + (vn + 1)); openArena(p); }, "서 있는 곳을 다음 꼭짓점으로 찍어요.", "§72개면 사각형, 4개 이상이면 다각형 (가로·세로 변만)");
+        String cur = plugin.arena().current();
+        put(s, 42, Material.MAP, "§f저장한 경기장 (" + plugin.arena().savedNames().size() + "개)", c -> openSaved(p), "§f지금 쓰는 경기장: §e" + (cur != null ? cur : "저장 안 한 설정"), "누르면 불러오고, Shift+누르면 지워요.", "지금 꼭짓점을 이름으로 저장할 수도 있어요.");
+        put(s, 43, Material.RED_BED, "§a여기를 스폰으로", c -> { run(p, "ya setspawn"); openArena(p); }, "지금 서 있는 자리 그대로(방향 빼고) 월드 스폰으로 정해요.", "처음 접속·리스폰·종료 이동·최종 구역 기본값이 여기를 써요.");
+        put(s, 41, Material.FILLED_MAP, "§f경기장 꼭짓점 목록 (" + vn + "개)", c -> openVertices(p), "찍은 꼭짓점을 보고 지울 수 있어요.");
+        put(s, 39, Material.PAPER, "§f시작 위치 목록 (" + spN + "개)", c -> openPoints(p), "저장한 위치를 보고 지울 수 있어요.", "§7채팅으로 보기: /ya startpos list");
+        boolean lv = plugin.arena().levelOn();
+        sw(s, p, 21, "자기장 레벨", "border", lv, true, "켜면 레벨 수만큼 줄어들고 마지막에는 최종 구역 크기까지 줄어요. 끄면 config 축소단계대로.", this::openArena);
+        num(s, 23, Material.BLAZE_POWDER, "자기장 레벨 (줄어드는 횟수)", plugin.arena().level(), "", 1, 3, 1, v -> run(p, "ya border level " + Math.min(10, v)), () -> openArena(p), "좌클릭 +1, 우클릭 -1 (1~10, 기본 3)");
+        sw(s, p, 29, "최종 크기면 이동 생략", "border skiptp", plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true), true, "최종 인원이 되기 전에 자기장이 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않아요.", this::openArena);
+        num(s, 33, Material.TARGET, "최종 구역 한 변", plugin.getConfig().getInt("최종구역.크기", 40), "", 5, 20, 10, v -> run(p, "ya final size " + Math.min(500, v)), () -> openArena(p), "좌클릭 +5, 우클릭 -5, Shift 는 ±20. 10~500, 기본 40.");
+        put(s, 32, Material.TNT, "§c최종 장소 초기화", c -> confirm(p, "최종 장소 초기화", "최종 장소를 월드 스폰으로 되돌려요.", "ya final reset", this::openArena), "월드 스폰으로 되돌려요.");
+        nav(s, p, this::openMain);
+        show(p, s);
+    }
+
+    /** 능력 목록. to 가 있으면 고른 능력을 그 플레이어에게 줌 */
+    private void openAbilities(Player p, int page, String to) {
+        List<Ability> all = plugin.abilities().byGrade();
+        int pages = pages(all.size()), now = Math.max(0, Math.min(page, pages - 1));
+        Screen s = screen((to == null ? "능력 목록" : to + "에게 줄 능력") + " (" + (now + 1) + "/" + pages + ")");
+        for (int i = 0; i < PER_PAGE && now * PER_PAGE + i < all.size(); i++) {
+            Ability a = all.get(now * PER_PAGE + i);
+            List<String> lore = new ArrayList<>(List.of(a.tag() + " " + a.rankText(), "§f능력 사용: §7" + a.usage()));
+            lore.addAll(wrap("능력 설명: " + a.skill, "§f"));
+            if (a.passive != null) lore.addAll(wrap("패시브: " + a.passive, "§7"));
+            lore.add("§c쿨타임: §f" + a.cooldownText() + " §7/ §c지속시간: §f" + a.durationText());
+            if (plugin.abilities().isOff(a)) lore.add("§c추첨에서 꺼져 있어요.");
+            lore.add(to == null ? "§e클릭: 채팅으로 자세히 보기" : "§e클릭: 이 능력 주기");
+            put(s, i, icon(a.grade), "§b" + a.name(), c -> say(p, to == null ? "ya info " + a.id : "ya give " + to + " " + a.id), lore.toArray(new String[0]));
+        }
+        arrows(s, now, pages, n -> openAbilities(p, n, to));
+        nav(s, p, to == null ? this::openMain : q -> openPlayers(q, 0, true));
+        show(p, s);
+    }
+
+    /** 플레이어 고르기. give 면 능력 주기, 아니면 참가 제외·포함 */
+    private void openPlayers(Player p, int page, boolean give) {
+        List<Player> all = new ArrayList<>(Bukkit.getOnlinePlayers());
+        all.sort(Comparator.comparing(Player::getName, String.CASE_INSENSITIVE_ORDER));
+        int pages = pages(all.size()), now = Math.max(0, Math.min(page, pages - 1));
+        Screen s = screen((give ? "능력을 줄 플레이어" : "참가 제외·포함") + " (" + (now + 1) + "/" + pages + ")");
+        for (int i = 0; i < PER_PAGE && now * PER_PAGE + i < all.size(); i++) {
+            Player t = all.get(now * PER_PAGE + i);
+            String name = t.getName();
+            Ability a = plugin.abilities().of(t);
+            boolean ob = plugin.game().isOb(t);
+            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+            SkullMeta m = (SkullMeta) head.getItemMeta();
+            m.setOwningPlayer(t);
+            head.setItemMeta(m);
+            if (give) put(s, i, head, "§e" + name, c -> openAbilities(p, 0, name), "§7지금 능력: " + (a == null ? "없음" : a.name()), "§e클릭: 줄 능력 고르기");
+            else put(s, i, head, "§e" + name, c -> { run(p, "ya ob " + name); openPlayers(p, now, false); }, ob ? "§c다음 게임에서 빠져요." : "§a다음 게임에 참가해요.", "§e클릭: 바꾸기");
+        }
+        arrows(s, now, pages, n -> openPlayers(p, n, give));
+        nav(s, p, this::openGame);
+        show(p, s);
+    }
+
+    /** 되돌리기 어려운 버튼은 한 번 더 물어봄 */
+    private void confirm(Player p, String what, String why, String command, Consumer<Player> before) { confirm(p, what, why, command, before, false); }
+
+    /** stay 면 한 뒤에 앞 화면으로 돌아감 (결과를 화면에서 바로 볼 수 있을 때) */
+    private void confirm(Player p, String what, String why, String command, Consumer<Player> before, boolean stay) {
+        Screen s = screen(what + " - 정말 할까요?");
+        put(s, 22, Material.PAPER, "§e" + what, null, why);
+        put(s, 29, Material.LIME_CONCRETE, "§a네, 할게요", c -> { if (stay) { run(p, command); before.accept(p); } else say(p, command); }, why);
+        put(s, 33, Material.RED_CONCRETE, "§c아니요", c -> before.accept(p), "앞 화면으로 돌아가요.");
+        nav(s, p, before);
+        show(p, s);
+    }
+
+    // ---------- 도우미 ----------
+    private static int pages(int n) { return Math.max(1, (n + PER_PAGE - 1) / PER_PAGE); }
+
+    /** 관전자 이동: 살아 있는 참가자 머리, 누르면 그 자리로 (관전자 그대로). 45명씩 */
+    private static final boolean PAPER = has("io.papermc.paper.event.player.AsyncChatEvent");
+    private static boolean has(String c) { try { Class.forName(c); return true; } catch (Throwable t) { return false; } }
+
+    /** 관전자 이동. 관전자 모드에서는 창을 눌러도 서버(Paper·Spigot 모두)에 전해지지 않아서, 누를 수 있는 채팅 목록으로 보여 줌 */
+    public void openWatch(Player p, int page) {
+        List<Player> list = plugin.game().alivePlayers();
+        if (!PAPER || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) { watchChat(p, list); return; }
+        int pages = Math.max(1, (list.size() + 44) / 45), now = Math.max(0, Math.min(page, pages - 1));
+        Screen s = screen("관전 - 이동할 사람" + (pages > 1 ? " (" + (now + 1) + "/" + pages + ")" : ""));
+        GameManager g = plugin.game();
+        for (int i = now * 45, slot = 0; i < Math.min(list.size(), now * 45 + 45); i++, slot++) {
+            Player t = list.get(i);
+            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+            if (head.getItemMeta() instanceof SkullMeta sm) { sm.setOwningPlayer(t); head.setItemMeta(sm); }
+            org.bukkit.Location l = t.getLocation();
+            String name = (g.teamMode() ? g.teamColor(t).toString() : "§f") + t.getName();
+            put(s, slot, head, name, c -> {
+                if (p.getGameMode() != org.bukkit.GameMode.SPECTATOR) { p.closeInventory(); return; }
+                if (!t.isOnline() || !g.isAlive(t)) { Msg.send(p, "§c그 사람은 이제 게임 중이 아니에요."); openWatch(p, now); return; }
+                p.closeInventory(); p.teleport(t.getLocation()); Msg.bar(p, "§f" + t.getName() + " §7에게 이동했어요.");
+            }, "§c체력: §f" + Math.round(t.getHealth() * 10) / 10.0 + " / " + Math.round(t.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).getValue()),
+                    "§f좌표: X " + l.getBlockX() + " Y " + l.getBlockY() + " Z " + l.getBlockZ(), "§8누르면 이 사람 자리로 가요.");
+        }
+        arrows(s, now, pages, n -> openWatch(p, n));
+        put(s, 49, Material.BARRIER, "§f닫기", c -> p.closeInventory());
+        show(p, s);
+    }
+
+    private void watchChat(Player p, List<Player> list) {
+        GameManager g = plugin.game();
+        p.sendMessage("§e----- 관전: 누르면 이동 -----");
+        int i = 0;
+        for (Player t : list) {
+            org.bukkit.Location l = t.getLocation();
+            net.md_5.bungee.api.chat.TextComponent c = new net.md_5.bungee.api.chat.TextComponent(net.md_5.bungee.api.chat.TextComponent.fromLegacyText("§f" + (++i) + ". " + (g.teamMode() ? g.teamColor(t).toString() : "§f") + t.getName()
+                    + " §7| §c체력 §f" + Math.round(t.getHealth() * 10) / 10.0 + " §7| §fX " + l.getBlockX() + " Y " + l.getBlockY() + " Z " + l.getBlockZ() + " §a[이동]"));
+            c.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/ya watch " + t.getName()));
+            p.spigot().sendMessage(c);
+        }
+        p.sendMessage("§e-----------------");
+    }
+
+    /** /ya watch <닉> */
+    public void watchTo(Player p, String name) {
+        Player t = Bukkit.getPlayerExact(name);
+        if (t == null || !plugin.game().isAlive(t)) { Msg.send(p, "§c그 사람은 지금 게임 중이 아니에요."); return; }
+        p.teleport(t.getLocation()); Msg.bar(p, "§f" + t.getName() + " §7에게 이동했어요.");
+    }
+
+    // ---------- 저장한 경기장 ----------
+    private final Map<java.util.UUID, Consumer<String>> asking = new HashMap<>();
+
+    private void openSaved(Player p) {
+        ArenaManager ar = plugin.arena();
+        List<String> names = ar.savedNames();
+        String cur = ar.current();
+        Screen s = screen("저장한 경기장");
+        for (int i = 0; i < Math.min(names.size(), 45); i++) {
+            String n = names.get(i);
+            List<String> v = ar.savedVertices(n);
+            boolean now = n.equals(cur);
+            put(s, i, now ? Material.FILLED_MAP : Material.MAP, (now ? "§a" : "§f") + n + (now ? " §a(지금)" : ""), c -> {
+                if (c.isShiftClick()) confirm(p, "'" + n + "' 저장 지우기", "저장 목록에서만 지워요. 지금 꼭짓점은 그대로예요.", "ya arena delete confirm " + n, this::openSaved);
+                else { run(p, "ya arena load " + n); openSaved(p); }
+            }, "§7꼭짓점 " + v.size() + "개 · " + ArenaManager.shape(v) + " · " + v.get(0).split(";")[0], "§8누르면 불러오기 (다음 게임부터)", "§8Shift+누르면 지우기");
+        }
+        put(s, 47, Material.WRITABLE_BOOK, "§a지금 경기장 저장", c -> {
+            p.closeInventory();
+            Msg.send(p, "§e저장할 이름을 채팅에 써 주세요. §7(한글·띄어쓰기 가능, '취소' 를 쓰면 그만둬요)");
+            asking.put(p.getUniqueId(), name -> { if (!name.equals("취소")) run(p, "ya arena save " + name); });
+        }, "지금 꼭짓점을 이름으로 저장해요.", "§7이름은 채팅으로 받아요.");
+        nav(s, p, this::openArena);
+        show(p, s);
+    }
+
+    /** 이름을 기다리는 중이면 채팅을 가로채서 이름으로 씀 */
+    @EventHandler(priority = org.bukkit.event.EventPriority.LOWEST)
+    public void onAskChat(org.bukkit.event.player.AsyncPlayerChatEvent e) {
+        Consumer<String> k = asking.remove(e.getPlayer().getUniqueId());
+        if (k == null) return;
+        e.setCancelled(true);
+        String m = e.getMessage().trim();
+        Bukkit.getScheduler().runTask(plugin, () -> { if (e.getPlayer().isOnline()) k.accept(m); });
+    }
+
+    private Screen screen(String title) {
+        Screen s = new Screen();
+        s.inv = Bukkit.createInventory(s, 54, title);
+        return s;
+    }
+
+    private void put(Screen s, int slot, Material m, String name, Consumer<ClickType> act, String... lore) { put(s, slot, new ItemStack(m), name, act, lore); }
+
+    private void put(Screen s, int slot, ItemStack it, String name, Consumer<ClickType> act, String... lore) {
+        ItemMeta m = it.getItemMeta();
+        m.setDisplayName(name);
+        List<String> l = new ArrayList<>();
+        for (String x : lore) if (x != null) l.add(x.startsWith("§") ? x : "§7" + x);
+        m.setLore(l);
+        // 1.21 에서는 속성이 비어 있어야 '공격 피해' 같은 줄이 확실히 숨겨짐
+        m.setAttributeModifiers(com.google.common.collect.ImmutableMultimap.of());
+        m.addItemFlags(ItemFlag.values());
+        it.setItemMeta(m);
+        s.inv.setItem(slot, it);
+        if (act != null) s.act.put(slot, act);
+    }
+
+    /** 모든 화면 같은 자리: 45 이전 쪽, 48 뒤로, 49 닫기, 53 다음 쪽 */
+    private void nav(Screen s, Player p, Consumer<Player> to) {
+        put(s, 48, Material.OAK_DOOR, "§f뒤로", c -> to.accept(p), "앞 화면으로 돌아가요.");
+        put(s, 49, Material.BARRIER, "§f닫기", c -> p.closeInventory());
+    }
+
+    private void arrows(Screen s, int now, int pages, Consumer<Integer> go) {
+        if (now > 0) put(s, 45, Material.ARROW, "§f이전 쪽", c -> go.accept(now - 1));
+        if (now < pages - 1) put(s, 53, Material.ARROW, "§f다음 쪽", c -> go.accept(now + 1));
+    }
+
+    private void show(Player p, Screen s) {
+        ItemStack pane = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
+        ItemMeta m = pane.getItemMeta();
+        m.setDisplayName(" ");
+        pane.setItemMeta(m);
+        for (int i = 0; i < s.inv.getSize(); i++) if (s.inv.getItem(i) == null) s.inv.setItem(i, pane);
+        p.openInventory(s.inv);
+    }
+
+    private static Material icon(Grade g) {
+        return switch (g) {
+            case GOD -> Material.YELLOW_CONCRETE;
+            case L -> Material.LIME_CONCRETE;
+            case SS -> Material.RED_CONCRETE;
+            case S -> Material.ORANGE_CONCRETE;
+            case A -> Material.MAGENTA_CONCRETE;
+            case B -> Material.LIGHT_BLUE_CONCRETE;
+            case C -> Material.LIGHT_GRAY_CONCRETE;
+            case F -> Material.BLACK_CONCRETE;
+        };
+    }
+
+    /** 설명을 띄어쓰기에서 나눔 (한 줄 약 26글자) */
+    private static List<String> wrap(String text, String color) {
+        List<String> l = new ArrayList<>();
+        StringBuilder b = new StringBuilder();
+        for (String w : text.split(" ")) {
+            if (!b.isEmpty() && b.length() + w.length() + 1 > 26) { l.add(color + b); b.setLength(0); }
+            if (!b.isEmpty()) b.append(' ');
+            b.append(w);
+        }
+        l.add(color + b);
+        return l;
+    }
+
+    private void run(Player p, String command) { p.performCommand(command); }
+
+    /** 결과가 채팅으로 나오는 버튼: 화면을 닫아 채팅이 보이게 함 */
+    private void say(Player p, String command) { p.closeInventory(); run(p, command); }
+
+    // ---------- 클릭 ----------
+    @EventHandler
+    public void onClick(InventoryClickEvent e) {
+        if (!(e.getInventory().getHolder() instanceof Screen s)) return;
+        boolean blocked = e.isCancelled(); // 시간 정지처럼 이미 막힌 상태
+        e.setCancelled(true); // 꺼내기·넣기·Shift 옮기기 모두 막음
+        if (blocked || !(e.getWhoClicked() instanceof Player p)) return;
+        Consumer<ClickType> act = e.getRawSlot() < 0 || e.getRawSlot() >= s.inv.getSize() ? null : s.act.get(e.getRawSlot());
+        ClickType c = e.getClick();
+        if (act == null || !(c == ClickType.LEFT || c == ClickType.RIGHT || c.isShiftClick())) return;
+        Bukkit.getScheduler().runTask(plugin, () -> { // 클릭 처리 중에 화면을 바꾸지 않게 다음 틱에
+            if (!p.isOnline() || p.getOpenInventory().getTopInventory().getHolder() != s) return; // 빠르게 두 번 누른 것
+            p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.4f, 1.2f);
+            act.accept(c);
+        });
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent e) { if (e.getInventory().getHolder() instanceof Screen) e.setCancelled(true); }
+
+    /** 플러그인이 꺼질 때 열린 화면을 닫음 (막는 코드가 없어져 아이템을 꺼낼 수 있게 되는 것 방지) */
+    public void closeAll() {
+        for (Player p : Bukkit.getOnlinePlayers()) if (p.getOpenInventory().getTopInventory().getHolder() instanceof Screen) p.closeInventory();
+    }
+}

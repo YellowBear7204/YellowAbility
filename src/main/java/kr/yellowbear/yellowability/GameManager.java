@@ -1,0 +1,998 @@
+package kr.yellowbear.yellowability;
+
+import kr.yellowbear.yellowability.ability.Ability;
+import kr.yellowbear.yellowability.ability.Attrs;
+import net.md_5.bungee.api.chat.ClickEvent;
+import net.md_5.bungee.api.chat.ComponentBuilder;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.chat.hover.content.Text;
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.*;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.FireworkMeta;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
+
+import java.util.*;
+
+/** 게임 진행: 대기 → 추첨 → 준비(무적) → 전투 → (최종 구역) → 종료 → 복원 */
+public class GameManager {
+    public enum State { IDLE, LOADING, DRAW, PREP, BATTLE, ENDING }
+
+    private static final ChatColor[] TEAM_COLORS = {ChatColor.RED, ChatColor.BLUE, ChatColor.GREEN, ChatColor.YELLOW,
+            ChatColor.LIGHT_PURPLE, ChatColor.AQUA, ChatColor.GOLD, ChatColor.DARK_GREEN, ChatColor.DARK_AQUA,
+            ChatColor.DARK_PURPLE, ChatColor.GRAY, ChatColor.WHITE};
+    private static final String[] TEAM_NAMES = {"RED", "BLUE", "GREEN", "YELLOW", "PINK", "AQUA", "ORANGE", "DARK GREEN", "CYAN",
+            "PURPLE", "GRAY", "WHITE"};
+
+    private final YellowAbility plugin;
+    private final Random rnd = new Random();
+    private State state = State.IDLE;
+    private World world;
+    private boolean teamMode, practice;
+    private long startMillis;
+    private int initialCount;
+    private boolean locked; // 모두 확정해 시작 카운트로 넘어감
+    private int matchNo; // 경기 번호. 취소한 경기의 경기장 탐색이 늦게 끝나도 다음 경기에 끼어들지 않게
+
+    private final LinkedHashSet<UUID> participants = new LinkedHashSet<>();
+    private final Set<UUID> alive = new HashSet<>();
+    private final Set<UUID> excluded = new HashSet<>();
+    private final Set<UUID> confirmed = new HashSet<>();
+    private final Map<UUID, Integer> rerolls = new HashMap<>();
+    private final Map<UUID, Integer> team = new HashMap<>();
+    private final Map<UUID, Integer> kills = new HashMap<>();
+    private final Map<UUID, Integer> assists = new HashMap<>();
+
+    public int killsOf(UUID id) { return kills.getOrDefault(id, 0); }
+    public int assistsOf(UUID id) { return assists.getOrDefault(id, 0); }
+    public void addAssist(UUID id) { if (participants.contains(id)) assists.merge(id, 1, Integer::sum); }
+    public String lastAbilityName(UUID id) { return lastAbility.get(id); }
+    public boolean sameTeam(UUID a, UUID b) { return teamMode && team.get(a) != null && team.get(a).equals(team.get(b)); }
+    private final Map<UUID, String> names = new LinkedHashMap<>();
+    private final Map<UUID, PlayerSnapshot> snapshots = new HashMap<>();
+    private final Set<UUID> extraSpectators = new HashSet<>();
+    private final List<BukkitTask> tasks = new ArrayList<>();
+
+    public GameManager(YellowAbility plugin) { this.plugin = plugin; }
+
+    public State state() { return state; }
+    public boolean running() { return state != State.IDLE; }
+    public World world() { return world; }
+    public boolean isParticipant(Player p) { return participants.contains(p.getUniqueId()); }
+    /** 준비·전투 단계에서 살아 있는 참가자인지 */
+    public boolean fighting(Player p) { return (state == State.PREP || state == State.BATTLE) && isAlive(p); }
+    /** 설정대로 Minecraft 1.8 처럼 공격 딜레이를 없애거나 원래대로. 경기와 상관없이 모두에게 */
+    public void attackDelay(Player p) {
+        Attrs.remove(p, Attribute.GENERIC_ATTACK_SPEED, "old_combat");
+        if (plugin.getConfig().getBoolean("옛날전투", true))
+            Attrs.add(p, Attribute.GENERIC_ATTACK_SPEED, "old_combat", 1024, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER);
+    }
+    /** 진행 중인 게임에도 바로 적용 */
+    public void attackDelay() { for (Player p : Bukkit.getOnlinePlayers()) attackDelay(p); }
+    /** 추첨 중인지 (능력이 아직 비밀) */
+    public boolean drawing() { return state == State.DRAW; }
+    public boolean isAlive(Player p) { return alive.contains(p.getUniqueId()); }
+
+    /** 살아 있는 참가자 (관전자 이동 GUI) */
+    public List<Player> alivePlayers() { List<Player> l = new ArrayList<>(); for (UUID id : participants) { Player q = Bukkit.getPlayer(id); if (q != null && alive.contains(id) && !q.isDead()) l.add(q); } return l; }
+    public boolean teamMode() { return teamMode; }
+
+    // ===================== 규칙 판정 =====================
+
+    public boolean canUseAbility(Player p) {
+        if (!running()) return true;                // 게임 밖: /ya give 로 받은 능력 시험용
+        return state == State.BATTLE && isAlive(p);
+    }
+
+    /** 경기장이 정해져 몹을 없앤 뒤부터 경기가 끝날 때까지 */
+    public boolean mobsCleared() { return state != State.IDLE && state != State.LOADING; }
+
+    /** 배고픔을 고정하는 값 (0이면 고정 안 함). 경기 밖에서도 모두에게 적용 */
+    public int fixedFood() {
+        if (!plugin.getConfig().getBoolean("배고픔고정사용", true)) return 0;
+        return Math.max(0, Math.min(20, plugin.getConfig().getInt("배고픔고정", 19)));
+    }
+    /** 접속·부활·경기 끝처럼 배고픔이 바로 바뀌는 때까지 맞춤. 1초마다 */
+    public void keepFood() {
+        int f = fixedFood();
+        if (f > 0) for (Player p : Bukkit.getOnlinePlayers()) if (!p.isDead() && p.getFoodLevel() != f) p.setFoodLevel(f);
+    }
+
+    /** 패시브(상시 효과 등)가 켜지는 단계. 기술과 달리 준비 시간부터. 추첨 중에는 능력이 드러나지 않게 꺼 둠 */
+    public boolean passiveOn(Player p) {
+        return canUseAbility(p) || (state == State.PREP && isAlive(p));
+    }
+
+    public boolean allies(Player a, Player b) {
+        if (!teamMode || a == b) return false;
+        Integer ta = team.get(a.getUniqueId()), tb = team.get(b.getUniqueId());
+        return ta != null && ta.equals(tb);
+    }
+
+    /** 능력·공격으로 대상에게 피해를 줄 수 있는지 */
+    public boolean canHarm(Player attacker, Entity target) {
+        if (!running()) return true;
+        if (target instanceof Player t) {
+            if (!isParticipant(t)) return false;
+            if (state != State.BATTLE || !isAlive(t) || !isAlive(attacker)) return false;
+            return !allies(attacker, t);
+        }
+        return true;
+    }
+
+    /** 경기 참가자가 피해를 받지 않는 단계(추첨·준비·종료) */
+    public boolean invincible(Player p) {
+        return isParticipant(p) && (state == State.LOADING || state == State.DRAW || state == State.PREP || state == State.ENDING);
+    }
+
+    // ===================== 시작 =====================
+
+    public void start(CommandSender sender, Boolean teamOpt) {
+        if (running()) { Msg.send(sender, "§c이미 게임이 진행 중이에요. /ya stop 으로 끝낼 수 있어요."); return; }
+        List<Player> players = new ArrayList<>();
+        for (Player p : Bukkit.getOnlinePlayers()) if (!excluded.contains(p.getUniqueId())) players.add(p);
+        if (players.isEmpty()) { Msg.send(sender, "§c참가할 플레이어가 없어요."); return; }
+        boolean tm = teamOpt != null ? teamOpt : plugin.getConfig().getBoolean("팀전.기본사용");
+        int minTeam = plugin.getConfig().getInt("팀전.최소참가인원", 3);
+        if (tm && players.size() < minTeam) {
+            Msg.send(sender, "§c팀전은 최소 " + minTeam + "명부터 가능해요. (지금 " + players.size() + "명)");
+            return;
+        }
+        if (plugin.abilities().enabled().isEmpty()) { Msg.send(sender, "§c켜진 능력이 없어요."); return; }
+
+        world = sender instanceof Player sp ? sp.getWorld() : Bukkit.getWorlds().get(0);
+        teamMode = tm;
+        practice = players.size() == 1;
+        participants.clear(); alive.clear(); confirmed.clear(); rerolls.clear(); team.clear();
+        kills.clear(); assists.clear(); names.clear(); snapshots.clear(); extraSpectators.clear();
+        for (Player p : players) {
+            participants.add(p.getUniqueId()); alive.add(p.getUniqueId()); names.put(p.getUniqueId(), p.getName());
+            snapshots.put(p.getUniqueId(), new PlayerSnapshot(p));
+            snapshots.get(p.getUniqueId()).keep(plugin.guard(), p.getUniqueId());
+        }
+        plugin.guard().save();
+        initialCount = players.size(); finalSkipSaid = false;
+        state = State.LOADING;
+        plugin.restore().start();
+        locked = false;
+        Msg.all("§a잠시 후 게임을 시작합니다." + (practice ? " §7(혼자 연습 모드: 기록 안 남음)" : ""));
+        Bukkit.broadcastMessage("§6━━━━━ §e참가자 §6━━━━━");
+        int no = 1;
+        for (Player p : players) Bukkit.broadcastMessage("§e" + no++ + ". §f" + p.getName());
+        Bukkit.broadcastMessage("§a총 인원수 " + players.size() + "명");
+        List<String> obs = new ArrayList<>();
+        for (Player p : Bukkit.getOnlinePlayers()) if (excluded.contains(p.getUniqueId())) obs.add(p.getName());
+        if (!obs.isEmpty()) Bukkit.broadcastMessage("§7관전: " + String.join(", ", obs));
+        Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━");
+        int no1 = ++matchNo;
+        boolean[] step = new boolean[2]; // {경기장 준비됨, 플러그인 정보까지 나옴}. 경기장 탐색이 늦으면 기다렸다가 이어감
+        Runnable go = () -> {
+            if (state != State.LOADING || no1 != matchNo || !step[0] || !step[1]) return;
+            if (!teamMode) { beginDraw(); return; }
+            makeTeams(players.stream().filter(p -> alive.contains(p.getUniqueId())).toList());
+            later(60, this::beginDraw);
+        };
+        later(40, () -> {
+            Bukkit.broadcastMessage("§6§lYellowAbility");
+            Bukkit.broadcastMessage("§f플러그인 버전: §e" + plugin.getDescription().getVersion());
+            Bukkit.broadcastMessage("§f제작자: §eYellowGomMa");
+            later(40, () -> { step[1] = true; go.run(); });
+        });
+        plugin.arena().prepare(world, desc -> {
+            if (state != State.LOADING || no1 != matchNo) return;
+            if (sender instanceof Player) Msg.send(sender, "§7경기장: " + desc); // 시작한 사람만
+            plugin.getLogger().info("경기장: " + desc);
+            step[0] = true;
+            go.run();
+        });
+    }
+
+    private void later(int ticks, Runnable r) { tasks.add(Bukkit.getScheduler().runTaskLater(plugin, r, ticks)); }
+
+    public static int maxTeams() { return TEAM_COLORS.length; }
+
+    /**
+     * 팀 수. fixed > 0 이면 그 수(인원·색 수까지), 0 이면 자동: 올림(인원 ÷ 팀당 최대), 고르게 나눴을 때 혼자인 팀이 생기면 팀을 줄임(최소 2팀)
+     */
+    public static int teamCount(int n, int per, int fixed) {
+        int count;
+        if (fixed > 0) count = Math.min(fixed, n);
+        else {
+            count = Math.max(2, (int) Math.ceil(n / (double) Math.max(1, per)));
+            if (per >= 3) while (count > 2 && n < count * 2) count--; // 팀당 최대 3명 이상이면 1명 팀이 없게 한 팀씩 줄이기 (2명 이하면 1명 팀 허용)
+        }
+        return Math.max(1, Math.min(count, TEAM_COLORS.length));
+    }
+
+    private void makeTeams(List<Player> players) {
+        int per = Math.max(1, plugin.getConfig().getInt("팀전.팀당최대인원", 2));
+        int count = teamCount(players.size(), per, plugin.getConfig().getInt("팀전.팀개수", 0));
+        int biggest = (int) Math.ceil(players.size() / (double) count);
+        if (biggest > per) Msg.all("§7팀 " + count + "개로 고르게 나눠서 팀당 최대 " + biggest + "명이 됐어요. (팀당 최대 인원 " + per + "명)");
+        List<Player> shuffled = new ArrayList<>(players);
+        Collections.shuffle(shuffled, rnd);
+        Scoreboard sb = Bukkit.getScoreboardManager().getMainScoreboard();
+        for (int i = 0; i < count; i++) {
+            Team t = sb.getTeam("ya_" + i);
+            if (t == null) t = sb.registerNewTeam("ya_" + i);
+            t.setColor(TEAM_COLORS[i]);
+            t.setPrefix(TEAM_COLORS[i] + "[" + TEAM_NAMES[i] + "] ");
+            t.setAllowFriendlyFire(false);
+            t.setCanSeeFriendlyInvisibles(true);
+        }
+        for (int i = 0; i < shuffled.size(); i++) {
+            Player p = shuffled.get(i);
+            int t = i % count;
+            team.put(p.getUniqueId(), t);
+            sb.getTeam("ya_" + t).addEntry(p.getName());
+        }
+        for (int i = 0; i < count; i++) {
+            StringBuilder sbm = new StringBuilder();
+            for (Player p : shuffled) if (team.get(p.getUniqueId()) == i) sbm.append(p.getName()).append(" ");
+            Msg.all(TEAM_COLORS[i] + TEAM_NAMES[i] + "팀§f: " + sbm.toString().trim());
+        }
+        Msg.all("§7팀 채팅은 메시지 앞에 ! 를 붙이세요.");
+    }
+
+    // ===================== 추첨 =====================
+
+    private void beginDraw() {
+        int gone = plugin.mobs().clear(world.getEntities());
+        if (gone > 0) plugin.getLogger().info("경기장 안의 몹 " + gone + "마리를 없앴어요. (길들인 동물·이름표 붙은 몹은 그대로)");
+        state = State.DRAW;
+        checkWin(); // 경기장을 찾는 동안 나간 사람 반영
+        if (state != State.DRAW) return;
+        int reroll = plugin.getConfig().getInt("추첨.재추첨횟수", 1);
+        for (UUID id : participants) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null || !alive.contains(id)) continue;
+            rerolls.put(id, reroll);
+            plugin.abilities().assign(p, pick(null));
+            showDraw(p);
+        }
+        int wait = plugin.getConfig().getInt("추첨.확정대기시간", 90), every = plugin.getConfig().getInt("추첨.확정안내간격", 15);
+        Msg.all("§e능력 추첨 완료! §f" + wait + "초 안에 확정 또는 재추첨을 골라 주세요.");
+        if (every > 0) for (int s = every; s < wait; s += every) later(s * 20, this::remind);
+        later(wait * 20, this::confirmRest);
+    }
+
+    /** 아직 확정 안 한 사람이 있으면 확정안내간격마다 알림 */
+    private void remind() {
+        if (state != State.DRAW || locked) return;
+        Msg.all("§e/ya yes§f나 §e/ya no§f로 능력을 확정하세요.");
+        for (UUID id : waiting()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) Msg.send(p, "§c당신의 능력을 확정하세요.");
+        }
+    }
+
+    private List<UUID> waiting() { return participants.stream().filter(id -> alive.contains(id) && !confirmed.contains(id)).toList(); }
+
+    /** 시간이 다 되면 남은 사람을 자동 확정 */
+    private void confirmRest() {
+        if (state != State.DRAW || locked) return;
+        for (UUID id : waiting()) {
+            confirmed.add(id);
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            Msg.send(p, "§7시간이 지나 능력이 자동으로 확정됐어요. §e/ya help§7 로 확인하세요.");
+            announceConfirm(p);
+        }
+        checkAllConfirmed();
+    }
+
+    /** 무작위 능력 하나 (가능하면 다른 사람과 겹치지 않게, except 는 제외) */
+    private Ability pick(Ability except) {
+        List<Ability> pool = new ArrayList<>(plugin.abilities().enabled());
+        if (except != null && pool.size() > 1) pool.remove(except);
+        if (!plugin.getConfig().getBoolean("추첨.중복허용")) {
+            List<Ability> free = new ArrayList<>(pool);
+            for (UUID id : participants) {
+                Player p = Bukkit.getPlayer(id);
+                if (p != null) free.remove(plugin.abilities().of(p));
+            }
+            if (!free.isEmpty()) pool = free;
+        }
+        return pool.get(rnd.nextInt(pool.size()));
+    }
+
+    private void showDraw(Player p) {
+        Msg.send(p, "§f능력이 정해졌어요. §e/ya help§f 로 내 능력을 확인한 뒤 확정하거나 재추첨하세요.");
+        TextComponent help = new TextComponent("  [내 능력 보기] ");
+        help.setColor(net.md_5.bungee.api.ChatColor.YELLOW); help.setBold(true);
+        help.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ya help"));
+        help.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text("내 능력 설명 보기 (/ya help)")));
+        int left = rerolls.getOrDefault(p.getUniqueId(), 0);
+        TextComponent yes = new TextComponent(" [확정] ");
+        yes.setColor(net.md_5.bungee.api.ChatColor.GREEN); yes.setBold(true);
+        yes.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ya yes"));
+        yes.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text("이 능력으로 확정 (/ya yes)")));
+        TextComponent no = new TextComponent(" [재추첨 " + left + "회 남음]");
+        no.setColor(left > 0 ? net.md_5.bungee.api.ChatColor.RED : net.md_5.bungee.api.ChatColor.DARK_GRAY);
+        no.setBold(true);
+        if (left > 0) {
+            no.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ya no"));
+            no.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text("다른 능력 뽑기, 결과는 자동 확정 (/ya no)")));
+        }
+        p.spigot().sendMessage(new ComponentBuilder().append(help).append(yes).append(no).create());
+        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
+    }
+
+    public void yes(Player p) {
+        if (state != State.DRAW || !isParticipant(p)) { Msg.send(p, "§7지금은 추첨 시간이 아니에요."); return; }
+        if (!confirmed.add(p.getUniqueId())) { Msg.send(p, "§7이미 확정했어요."); return; }
+        announceConfirm(p);
+        checkAllConfirmed();
+    }
+
+    public void no(Player p) {
+        if (state != State.DRAW || !isParticipant(p)) { Msg.send(p, "§7지금은 추첨 시간이 아니에요."); return; }
+        if (confirmed.contains(p.getUniqueId())) { Msg.send(p, "§7이미 확정했어요."); return; }
+        int left = rerolls.getOrDefault(p.getUniqueId(), 0);
+        if (left <= 0) { Msg.send(p, "§c재추첨 기회가 없어요."); return; }
+        rerolls.put(p.getUniqueId(), left - 1);
+        Ability old = plugin.abilities().of(p);
+        plugin.abilities().assign(p, null == old ? pick(null) : pickExcept(p, old));
+        confirmed.add(p.getUniqueId());
+        Msg.send(p, "§e재추첨했어요. §7(남은 기회 " + (left - 1) + "회)");
+        announceConfirm(p);
+        plugin.abilities().of(p).describe("새 능력").forEach(p::sendMessage);
+        checkAllConfirmed();
+    }
+
+    /** 모두에게 누가 확정했는지, 본인에게 확정 안내 (능력 이름은 비밀) */
+    private void announceConfirm(Player p) {
+        Msg.all("§e" + p.getName() + "§f님이 능력을 확정했습니다.");
+        Msg.all("§f남은 인원: §e" + waiting().size() + "명");
+        Msg.send(p, "§a능력을 확정했습니다. §f다른 사람을 기다리세요.");
+    }
+
+    private Ability pickExcept(Player p, Ability old) {
+        plugin.abilities().clear(p);
+        return pick(old);
+    }
+
+    private void checkAllConfirmed() {
+        if (state != State.DRAW || locked || !waiting().isEmpty()) return;
+        locked = true;
+        cancelTasks();
+        later(60, () -> {
+            Msg.all("§a모든 플레이어가 능력을 확정했습니다.");
+            Msg.all("§f잠시 후 게임이 시작됩니다.");
+        });
+        for (int i = 0; i < 5; i++) {
+            int s = 5 - i;
+            later(120 + i * 20, () -> {
+                Msg.all("§e" + s + "초 전");
+                for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
+            });
+        }
+        later(220, this::beginPrep);
+    }
+
+    // ===================== 준비 =====================
+
+    /** 무적 시간(초). 예전 config.yml 에 준비시간만 있으면 그 값 */
+    static int safeSeconds(org.bukkit.configuration.file.FileConfiguration c) {
+        boolean old = !c.contains("무적시간", true) && c.contains("준비시간", true);
+        return Math.max(0, c.getInt(old ? "준비시간" : "무적시간", 60));
+    }
+
+    private void beginPrep() {
+        if (state != State.DRAW) return;
+        cancelTasks();
+        state = State.PREP;
+        Msg.all("§a게임이 시작되었습니다.");
+        plugin.arena().startBorder(world);
+        boolean scatter = plugin.getConfig().getBoolean("시작위치흩어짐", true);
+        Map<UUID, Location> teamSpots = startSpots(scatter);
+        for (UUID id : participants) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null || !alive.contains(id)) continue; // 추첨 중 나갔다 돌아온 사람은 관전자
+            plugin.abilities().refresh(p); // 최대 체력·크기 같은 속성은 여기서 적용
+            resetBody(p);
+            giveKit(p);
+            plugin.axes().apply(p);
+            attackDelay(p);
+            if (fixedFood() > 0) p.setFoodLevel(fixedFood());
+            p.setGameMode(GameMode.SURVIVAL);
+            Location spot = teamSpots.get(id);
+            p.teleport(spot != null ? spot : scatter ? randomSpot() : plugin.arena().center());
+        }
+        plugin.abilities().second(); // 상시 효과를 준비 시간부터 적용
+        int prep = plugin.getConfig().getBoolean("무적사용", true) ? safeSeconds(plugin.getConfig()) : 0;
+        if (prep <= 0) { beginBattle(); return; }
+        Msg.all("§b준비 시간 " + prep + "초! §f이 동안은 피해를 받지 않아요.");
+        for (int s : new int[]{30, 10, 5, 4, 3, 2, 1}) {
+            if (s >= prep) continue;
+            tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                Msg.all("§b전투 시작까지 " + s + "초");
+                if (s <= 5) for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
+            }, (prep - s) * 20L));
+        }
+        tasks.add(Bukkit.getScheduler().runTaskLater(plugin, this::beginBattle, prep * 20L));
+    }
+
+    /** 시작 위치 방식(random·spawn·points)에 따라 정한 자리. 없는 사람은 원래대로 */
+    private Map<UUID, Location> startSpots(boolean scatter) {
+        String mode = plugin.getConfig().getString("시작위치방식", "random");
+        List<List<UUID>> groups = new ArrayList<>();
+        if (teamMode) {
+            Map<Integer, List<UUID>> t = new TreeMap<>();
+            for (Map.Entry<UUID, Integer> e : team.entrySet()) if (alive.contains(e.getKey())) t.computeIfAbsent(e.getValue(), k -> new ArrayList<>()).add(e.getKey());
+            groups.addAll(t.values());
+        } else for (UUID id : participants) if (alive.contains(id)) groups.add(List.of(id));
+        Map<UUID, Location> r = new HashMap<>();
+        if (mode.equals("spawn")) {
+            Location at = ArenaManager.exactSpawn(world);
+            if (at == null) { Location s = world.getSpawnLocation(); at = standable(s.getBlockX(), s.getBlockZ()); if (at == null) at = s.clone().add(0.5, 0, 0.5); }
+            List<UUID> everyone = new ArrayList<>();
+            groups.forEach(everyone::addAll);
+            ring(at, everyone, r);
+            return r;
+        }
+        if (mode.equals("points")) {
+            List<Location> pts = StartPoints.list(plugin.getConfig(), world);
+            if (pts.isEmpty()) {
+                for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("yellowability.admin")) Msg.send(p, "§e이 월드에 저장한 시작 위치가 없어서 무작위로 보냈어요. §7/ya startpos add");
+            } else {
+                Collections.shuffle(pts, rnd);
+                Collections.shuffle(groups, rnd);
+                boolean left = false;
+                for (int i = 0; i < groups.size(); i++) {
+                    if (i < pts.size()) ring(pts.get(i), groups.get(i), r);
+                    else left = true;
+                }
+                if (left) { // 위치보다 사람(팀)이 많으면 남은 사람(팀)은 무작위
+                    Map<UUID, Location> ts = teamMode ? teamSpots() : Map.of();
+                    for (int i = pts.size(); i < groups.size(); i++) for (UUID id : groups.get(i)) r.put(id, teamMode ? ts.get(id) : randomSpot());
+                }
+                return r;
+            }
+        }
+        return scatter && teamMode ? teamSpots() : Map.of();
+    }
+
+    /** at 에 한 무리를 세움. 여럿이면 둘레에 가까이 */
+    private void ring(Location at, List<UUID> ids, Map<UUID, Location> r) {
+        for (int i = 0; i < ids.size(); i++) {
+            Location l = at.clone();
+            if (ids.size() > 1) {
+                double ang = Math.PI * 2 * i / ids.size(), d = ids.size() <= 6 ? 1.3 : 2.5;
+                l.add(Math.cos(ang) * d, 0, Math.sin(ang) * d);
+                l.setX(l.getBlockX() + 0.5); l.setZ(l.getBlockZ() + 0.5);
+                int y = standY(l, at.getBlockY());
+                if (Math.abs(y - at.getBlockY()) > 2) l = at.clone(); else l.setY(y);
+            }
+            r.put(ids.get(i), l);
+        }
+    }
+
+    /** 팀전 시작 위치: 팀마다 한 곳(다른 팀과 되도록 멀리), 팀원은 그 둘레에 가까이 */
+    private Map<UUID, Location> teamSpots() {
+        Map<Integer, List<UUID>> teams = new TreeMap<>();
+        for (Map.Entry<UUID, Integer> e : team.entrySet())
+            if (alive.contains(e.getKey())) teams.computeIfAbsent(e.getValue(), k -> new ArrayList<>()).add(e.getKey());
+        Location c = plugin.arena().center();
+        double half = plugin.arena().size() * 0.45;
+        List<Location> used = new ArrayList<>();
+        Map<UUID, Location> r = new HashMap<>();
+        for (List<UUID> ids : teams.values()) {
+            List<double[]> cand = new ArrayList<>(); // {x, z, 가장 가까운 다른 팀까지 거리}
+            for (int tries = 0; cand.size() < 200 && tries < 5000; tries++) {
+                double dx = (rnd.nextDouble() * 2 - 1) * half, dz = (rnd.nextDouble() * 2 - 1) * half;
+                double x = c.getX() + dx, z = c.getZ() + dz, d = used.isEmpty() ? 0 : Double.MAX_VALUE;
+                if (!plugin.arena().inZone(Math.floor(x) + 0.5, Math.floor(z) + 0.5)) continue;
+                for (Location u : used) d = Math.min(d, Math.hypot(u.getX() - x, u.getZ() - z));
+                cand.add(new double[]{x, z, d});
+            }
+            cand.sort((a, b) -> Double.compare(b[2], a[2]));
+            Location at = null;
+            for (int i = 0; i < Math.min(30, cand.size()) && at == null; i++) at = standable((int) Math.floor(cand.get(i)[0]), (int) Math.floor(cand.get(i)[1]));
+            if (at == null) at = randomSpot();
+            used.add(at);
+            for (int i = 0; i < ids.size(); i++) {
+                double ang = Math.PI * 2 * i / ids.size();
+                Location l = at.clone();
+                if (ids.size() > 1) {
+                    double ring = ids.size() <= 6 ? 1.3 : 2.5;
+                    l.add(Math.cos(ang) * ring, 0, Math.sin(ang) * ring);
+                    l.setX(l.getBlockX() + 0.5); l.setZ(l.getBlockZ() + 0.5);
+                    int y = standY(l, at.getBlockY());
+                    if (Math.abs(y - at.getBlockY()) > 2) l = at.clone(); // 옆이 벽·낭떠러지면 가운데에
+                    else l.setY(y);
+                }
+                r.put(ids.get(i), l);
+            }
+        }
+        return r;
+    }
+
+    /** 그 자리의 맨 위. 물·용암·나뭇잎 등이면 null */
+    private Location standable(int x, int z) {
+        var top = world.getHighestBlockAt(x, z);
+        Material m = top.getType();
+        if (m == Material.WATER || m == Material.LAVA || m == Material.MAGMA_BLOCK || m == Material.CACTUS
+                || m.name().contains("LEAVES")) return null;
+        return top.getLocation().add(0.5, 1, 0.5);
+    }
+
+    private Location randomSpot() {
+        Location c = plugin.arena().center();
+        double half = plugin.arena().size() * 0.45;
+        for (int i = 0; i < 300; i++) {
+            double dx = (rnd.nextDouble() * 2 - 1) * half, dz = (rnd.nextDouble() * 2 - 1) * half;
+            int x = (int) Math.floor(c.getX() + dx), z = (int) Math.floor(c.getZ() + dz);
+            if (!plugin.arena().inZone(x + 0.5, z + 0.5)) continue; // 다각형 경기장이면 안쪽만
+            Location l = standable(x, z);
+            if (l != null) return l;
+        }
+        return c.clone().add(0, 1, 0);
+    }
+
+    /** "재료:개수" 목록을 줌. 한 칸에 못 겹치는 것(물 양동이 등)은 여러 칸으로 나눔 */
+    private static void giveItems(PlayerInventory inv, List<String> list) {
+        for (String s : list) {
+            String[] parts = s.split(":");
+            Material m = Material.matchMaterial(parts[0].trim());
+            if (m == null || !m.isItem()) continue;
+            int n = 1;
+            try { if (parts.length > 1) n = Integer.parseInt(parts[1].trim()); } catch (NumberFormatException ignored) {}
+            for (; n > 0; n -= m.getMaxStackSize()) inv.addItem(new ItemStack(m, Math.min(n, m.getMaxStackSize())));
+        }
+    }
+
+    /** 능력 아이템 주기: 도구는 없을 때만 1개, 소모품은 이미 가진 수까지 합쳐 정한 수가 되게 채움 */
+    public String giveAbilityItems(Player p) {
+        var a = plugin.abilities().of(p);
+        if (a == null) return "";
+        StringBuilder got = new StringBuilder();
+        var list = a.giveItems();
+        for (int i = 0; i < list.size(); i++) {
+            ItemStack it = list.get(i);
+            boolean tool = i == 0 && it.getAmount() == 1; // 첫 칸은 도구 (검이면 어떤 검이든 있으면 됨)
+            int have = 0;
+            for (ItemStack x : p.getInventory().getContents()) if (x != null && (x.getType() == it.getType() || tool && a.usesItem(x.getType()))) have += x.getAmount();
+            int need = it.getAmount() - have;
+            if (need <= 0) continue;
+            p.getInventory().addItem(new ItemStack(it.getType(), need));
+            got.append(got.length() > 0 ? ", " : "").append(kr.yellowbear.yellowability.ability.Ability.koName(it.getType())).append(" ").append(need).append("개");
+        }
+        return got.toString();
+    }
+
+    /** 활을 쏘면 발동하는 능력인지 */
+    private boolean bowUser(Player p) {
+        var a = plugin.abilities().skillOf(p);
+        return a != null && a.bowUser();
+    }
+
+    private void giveKit(Player p) {
+        PlayerInventory inv = p.getInventory();
+        inv.clear();
+        boolean kit = plugin.getConfig().getBoolean("기본무장지급", true), level = plugin.getConfig().getBoolean("레벨지급", false);
+        if (kit) giveItems(inv, plugin.getConfig().getStringList("기본무장"));
+        p.setLevel(level ? Math.max(0, plugin.getConfig().getInt("시작레벨", 51)) : 0); // 경기가 끝나면 원래 레벨로
+        p.setExp(0);
+        if (level) giveItems(inv, plugin.getConfig().getStringList("레벨지급물품"));
+        giveAbilityItems(p); // 철괴·금괴가 아닌 아이템으로 쓰는 능력: 그 아이템 (도구는 없을 때만, 소모품은 늘)
+        if (!kit) return;
+        List<String> armor = plugin.getConfig().getStringList("기본갑옷");
+        ItemStack[] slots = new ItemStack[4]; // 부츠, 레깅스, 흉갑, 투구 순
+        for (String a : armor) {
+            Material m = Material.matchMaterial(a);
+            if (m == null) continue;
+            String n = m.name();
+            if (n.endsWith("_HELMET")) slots[3] = new ItemStack(m);
+            else if (n.endsWith("_CHESTPLATE")) slots[2] = new ItemStack(m);
+            else if (n.endsWith("_LEGGINGS")) slots[1] = new ItemStack(m);
+            else if (n.endsWith("_BOOTS")) slots[0] = new ItemStack(m);
+        }
+        inv.setArmorContents(slots);
+    }
+
+    private static void resetBody(Player p) {
+        for (PotionEffect e : p.getActivePotionEffects()) p.removePotionEffect(e.getType());
+        var max = p.getAttribute(Attribute.GENERIC_MAX_HEALTH);
+        p.setHealth(max != null ? max.getValue() : 20);
+        p.setFoodLevel(20); p.setSaturation(10); p.setFireTicks(0); p.setFallDistance(0);
+    }
+
+    // ===================== 전투 =====================
+
+    private void beginBattle() {
+        if (state != State.PREP) return;
+        cancelTasks();
+        state = State.BATTLE;
+        startMillis = System.currentTimeMillis();
+        Msg.titleAll("§c§l전투 시작!", "§f철괴를 들고 능력을 사용하세요");
+        for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.2f);
+        plugin.arena().scheduleShrink();
+        tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L));
+        long every = Math.max(10, plugin.getConfig().getInt("좌표알림간격", 60)) * 20L; // 무적이 끝나 전투가 시작된 때부터
+        tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, this::coords, every, every));
+        plugin.abilities().second(); // 상시 효과를 전투 시작과 함께 적용
+        checkFinalZone();
+    }
+
+    /** 살아 있는 참가자 좌표를 모두에게 (/ya coords on|off) */
+    private void coords() {
+        if (state != State.BATTLE || !plugin.getConfig().getBoolean("좌표알림", true)) return;
+        List<String> rows = new ArrayList<>();
+        for (UUID id : participants) {
+            Player p = Bukkit.getPlayer(id);
+            if (alive.contains(id) && away.contains(id)) { rows.add("§f" + (rows.size() + 1) + ". " + (teamMode && team.get(id) != null ? TEAM_COLORS[team.get(id)] : ChatColor.WHITE) + names.get(id) + " §7| (접속 끊김)"); continue; }
+            if (p == null || !alive.contains(id) || p.isDead()) continue;
+            Location l = p.getLocation();
+            rows.add("§f" + (rows.size() + 1) + ". " + (teamMode ? teamColor(p) : ChatColor.WHITE) + p.getName() + " §7| §fX " + l.getBlockX() + " Y " + l.getBlockY() + " Z " + l.getBlockZ());
+        }
+        if (rows.isEmpty()) return;
+        // 한 번에 묶어서: 위·아래 줄, 빈 줄, 번호 (살아 있는 사람만)
+        List<String> all = new ArrayList<>();
+        all.add("§e----- 좌표 -----"); all.add(" "); all.addAll(rows); all.add(" "); all.add("§e--------------");
+        for (Player q : Bukkit.getOnlinePlayers()) for (String r : all) q.sendMessage(r);
+        for (String r : all) Bukkit.getConsoleSender().sendMessage(r);
+    }
+
+    private void tick() {
+        if (state != State.BATTLE) return;
+        checkFinalZone();
+    }
+
+    private boolean finalSkipSaid;
+
+    private void checkFinalZone() {
+        int need = plugin.getConfig().getInt("최종구역.발동인원", 2);
+        if (need < 2 || practice || plugin.arena().finalStarted() || initialCount <= need) return; // 0: 모으지 않음
+        if (alive.size() > need || alive.size() < 2) return;
+        // 자기장 레벨: 마지막 단계에서 이미 최종 구역 크기까지 다 줄었으면 모으지 않음 (이미 그 안에 있음)
+        if (plugin.arena().levelOn() && plugin.arena().reachedFinal() && plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true)) {
+            if (!finalSkipSaid) { finalSkipSaid = true; Msg.all("§6최종 인원 " + alive.size() + "명! §7자기장이 이미 최종 구역 크기라 이동하지 않아요."); }
+            return;
+        }
+        Location at = plugin.arena().finalPoint(world);
+        Msg.titleAll("§6§l최종 구역!", "§f생존자 " + alive.size() + "명을 최종 장소로 모읍니다");
+        int i = 0;
+        for (UUID id : alive) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            double ang = Math.PI * 2 * i++ / alive.size();
+            Location l = at.clone().add(Math.cos(ang) * 4, 0, Math.sin(ang) * 4);
+            l.setY(standY(l, at.getBlockY()));
+            l.setDirection(at.toVector().subtract(l.toVector()));
+            p.teleport(l);
+        }
+        plugin.arena().startFinal(at);
+    }
+
+    /** 지정한 높이에서 가장 가까운, 설 수 있는 높이 (지붕·나무 위로 올라가지 않게) */
+    private int standY(Location l, int y0) {
+        for (int d = 0; d <= 12; d++) for (int y : new int[]{y0 + d, y0 - d}) {
+            if (y <= world.getMinHeight() || y + 1 >= world.getMaxHeight()) continue;
+            var feet = world.getBlockAt(l.getBlockX(), y, l.getBlockZ());
+            if (feet.isPassable() && !feet.isLiquid() && feet.getRelative(0, 1, 0).isPassable()
+                    && feet.getRelative(0, -1, 0).getType().isSolid()) return y;
+        }
+        return world.getHighestBlockYAt(l) + 1;
+    }
+
+    /** 사망·퇴장 처리 */
+    public void eliminate(Player p, Player killer, boolean quit) {
+        if (!alive.contains(p.getUniqueId())) return;
+        rememberAbility(p);
+        alive.remove(p.getUniqueId());
+        attackDelay(p);
+        kr.yellowbear.yellowability.ability.TimeLock.free(p);
+        if (killer != null && killer != p && participants.contains(killer.getUniqueId()))
+            kills.merge(killer.getUniqueId(), 1, Integer::sum);
+        String ab = plugin.abilities().of(p) != null ? plugin.abilities().of(p).name() : "?";
+        // 처치 메시지 둘째 줄 (처치자 없는 죽음은 먼저 자연사 줄)
+        if (!quit && (killer == null || killer == p)) Bukkit.broadcastMessage("§c" + p.getName() + "§f님이 자연사하였습니다.");
+        abilityLine(p.getName(), plugin.abilities().of(p));
+        Bukkit.broadcastMessage("§c" + p.getName() + "§f님이 탈락하였습니다." + (quit ? " (나감)" : "") + " §f(§a남은 인원수: §e" + alive.size() + "명§f)");
+        plugin.abilities().clear(p);
+        if (state == State.BATTLE || state == State.PREP || state == State.DRAW) checkWin();
+        checkAllConfirmed(); // 확정 안 한 사람이 나가면 남은 사람끼리 바로 진행
+    }
+
+    /** 처치 메시지 가운데 줄: "닉님의 능력은 능력(L Rank) 이었습니다." (능력 없으면 생략) */
+    private static void abilityLine(String name, kr.yellowbear.yellowability.ability.Ability a) {
+        if (a != null) Bukkit.broadcastMessage("§c" + name + "§f님의 능력은 §b" + a.name() + "§f(" + a.rankText() + "§f) 이었습니다.");
+    }
+
+    private void checkWin() {
+        if (state == State.ENDING || !running()) return;
+        if (practice) { if (alive.isEmpty()) finish(Collections.emptyList()); return; }
+        if (!away.isEmpty()) { // 접속 중인 생존자가 한 명(팀전은 한 팀)만 남고 나머지가 모두 끊겼으면, 끊긴 사람을 탈락시키고 끝냄
+            Set<Object> on = new HashSet<>(), all = new HashSet<>();
+            for (UUID id : alive) { Object side = teamMode ? team.get(id) : id; all.add(side); if (!away.contains(id) && Bukkit.getPlayer(id) != null) on.add(side); }
+            if (on.size() == 1 && all.size() > 1) for (UUID id : new ArrayList<>(away)) {
+                if (!alive.contains(id) || on.contains(teamMode ? team.get(id) : id)) continue;
+                away.remove(id); alive.remove(id);
+                abilityLine(names.get(id), lastAbility.containsKey(id) ? plugin.abilities().find(lastAbility.get(id)) : null);
+                Bukkit.broadcastMessage("§c" + names.get(id) + "§f님이 탈락하였습니다. (접속 끊김) §f(§a남은 인원수: §e" + alive.size() + "명§f)");
+            }
+        }
+        if (teamMode) {
+            Set<Integer> teams = new HashSet<>();
+            for (UUID id : alive) teams.add(team.get(id));
+            if (teams.size() <= 1) finish(new ArrayList<>(alive));
+        } else if (alive.size() <= 1) finish(new ArrayList<>(alive));
+    }
+
+    // ===================== 종료 =====================
+
+    private void finish(List<UUID> winners) {
+        cancelTasks();
+        state = State.ENDING;
+        long sec = state == State.ENDING && startMillis > 0 ? (System.currentTimeMillis() - startMillis) / 1000 : 0;
+        if (winners.isEmpty()) {
+            Msg.all("§e게임이 끝났어요. 우승자 없음.");
+        } else {
+            List<String> wn = new ArrayList<>();
+            for (UUID w : winners) wn.add(names.get(w));
+            String who = String.join(", ", wn);
+            Integer t = teamMode ? team.get(winners.get(0)) : null;
+            String title = t != null ? TEAM_COLORS[t] + TEAM_NAMES[t] + "팀 우승!" : "§6" + who + " 우승!";
+            Msg.titleAll("§l" + title, "§f축하합니다!");
+            Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━━━━━━━━━");
+            Bukkit.broadcastMessage("  §e§l축하합니다! §f" + (t != null ? TEAM_COLORS[t] + TEAM_NAMES[t] + "팀 §f(" + who + ")" : "§e" + who) + "§f 최후의 승리!");
+            for (UUID w : winners) {
+                Player p = Bukkit.getPlayer(w);
+                Ability a = p != null ? plugin.abilities().of(p) : null;
+                Bukkit.broadcastMessage("  §e" + names.get(w) + " · 능력 " + (a != null ? a.name() : "?") + " · 처치 " + kills.getOrDefault(w, 0) + " · 어시스트 " + assists.getOrDefault(w, 0));
+            }
+            Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━━━━━━━━━");
+            for (UUID w : winners) {
+                Player p = Bukkit.getPlayer(w);
+                if (p != null) firework(p.getLocation());
+            }
+        }
+        if (!practice) {
+            Map<UUID, String> abNames = new HashMap<>();
+            for (UUID id : participants) {
+                Player p = Bukkit.getPlayer(id);
+                Ability a = p != null ? plugin.abilities().of(p) : null;
+                if (a != null) abNames.put(id, a.name());
+            }
+            abNames.putAll(lastAbility);
+            plugin.records().saveMatch(teamMode ? "팀전" : "개인전", names, kills, abNames, winners, sec);
+            plugin.records().addAssists(assists);
+        }
+        Msg.all("§e5초 뒤 맵과 플레이어를 원래대로 되돌립니다.");
+        tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> cleanup(false), 100L));
+    }
+
+    /** 탈락자 능력 이름 기록용 (탈락 시 능력이 회수되므로 미리 기억) */
+    private final Map<UUID, String> lastAbility = new HashMap<>();
+    public void rememberAbility(Player p) {
+        Ability a = plugin.abilities().of(p);
+        if (a != null) lastAbility.put(p.getUniqueId(), a.name());
+    }
+
+    /** 관리자용: "플레이어 - 능력 이름" 줄. 게임 중이면 참가자 전원(탈락 표시), 게임 밖에서 받은 사람도 포함 */
+    public List<String> abilityOwners() {
+        List<String> lines = new ArrayList<>();
+        Map<UUID, Ability> owners = plugin.abilities().owners();
+        Set<UUID> shown = new HashSet<>();
+        if (running()) for (Map.Entry<UUID, String> e : names.entrySet()) {
+            UUID id = e.getKey();
+            shown.add(id);
+            Ability a = owners.get(id);
+            String ability = a != null ? a.name() : lastAbility.getOrDefault(id, "추첨 전");
+            if (!alive.contains(id) && plugin.getConfig().getBoolean("탈락자숨김", true)) continue; // /ya alisthide
+            Ability shown2 = a != null ? a : plugin.abilities().find(org.bukkit.ChatColor.stripColor(ability)); // 탈락하면 능력이 없어져 이름으로 찾음
+            lines.add("§e" + e.getValue() + " §7- §b" + ability + (shown2 != null ? " §7| " + shown2.rankText() : "") + (alive.contains(id) ? "" : " §c(탈락)"));
+        }
+        for (Map.Entry<UUID, Ability> e : owners.entrySet()) {
+            if (shown.contains(e.getKey())) continue;
+            String n = Bukkit.getOfflinePlayer(e.getKey()).getName();
+            lines.add("§e" + (n != null ? n : "?") + " §7- §b" + e.getValue().name() + " §7| " + e.getValue().rankText());
+        }
+        for (int i = 0; i < lines.size(); i++) lines.set(i, "§f" + (i + 1) + ". " + lines.get(i));
+        return lines;
+    }
+
+    /** 강제 종료 */
+    public void stop(CommandSender sender) {
+        if (!running()) { Msg.send(sender, "§7진행 중인 게임이 없어요."); return; }
+        Msg.all("§c관리자가 게임을 종료했어요. 맵과 플레이어를 되돌립니다.");
+        cancelTasks();
+        state = State.ENDING;
+        cleanup();
+    }
+
+    /** 서버 종료 중 게임이 진행 중일 때 */
+    public void shutdown() {
+        if (!running()) return;
+        cleanup(true);
+    }
+
+    private void cleanup() { cleanup(false); }
+
+    private void cleanup(boolean now) {
+        cancelTasks();
+        plugin.arena().restoreBorder();
+        clearEntities();
+        plugin.abilities().clearAll();
+        Location spawn = ArenaManager.safeSpawn(world);
+        boolean giveBack = plugin.getConfig().getBoolean("경기후.원래인벤토리돌려주기", true), endTp = plugin.getConfig().getBoolean("종료이동", true);
+        for (UUID id : participants) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            restorePlayer(p, giveBack);
+            if (endTp) p.teleport(ArenaManager.facing(spawn, p));
+        }
+        for (UUID id : extraSpectators) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            p.setGameMode(GameMode.SURVIVAL);
+            if (endTp) p.teleport(ArenaManager.facing(spawn, p));
+        }
+        for (Player o : Bukkit.getOnlinePlayers()) for (Player q : Bukkit.getOnlinePlayers()) o.showPlayer(plugin, q);
+        removeTeams();
+        for (UUID id : participants) if (Bukkit.getPlayer(id) != null) plugin.guard().removePlayer(id); // 끝까지 안 들어온 사람은 다음 접속 때 인벤토리 되돌리고 스폰으로
+        for (UUID id : extraSpectators) plugin.guard().removePlayer(id);
+        plugin.guard().save();
+        participants.clear(); alive.clear(); team.clear(); extraSpectators.clear(); snapshots.clear(); lastAbility.clear(); away.clear();
+        startMillis = 0;
+        if (now) { plugin.restore().restoreNow(); state = State.IDLE; return; }
+        plugin.restore().restore(() -> { // 맵 복원이 끝나야 다음 게임을 시작할 수 있음
+            state = State.IDLE;
+            Msg.all("§a모두 원래대로 돌아왔어요. 다음 게임은 /ya start");
+        });
+    }
+
+    /** 이 플러그인이 만든 팀 지우기. 서버가 갑자기 꺼진 뒤 남은 팀은 다음에 켤 때 지움 */
+    public void removeTeams() {
+        Scoreboard sb = Bukkit.getScoreboardManager().getMainScoreboard();
+        for (Team t : new ArrayList<>(sb.getTeams())) if (t.getName().matches("ya_\\d+")) t.unregister();
+    }
+
+    private void restorePlayer(Player p, boolean giveBack) {
+        plugin.shield().end(p);
+        p.setGameMode(GameMode.SURVIVAL);
+        attackDelay(p);
+        resetBody(p);
+        PlayerSnapshot s = snapshots.get(p.getUniqueId());
+        if (giveBack && s != null) s.apply(p);
+        else p.getInventory().clear();
+    }
+
+    private void clearEntities() {
+        for (Entity e : world.getEntities()) {
+            if (!(e instanceof Item || e instanceof AbstractArrow || e instanceof Fireball || e instanceof ExperienceOrb
+                    || e instanceof TNTPrimed || e instanceof FallingBlock || e instanceof ThrownPotion
+                    || e instanceof Snowball || e instanceof Egg || e instanceof EnderPearl)) continue;
+            if (plugin.arena().inside(e.getLocation())) e.remove();
+        }
+    }
+
+    private void firework(Location l) {
+        Firework fw = l.getWorld().spawn(l, Firework.class);
+        FireworkMeta m = fw.getFireworkMeta();
+        m.addEffect(FireworkEffect.builder().withColor(Color.YELLOW, Color.ORANGE).withFade(Color.WHITE)
+                .with(FireworkEffect.Type.BALL_LARGE).trail(true).build());
+        m.setPower(1);
+        fw.setFireworkMeta(m);
+        fw.setMetadata("ya_safe", new org.bukkit.metadata.FixedMetadataValue(plugin, true));
+    }
+
+    // ===================== 접속·퇴장 =====================
+
+    /** 접속이 끊겼지만 살아 있는 것으로 치는 참가자 (무적 시간 중이거나 /ya quitsafe on) */
+    private final Set<UUID> away = new HashSet<>();
+    public boolean isAway(UUID id) { return away.contains(id); }
+
+    public void onQuit(Player p) {
+        if (!running()) return;
+        if (isAlive(p) && (state == State.PREP || (state == State.BATTLE && plugin.getConfig().getBoolean("나가기보호", false)))) {
+            away.add(p.getUniqueId());
+            rememberAbility(p);
+            Msg.all("§7" + p.getName() + " 접속 끊김 §8(탈락 아님, 다시 들어오면 그 자리에서 이어서) §7| 남은 인원 " + alive.size() + "명");
+            Bukkit.getScheduler().runTask(plugin, this::checkWin); // 나간 뒤에 접속 중인 사람으로 판정
+            return;
+        }
+        if (isAlive(p)) eliminate(p, null, true);
+        if (isParticipant(p)) {
+            restorePlayer(p, plugin.getConfig().getBoolean("경기후.원래인벤토리돌려주기", true));
+            p.teleport(ArenaManager.safeSpawn(world));
+        } else if (extraSpectators.remove(p.getUniqueId())) { // 관전하다 나가면 서바이벌로
+            p.setGameMode(GameMode.SURVIVAL);
+            p.teleport(ArenaManager.safeSpawn(world));
+            plugin.guard().removePlayer(p.getUniqueId());
+            plugin.guard().save();
+        }
+    }
+
+    public void onJoin(Player p) {
+        if (away.remove(p.getUniqueId()) && running() && isAlive(p)) { // 나갔던 자리·인벤토리·능력·쿨타임 그대로
+            p.setGameMode(GameMode.SURVIVAL);
+            Msg.all("§a" + p.getName() + " 다시 접속 §7- 이어서 게임해요.");
+            return;
+        }
+        if (!isParticipant(p) && plugin.guard().giveBack(p))
+            Msg.send(p, "§a지난 경기가 갑자기 끊겨서, 경기 전 인벤토리를 돌려줬어요.");
+        if (!running() || state == State.ENDING) return;
+        if (isAlive(p)) return;
+        if (excluded.contains(p.getUniqueId()) && !isParticipant(p)) return;
+        if (!isParticipant(p)) {
+            extraSpectators.add(p.getUniqueId());
+            new PlayerSnapshot(p).keep(plugin.guard(), p.getUniqueId());
+            plugin.guard().save();
+        }
+        p.setGameMode(GameMode.SPECTATOR);
+        if (plugin.arena().center() != null) p.teleport(plugin.arena().center());
+        Msg.send(p, "§7게임이 진행 중이라 관전 모드로 들어왔어요.");
+    }
+
+    // ===================== 기타 =====================
+
+    public boolean isOb(Player p) { return excluded.contains(p.getUniqueId()); }
+    /** 추첨 중이고 아직 확정하지 않았는지 */
+    public boolean undecided(Player p) { return state == State.DRAW && isParticipant(p) && !confirmed.contains(p.getUniqueId()); }
+    public int rerollsLeft(Player p) { return rerolls.getOrDefault(p.getUniqueId(), 0); }
+
+    /** 관전 켜기/끄기. 켜졌으면 true */
+    public boolean toggleOb(Player p) {
+        if (excluded.remove(p.getUniqueId())) return false;
+        excluded.add(p.getUniqueId());
+        return true;
+    }
+
+    public void info(CommandSender s) {
+        if (!running()) { Msg.send(s, "§7진행 중인 게임이 없어요."); return; }
+        StringBuilder sb = new StringBuilder();
+        for (UUID id : alive) sb.append(names.get(id)).append(away.contains(id) ? "(접속 끊김)" : "").append(" ");
+        Msg.send(s, "§f단계: §e" + state + " §f모드: §e" + (teamMode ? "팀전" : "개인전") + " §f생존: §e" + alive.size()
+                + "명 §7" + sb.toString().trim());
+        Msg.send(s, "§f자기장 기준: §e" + plugin.arena().baseText(world));
+    }
+
+    public Collection<UUID> teammates(Player p) {
+        List<UUID> l = new ArrayList<>();
+        Integer t = team.get(p.getUniqueId());
+        if (t == null) return l;
+        for (Map.Entry<UUID, Integer> e : team.entrySet()) if (e.getValue().equals(t)) l.add(e.getKey());
+        return l;
+    }
+
+    public ChatColor teamColor(Player p) {
+        Integer t = team.get(p.getUniqueId());
+        return t == null ? ChatColor.WHITE : TEAM_COLORS[t];
+    }
+
+    private void cancelTasks() { tasks.forEach(BukkitTask::cancel); tasks.clear(); }
+
+    /** 경기 전 플레이어 상태 (경기 후 되돌리기) */
+    private static final class PlayerSnapshot {
+        final ItemStack[] contents, armor; final ItemStack offhand;
+        final int level; final float exp; final GameMode mode;
+        PlayerSnapshot(Player p) {
+            YellowAbility.get().shield().end(p); // 잠깐 생긴 방패가 아니라 원래 물건을 적음
+            PlayerInventory i = p.getInventory();
+            contents = clone(i.getStorageContents()); armor = clone(i.getArmorContents());
+            offhand = i.getItemInOffHand() == null ? null : i.getItemInOffHand().clone();
+            level = p.getLevel(); exp = p.getExp(); mode = p.getGameMode();
+        }
+        void keep(CrashGuard g, UUID id) { g.putPlayer(id, contents, armor, offhand, level, exp); }
+        void apply(Player p) {
+            PlayerInventory i = p.getInventory();
+            i.clear();
+            i.setStorageContents(clone(contents)); i.setArmorContents(clone(armor)); i.setItemInOffHand(offhand);
+            p.setLevel(level); p.setExp(exp);
+        }
+        static ItemStack[] clone(ItemStack[] a) {
+            ItemStack[] r = new ItemStack[a.length];
+            for (int k = 0; k < a.length; k++) r[k] = a[k] == null ? null : a[k].clone();
+            return r;
+        }
+    }
+}

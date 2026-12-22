@@ -1,0 +1,125 @@
+package kr.yellowbear.yellowability;
+
+import kr.yellowbear.yellowability.ability.Ability;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
+
+import java.util.*;
+
+/**
+ * 게임 중 오른쪽 스코어보드 (플레이어마다 자기 것, 1초마다).
+ * 줄마다 보이지 않는 이름(§0, §1 …)을 쓰고 글은 팀 접두어로 넣어서, 같은 빈 줄도 따로 두고 순서를 고정함.
+ * 오른쪽 숫자는 숨김 (Paper 는 숫자 모양 API, 안 되면 숫자가 보임).
+ */
+public class SideBoard {
+    private final YellowAbility plugin;
+    private final Map<UUID, Scoreboard> boards = new HashMap<>();
+    private static final String[] KEYS = {"§0", "§1", "§2", "§3", "§4", "§5", "§6", "§7", "§8", "§9"};
+
+    public SideBoard(YellowAbility plugin) { this.plugin = plugin; }
+
+    public boolean on() { return plugin.getConfig().getBoolean("스코어보드.사용", true); }
+
+    public String address() { return plugin.getConfig().getString("스코어보드.서버주소", ""); }
+
+    /** 1초마다 */
+    public void tick() {
+        GameManager g = plugin.game();
+        if (!g.running() || !on()) { clear(); return; }
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (!g.isParticipant(p)) { drop(p); continue; }
+            Scoreboard b = boards.computeIfAbsent(p.getUniqueId(), k -> make());
+            syncTeams(b);
+            fill(b, lines(p));
+            if (p.getScoreboard() != b) p.setScoreboard(b);
+        }
+    }
+
+    private Scoreboard make() {
+        Scoreboard b = Bukkit.getScoreboardManager().getNewScoreboard();
+        Objective o = b.registerNewObjective("ya_side", "dummy", "§e§l[YellowAbility]");
+        o.setDisplaySlot(DisplaySlot.SIDEBAR);
+        blankNumbers(o);
+        return b;
+    }
+
+    /** 오른쪽 숫자 숨기기: Paper 의 numberFormat(blank) 를 찾아서 씀 */
+    private static void blankNumbers(Objective o) {
+        try {
+            Class<?> nf = Class.forName("io.papermc.paper.scoreboard.numbers.NumberFormat");
+            Object blank = nf.getMethod("blank").invoke(null);
+            o.getClass().getMethod("numberFormat", nf).invoke(o, blank);
+        } catch (Throwable ignored) { /* Spigot: 숫자가 보임 */ }
+    }
+
+    /** 팀전 색·아군 표시는 기본 스코어보드의 팀에 있으므로 개인 스코어보드에도 똑같이 */
+    private void syncTeams(Scoreboard b) {
+        for (Team t : Bukkit.getScoreboardManager().getMainScoreboard().getTeams()) {
+            if (!t.getName().startsWith("ya_")) continue;
+            Team c = b.getTeam(t.getName());
+            if (c == null) {
+                c = b.registerNewTeam(t.getName());
+                c.setColor(t.getColor()); c.setPrefix(t.getPrefix());
+                c.setAllowFriendlyFire(t.allowFriendlyFire()); c.setCanSeeFriendlyInvisibles(t.canSeeFriendlyInvisibles());
+            }
+            for (String e : t.getEntries()) if (!c.hasEntry(e)) c.addEntry(e);
+        }
+    }
+
+    private List<String> lines(Player p) {
+        GameManager g = plugin.game();
+        AbilityManager am = plugin.abilities();
+        Ability a = am.of(p);
+        if (a == null) { String n = g.lastAbilityName(p.getUniqueId()); if (n != null) a = am.find(org.bukkit.ChatColor.stripColor(n)); }
+        String name = a == null ? "§7없음" : "§b" + org.bukkit.ChatColor.stripColor(a.name()) + " §7| " + a.rankText();
+        String cd, dur;
+        if (a == null) { cd = "없음"; dur = "없음"; }
+        else {
+            long left = am.cooldownLeft(p);
+            cd = a.cooldown <= 0 ? "없음" : left > 0 ? left + "초" : "준비";
+            long d = am.durationLeft(p);
+            dur = a.duration() <= 0 ? "없음" : d > 0 ? d + "초" : "없음";
+        }
+        List<String> l = new ArrayList<>(List.of("", "§f능력: " + name, "§c쿨타임: §f" + cd, "§c지속시간: §f" + dur, "",
+                "§f킬: " + g.killsOf(p.getUniqueId()), "§f어시스트: " + g.assistsOf(p.getUniqueId())));
+        String addr = address();
+        if (addr != null && !addr.isBlank()) { l.add(""); l.add("§f" + org.bukkit.ChatColor.translateAlternateColorCodes('&', addr)); }
+        return l;
+    }
+
+    private static String color(Ability a) {
+        String lb = a.grade.label;
+        return lb.length() >= 2 && lb.charAt(0) == '§' ? lb.substring(0, 2) : "§f";
+    }
+
+    private void fill(Scoreboard b, List<String> lines) {
+        Objective o = b.getObjective("ya_side");
+        for (int i = 0; i < KEYS.length; i++) {
+            String key = KEYS[i];
+            Team t = b.getTeam("ya_line" + i);
+            if (i >= lines.size()) { if (t != null) { b.resetScores(key); t.unregister(); } continue; }
+            if (t == null) { t = b.registerNewTeam("ya_line" + i); t.addEntry(key); }
+            if (!lines.get(i).equals(t.getPrefix())) t.setPrefix(lines.get(i));
+            o.getScore(key).setScore(lines.size() - i);
+        }
+    }
+
+    private void drop(Player p) {
+        Scoreboard b = boards.remove(p.getUniqueId());
+        if (b != null && p.getScoreboard() == b) p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+    }
+
+    /** 게임이 끝나면 모두 원래 스코어보드로 */
+    public void clear() {
+        if (boards.isEmpty()) return;
+        for (UUID id : new ArrayList<>(boards.keySet())) {
+            Player p = Bukkit.getPlayer(id);
+            Scoreboard b = boards.remove(id);
+            if (p != null && p.getScoreboard() == b) p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+        }
+    }
+}

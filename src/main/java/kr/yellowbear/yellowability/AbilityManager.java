@@ -1,0 +1,311 @@
+package kr.yellowbear.yellowability;
+
+import kr.yellowbear.yellowability.ability.*;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.potion.PotionEffect;
+
+import java.util.*;
+
+/** 능력 목록, 플레이어별 능력, 쿨타임 관리 */
+public class AbilityManager {
+    private final YellowAbility plugin;
+    private final Map<String, Ability> registry = new LinkedHashMap<>();
+    private final Map<UUID, Ability> assigned = new HashMap<>();
+    private final Map<UUID, Long> readyAt = new HashMap<>();
+    private final Map<UUID, Long> activeUntil = new HashMap<>(); // 지속 기술이 끝나는 때 (스코어보드)
+
+    /** 남은 쿨타임 (초, 올림) */
+    public long cooldownLeft(Player p) { Long r = readyAt.get(p.getUniqueId()); long l = r == null ? 0 : r - System.currentTimeMillis(); return l > 0 ? (l + 999) / 1000 : 0; }
+
+    /** 남은 지속시간 (초, 올림) */
+    public long durationLeft(Player p) { Long r = activeUntil.get(p.getUniqueId()); long l = r == null ? 0 : r - System.currentTimeMillis(); return l > 0 ? (l + 999) / 1000 : 0; }
+    private final Map<UUID, Long> lastTrigger = new HashMap<>();
+    private final Map<UUID, Long> usedAt = new HashMap<>(); // 마지막으로 기술이 나간 때
+
+    private final Countdown counts;
+
+    public AbilityManager(YellowAbility plugin) {
+        this.plugin = plugin;
+        counts = new Countdown(plugin);
+        registerAll();
+    }
+
+    /** 새 능력은 여기에 한 줄 추가 */
+    private void registerAll() {
+        register(new Thunder());
+        register(new Uppercut());
+        register(new Shade());
+        register(new Gale());
+        register(new IronWall());
+        register(new Vampire());
+        register(new GravityField());
+        register(new TimeStop());
+        register(new Judge());
+        register(new Wrath());
+        register(new Phoenix());
+        register(new BlackHole());
+        register(new DimensionLeap());
+        register(new StormEye());
+        register(new IceBind());
+        register(new Berserker());
+        register(new Sniper());
+        register(new Quake());
+        register(new PoisonMaster());
+        register(new Assassin());
+        register(new GuardianAngel());
+        register(new Colossus());
+        register(new Bomber());
+        register(new Reflector());
+        register(new Reaper());
+        register(new Archer());
+        register(new Healer());
+        register(new Grapple());
+        register(new Maul());
+        register(new WebSpider());
+        register(new Absorber());
+        register(new ArrowRain());
+        register(new Gambler());
+        register(new Miner());
+        register(new HighLeap());
+        register(new ThornSkin());
+        register(new Smoke());
+        register(new Frost());
+        register(new Mage());
+        register(new Ram());
+        register(new Runner());
+        register(new Glutton());
+        register(new Swimmer());
+        register(new StoneThrower());
+        register(new LuckyOne());
+        register(new NightOwl());
+        register(new Feather());
+        register(new FirstAid());
+        register(new Swapper());
+        register(new Disarmer());
+        register(new Rewinder());
+        register(new FateBond());
+        register(new Landmine());
+        register(new RallyFlag());
+        register(new FireWall());
+        register(new Whirlwind());
+        register(new Finisher());
+        register(new Silencer());
+        register(new Decoy());
+        register(new Hunter());
+        register(new HomingArrow());
+        register(new BlastArrow());
+        register(new ChainArrow());
+        register(new LastWord());
+        register(new Instinct());
+        register(new Sunlight());
+        register(new Tracker());
+        register(new Swamp());
+        register(new Lifter());
+        register(new CloudStep());
+        register(new StoneFence());
+        register(new Cleanser());
+        register(new WarpArrow());
+        register(new BlindArrow());
+        register(new Combo());
+        register(new Payback());
+        register(new WolfFriends());
+        register(new BeeSwarm());
+        register(new LittleTurret());
+        register(new ArrowGuard());
+        register(new FireTrail());
+        register(new Dizzy());
+        register(new Wisp());
+        register(new FallingStar());
+        register(new Resting());
+        register(new LastBell());
+        register(new Zeus());
+        register(new Hera());
+        register(new Poseidon());
+        register(new Demeter());
+        register(new Athena());
+        register(new Apollo());
+        register(new Artemis());
+        register(new Ares());
+        register(new Aphrodite());
+        register(new Hermes());
+        register(new Hephaestus());
+        register(new Dionysus());
+    }
+
+    private void register(Ability a) { registry.put(a.id, a); }
+
+    /** 이름이 바뀐 능력의 옛 id·이름 (설정 파일 호환) */
+    private static final Map<String, String> OLD = Map.of("earthfist", "uppercut", "대지주먹", "uppercut");
+
+    public Collection<Ability> all() { return registry.values(); }
+
+    /** 등급 높은 순 */
+    public List<Ability> byGrade() {
+        List<Ability> l = new ArrayList<>(registry.values());
+        l.sort(Comparator.comparing(a -> a.grade));
+        return l;
+    }
+
+    /** 설정의 능력끄기에 들어 있는지 (옛 id 도 인식) */
+    public boolean isOff(Ability a) {
+        for (String s : plugin.getConfig().getStringList("능력끄기")) if (find(s) == a) return true;
+        return false;
+    }
+
+    /** 설정의 능력끄기 목록을 뺀, 추첨에 쓰는 능력 */
+    public List<Ability> enabled() {
+        List<Ability> l = new ArrayList<>();
+        for (Ability a : registry.values()) if (!isOff(a)) l.add(a);
+        return l;
+    }
+
+    /** id·표시 이름·기본 이름으로 찾기 (표시 이름이 기본 이름보다 먼저) */
+    public Ability find(String key) {
+        Ability a = registry.get(key.toLowerCase(Locale.ROOT));
+        if (a != null) return a;
+        String k = key.replace(" ", "");
+        for (Ability b : registry.values()) if (org.bukkit.ChatColor.stripColor(b.name()).replace(" ", "").equalsIgnoreCase(k)) return b;
+        for (Ability b : registry.values()) if (b.name.replace(" ", "").equals(k)) return b;
+        String now = OLD.get(k.toLowerCase(Locale.ROOT));
+        return now == null ? null : registry.get(now);
+    }
+
+    public Ability of(Player p) { return assigned.get(p.getUniqueId()); }
+    /** 기술로 쓰는 능력 (흡수: 가져온 액티브) */
+    /** 이 능력을 가졌는지 (원래 능력 또는 흡수한 능력) */
+    public boolean has(Player p, Ability a) { Ability o = of(p); return o == a || (o instanceof kr.yellowbear.yellowability.ability.Absorber ab && ab.owns(p, a)); }
+    public Ability skillOf(Player p) { Ability a = of(p); return a == null ? null : a.activeFor(p); }
+
+    /** 지금 능력을 가진 모든 플레이어 */
+    public Map<UUID, Ability> owners() { return Collections.unmodifiableMap(assigned); }
+
+    public void assign(Player p, Ability a) {
+        Ability old = assigned.put(p.getUniqueId(), a);
+        if (old != null) old.cleanup(p);
+        if (!plugin.game().drawing()) a.onGain(p); // 추첨 중에는 몸 크기 등으로 능력이 드러나지 않게, 준비 단계에서 적용
+        readyAt.remove(p.getUniqueId());
+        silenced.remove(p.getUniqueId());
+        pacified.remove(p.getUniqueId());
+        counts.stop(p.getUniqueId());
+    }
+
+    /** 방금 능력을 잃은 플레이어의 원래 능력 (탈락 직후 흡수용) */
+    private final Map<java.util.UUID, Ability> lost = new HashMap<>();
+    public Ability lastOf(Player p) { Ability a = of(p); return a != null ? a : lost.get(p.getUniqueId()); }
+
+    public void clear(Player p) {
+        Ability old = assigned.remove(p.getUniqueId());
+        if (old != null) lost.put(p.getUniqueId(), old);
+        if (old != null) old.cleanup(p);
+        readyAt.remove(p.getUniqueId());
+        silenced.remove(p.getUniqueId());
+        pacified.remove(p.getUniqueId());
+        counts.stop(p.getUniqueId());
+    }
+
+    /** 접속·부활했을 때: 남은 속성을 지우고, 지금 가진 능력의 속성만 다시 적용 */
+    public void refresh(Player p) {
+        Attrs.strip(p);
+        Ability a = of(p);
+        if (a != null && !plugin.game().drawing()) a.onGain(p);
+    }
+
+    public void clearAll() {
+        kr.yellowbear.yellowability.ability.TimeLock.freeAll(); kr.yellowbear.yellowability.ability.MeteorFire.clearAll(); kr.yellowbear.yellowability.ability.TideWater.clearAll();
+        lost.clear();
+        for (UUID id : new ArrayList<>(assigned.keySet())) {
+            Player p = Bukkit.getPlayer(id);
+            Ability a = assigned.remove(id);
+            if (p != null) a.cleanup(p);
+            else a.forget(id);
+        }
+        readyAt.clear(); activeUntil.clear();
+        silenced.clear();
+        pacified.clear();
+        counts.clear();
+    }
+
+    /** 2틱마다: 쿨타임·지속시간 카운트 */
+    public void tick() { counts.tick(); }
+
+    private long sec;
+
+    /** 1초마다: 상시 효과를 다시 걸고 능력의 onSecond 실행 */
+    public void second() {
+        sec++;
+        for (Map.Entry<UUID, Ability> e : new ArrayList<>(assigned.entrySet())) {
+            Player p = Bukkit.getPlayer(e.getKey());
+            if (p == null || p.isDead() || !plugin.game().passiveOn(p)) continue;
+            Ability a = e.getValue();
+            // 서버가 갑자기 꺼져도 오래 남지 않게 30초짜리를 계속 이어 붙임
+            a.constantFor(p).forEach((type, level) -> {
+                PotionEffect now = p.getPotionEffect(type);
+                if (now == null || now.getAmplifier() < level - 1 || (now.getAmplifier() == level - 1 && now.getDuration() < 400))
+                    p.addPotionEffect(new PotionEffect(type, 600, level - 1, true, false, true));
+            });
+            a.onSecond(p, sec);
+        }
+    }
+
+    private final Map<UUID, Long> silenced = new HashMap<>();
+    /** sec 초 동안 기술을 못 쓰게 (패시브는 그대로) */
+    /** 침묵 중인지 */
+    public boolean muted(Player p) { return silenced.getOrDefault(p.getUniqueId(), 0L) > System.currentTimeMillis(); }
+
+    public void silence(Player p, double sec) { silenced.put(p.getUniqueId(), System.currentTimeMillis() + (long) (sec * 1000)); }
+
+    private final Map<UUID, Long> pacified = new HashMap<>();
+    /** sec 초 동안 공격을 못 하게 (매혹) */
+    public void pacify(Player p, double sec) { pacified.put(p.getUniqueId(), System.currentTimeMillis() + (long) (sec * 1000)); }
+    public boolean pacified(Player p) { return pacified.getOrDefault(p.getUniqueId(), 0L) > System.currentTimeMillis(); }
+
+    /** 활 발사 발동 */
+    public void tryBow(Player p, EntityShootBowEvent e) {
+        Ability a0 = of(p);
+        if (a0 == null || !plugin.game().passiveOn(p)) return;
+        a0.onShoot(p, e);
+        Ability a = a0.activeFor(p);
+        if (a != null && a.trigger == Trigger.BOW_SHOOT && plugin.game().canUseAbility(p)) fire(p, a, () -> a.useBow(p, e));
+    }
+
+    /** 발동 시도. 조건(아이템·방식·쿨타임·게임 상태)을 모두 확인 */
+    public void tryUse(Player p, Trigger how, LivingEntity target, EntityDamageByEntityEvent hit) {
+        Ability a = skillOf(p);
+        if (a == null) return;
+        if (!a.usesItem(p.getInventory().getItemInMainHand().getType())) return;
+        boolean match = a.triggers(how);
+        if (!match) return;
+        if (!plugin.game().canUseAbility(p) || kr.yellowbear.yellowability.ability.TimeLock.locked(p)) return;
+
+        long now = System.currentTimeMillis();
+        Long last = lastTrigger.get(p.getUniqueId());
+        if (last != null && now - last < 150) return; // 같은 클릭이 두 번 들어오는 것 방지
+        lastTrigger.put(p.getUniqueId(), now);
+
+        fire(p, a, () -> a.use(p, target, hit));
+        lastTrigger.put(p.getUniqueId(), System.currentTimeMillis()); // 순간이동처럼 오래 걸린 기술 뒤에 같은 클릭이 또 처리되지 않게
+    }
+
+    /** 쿨타임을 확인하고 기술 실행 */
+    private void fire(Player p, Ability a, java.util.function.BooleanSupplier skill) {
+        long now = System.currentTimeMillis();
+        long mute = silenced.getOrDefault(p.getUniqueId(), 0L);
+        if (mute > now) { Msg.bar(p, "§5침묵 중이에요. " + (int) Math.ceil((mute - now) / 1000.0) + "초 남음"); return; }
+        Long ready = readyAt.get(p.getUniqueId());
+        if (ready != null && ready > now) {
+            if (now - usedAt.getOrDefault(p.getUniqueId(), 0L) < 700) return; // 버튼을 누르고 있을 때 '사용!' 표시가 바로 덮이지 않게
+            Msg.bar(p, "§c쿨타임 " + (int) Math.ceil((ready - now) / 1000.0) + "초 남음");
+            return;
+        }
+        if (!skill.getAsBoolean()) return;
+        readyAt.put(p.getUniqueId(), now + a.cooldown * 1000L);
+        if (a.duration() > 0) activeUntil.put(p.getUniqueId(), now + a.duration() * 1000L);
+        usedAt.put(p.getUniqueId(), System.currentTimeMillis());
+        Msg.bar(p, "§b" + a.name() + " §f사용! §7(쿨타임 " + a.cooldown + "초)");
+        counts.start(p, a, now);
+    }
+}

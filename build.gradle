@@ -1,0 +1,27 @@
+// 빌드: ./gradlew build  → out/YellowAbility-1.0.0.jar (Spigot·Paper 1.21.1, Java 21)
+plugins { id 'java' }
+group = 'kr.yellowbear'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+    maven { url 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
+    maven { url 'https://oss.sonatype.org/content/repositories/snapshots/' }
+}
+dependencies {
+    compileOnly 'org.spigotmc:spigot-api:1.21.1-R0.1-SNAPSHOT'
+}
+compileJava {
+    options.encoding = 'UTF-8'
+    options.release = 21
+    options.compilerArgs += ['-Xlint:-deprecation', '-Xlint:-removal']
+}
+processResources {
+    filteringCharset = 'UTF-8'
+    inputs.property('version', version)
+    filesMatching('plugin.yml') { filter { it.replace('@VERSION@', version) } }
+}
+jar {
+    archiveBaseName = 'YellowAbility'
+    destinationDirectory = layout.projectDirectory.dir('out')
+}

@@ -1,0 +1,651 @@
+package kr.yellowbear.yellowability;
+
+import kr.yellowbear.yellowability.ability.Ability;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.command.*;
+import org.bukkit.entity.Player;
+
+import java.util.*;
+
+/** /ya (별칭 /능력). 모든 하위 명령어는 한글·영어 둘 다 받음 */
+public class YaCommand implements CommandExecutor, TabCompleter {
+    private final YellowAbility plugin;
+    public YaCommand(YellowAbility plugin) { this.plugin = plugin; }
+
+    /** 영어 이름 → 한글 별칭들 */
+    private static final Map<String, List<String>> ALIAS = new LinkedHashMap<>();
+    static {
+        a("help", "도움말"); a("start", "시작"); a("stop", "종료"); a("yes", "예", "확정"); a("no", "아니오", "재추첨");
+        a("alist", "목록"); a("info", "정보"); a("stats", "기록"); a("watch", "관전이동"); a("top", "순위");
+        a("status", "상태"); a("give", "부여"); a("ob", "관전");
+        a("arena", "경기장"); a("final", "최종장소"); a("border", "자기장"); a("skiptp", "이동생략"); a("teamsize", "팀인원"); a("reload", "리로드");
+        a("ability", "능력"); a("menu", "메뉴"); a("absorb", "흡수");
+        a("center", "중심"); a("size", "크기"); a("pos1", "모서리1"); a("pos2", "모서리2"); a("auto", "자동");
+        a("reset", "초기화"); a("solo", "개인전"); a("team", "팀전"); a("set", "설정"); a("count", "인원");
+        a("mob", "몹"); a("hunger", "배고픔"); a("delay", "딜레이"); a("shield", "방패"); a("sweep", "휩쓸기"); a("snowball", "눈덩이"); a("kit", "무장"); a("level", "레벨"); a("safe", "무적"); a("weapon", "무기"); a("armor", "방어"); a("endtp", "종료이동"); a("version", "버전"); a("save", "저장"); a("load", "불러오기"); a("delete", "지우기"); a("scoreboard", "스코어보드"); a("address", "주소"); a("teamcount", "팀개수"); a("keepinv", "인벤세이브"); a("quitsafe", "나가기보호"); a("setspawn", "스폰설정"); a("coords", "좌표"); a("alisthide", "탈락숨김"); a("killlog", "킬로그"); a("durability", "내구도"); a("time", "시간"); a("weather", "날씨"); a("tpall", "티피올"); a("startpos", "시작위치");
+        a("day", "낮"); a("night", "밤"); a("clear", "전부삭제", "맑음"); a("rain", "비"); a("confirm", "확인"); a("add", "추가"); a("remove", "삭제"); a("list", "보기");
+        a("random", "무작위"); a("spawn", "스폰"); a("points", "지정"); a("on", "켜기"); a("off", "끄기");
+    }
+    /** 메뉴 설명용: 영어 명령어의 한글 이름 (없으면 null) */
+    public static String ko(String en) { List<String> k = ALIAS.get(en); return k == null || k.isEmpty() ? null : k.get(0); }
+    private static void a(String en, String... ko) { ALIAS.put(en, Arrays.asList(ko)); }
+
+    private static String norm(String s) {
+        String l = s.toLowerCase(Locale.ROOT);
+        if (ALIAS.containsKey(l)) return l;
+        for (Map.Entry<String, List<String>> e : ALIAS.entrySet()) if (e.getValue().contains(s)) return e.getKey();
+        return l;
+    }
+
+    /** 관리자 전용 명령어 */
+    private static final List<String> ADMIN = List.of("start", "stop", "alist", "teamsize", "arena", "final", "border", "give", "mob", "hunger", "version", "scoreboard", "teamcount", "setspawn", "keepinv", "quitsafe", "shield", "kit", "level", "safe", "coords", "alisthide", "killlog", "durability", "endtp", "time", "weather", "tpall", "startpos", "reload");
+
+    /** 도움말 목록: {명령어, 설명, 관리자전용} */
+    private static final String[][] HELP = {
+            {"/ya help · /ya 도움말", "지금 내 능력 설명 다시 보기", ""},
+            {"/ya absorb · /ya 흡수", "흡수 능력자: 흡수한 능력 목록 (액티브 1개 + 패시브)", ""},
+            {"/ya ability [쪽] · /ya 능력 [쪽]", "모든 명령어 보기 (한 쪽에 10개)", ""},
+            {"/ya menu · /ya 메뉴", "모든 명령어를 누를 수 있는 화면 열기", ""},
+            {"/ya yes · /ya 예", "추첨된 능력 확정", ""},
+            {"/ya no · /ya 아니오", "재추첨 (1회, 결과는 자동 확정)", ""},
+            {"/ya ob · /ya 관전", "다음 게임 추첨에서 빠지기/다시 참가 (관리자는 뒤에 <닉>: 다른 사람 빼기/넣기)", ""},
+            {"/ya info [쪽|능력] · /ya 정보 [쪽|능력]", "전체 능력 목록 (한 쪽에 10개, 능력을 쓰면 하나 자세히)", ""},
+            {"/ya status · /ya 상태", "지금 게임 단계·생존자", ""},
+            {"/ya watch [닉] · /ya 관전이동 [닉]", "관전자: 살아 있는 사람 목록 (누르면 그 자리로, Shift 두 번으로도)", ""},
+            {"/ya stats [닉] · /ya 기록 [닉]", "플레이어 기록 (우승·처치·참가)", ""},
+            {"/ya top · /ya 순위", "우승 순위 TOP 10", ""},
+            {"/ya start [solo|team] · /ya 시작 [개인전|팀전]", "게임 시작 (팀전은 3명부터)", "a"},
+            {"/ya stop · /ya 종료", "게임 강제 종료 + 맵·플레이어 복원", "a"},
+            {"/ya alist · /ya 목록", "플레이어별 능력 보기", "a"},
+            {"/ya teamcount [수|auto] · /ya 팀개수 [수|자동]", "팀 개수 (기본 자동: 인원 ÷ 팀당 최대 인원, 혼자인 팀이 없게 고르게)", "a"},
+            {"/ya teamsize <수> · /ya 팀인원 <수>", "팀당 최대 인원 (기본 2)", "a"},
+            {"/ya arena · /ya 경기장", "경기장·최종 구역 설정 보기", "a"},
+            {"/ya arena auto · /ya 경기장 자동", "건축물 구역 자동 탐색 미리 보기 (직접 설정 지움)", "a"},
+            {"/ya arena center · /ya 경기장 중심", "서 있는 곳을 경기장 중심으로", "a"},
+            {"/ya arena size <한 변> · /ya 경기장 크기 <한 변>", "경기장 크기 직접 지정", "a"},
+            {"/ya arena pos<번호> · /ya 경기장 모서리<번호>", "서 있는 곳을 꼭짓점으로: 2개면 사각형, 4개 이상이면 가로·세로 변만 있는 다각형", "a"},
+            {"/ya arena save|load|delete <이름> · list · /ya 경기장 저장|불러오기|지우기 <이름> · 목록", "경기장 꼭짓점을 이름으로 저장·불러오기 (목록의 이름을 누르면 불러옴, 서버를 껐다 켜도 남음)", "a"},
+            {"/ya arena pos list|remove <번호>|clear · /ya 경기장 모서리 보기|삭제 <번호>|전부삭제", "경기장 꼭짓점 보기·지우기", "a"},
+            {"/ya arena reset · /ya 경기장 초기화", "직접 설정 지우고 자동 탐색으로", "a"},
+            {"/ya final · /ya 최종장소", "서 있는 곳을 최종 구역으로 (한 변은 /ya final size, 기본 40)", "a"},
+            {"/ya final reset · /ya 최종장소 초기화", "정한 최종 장소 지우기 (그러면 경기장 중심, 없으면 스폰이 기준)", "a"},
+            {"/ya final size [한 변] · /ya 최종장소 크기 [한 변]", "최종 구역 한 변 길이 (기본 40, 10~500)", "a"},
+            {"/ya final count [수] · /ya 최종장소 인원 [수]", "최종 장소로 모이는 생존자 수 (0: 모으지 않음)", "a"},
+            {"/ya border · /ya 자기장", "자기장 레벨 설정 보기", "a"},
+            {"/ya border on|off · /ya 자기장 켜기|끄기", "자기장 레벨 쓰기 (끄면 config 의 축소단계 그대로)", "a"},
+            {"/ya border level [1~10] · /ya 자기장 레벨 [1~10]", "자기장이 줄어드는 횟수 (기본 3). 마지막에는 최종 구역 크기까지", "a"},
+            {"/ya border skiptp [on|off] · /ya 자기장 이동생략 [켜기|끄기]", "최종 인원이 되기 전에 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않기", "a"},
+            {"/ya give <닉> <능력> · /ya 부여 <닉> <능력>", "능력 직접 주기 (시험용)", "a"},
+            {"/ya mob [on|off] · /ya 몹 [켜기|끄기]", "저절로 나오는 몹 막기 (게임 전에도 적용)", "a"},
+            {"/ya hunger [on|off] · /ya 배고픔 [켜기|끄기]", "배고픔 고정 (게임 전에도 적용)", "a"},
+            {"/ya version · /ya 버전", "Minecraft 1.8 방식 항목과 지금 상태 보기", "a"},
+            {"/ya version <항목> [on|off] · /ya 버전 <항목> [켜기|끄기]", "Minecraft 1.8 방식 켜고 끄기: delay(딜레이 없음)·sweep(휩쓸기 없음)·snowball(눈덩이 넉백)·weapon(무기·날카로움)·armor(갑옷·보호)·all(전체)", "a"},
+            {"/ya shield [on|off] · /ya 방패 [켜기|끄기]", "검을 들고 우클릭하는 동안 방패로 막기", "a"},
+            {"/ya kit [on|off] · /ya 무장 [켜기|끄기]", "시작할 때 기본 무장 주기", "a"},
+            {"/ya level [on|off] · /ya 레벨 [켜기|끄기]", "시작할 때 레벨과 마법 부여 재료 주기", "a"},
+            {"/ya safe [on|off] · /ya 무적 [켜기|끄기]", "시작 뒤 무적 시간 쓰기", "a"},
+            {"/ya coords [on|off] · /ya 좌표 [켜기|끄기]", "전투 중 1분마다 생존자 좌표 알림", "a"},
+            {"/ya alisthide [on|off] · /ya 탈락숨김 [켜기|끄기]", "/ya alist 에서 탈락한 사람 숨기기", "a"},
+            {"/ya safe <초> · /ya 무적 <초>", "무적(준비) 시간을 초로 정하기 (10초 이상)", "a"},
+            {"/ya coords <초> · /ya 좌표 <초>", "좌표 알림 간격을 초로 정하기 (10초 이상)", "a"},
+            {"/ya durability [on|off] · /ya 내구도 [켜기|끄기]", "모든 아이템(무기·갑옷·도구·활·방패 등) 내구도가 닳지 않음 (게임과 상관없이 늘, 기본 켜짐)", "a"},
+            {"/ya killlog [on|off] · /ya 킬로그 [켜기|끄기]", "처치하면 '…님과의 전투에서 승리' 문구 (끄면 승리 줄 없이 능력·탈락 줄만)", "a"},
+            {"/ya keepinv [on|off] · /ya 인벤세이브 [켜기|끄기]", "죽어도 아이템·경험치 유지 (기본 꺼짐, 모든 월드)", "a"},
+            {"/ya quitsafe [on|off] · /ya 나가기보호 [켜기|끄기]", "게임 중 나가도 탈락 안 하고 다시 들어오면 이어서 (기본 꺼짐, 무적 시간 중엔 늘 이어서)", "a"},
+            {"/ya scoreboard [on|off] · /ya 스코어보드 [켜기|끄기]", "게임 중 오른쪽 스코어보드 (능력·쿨타임·지속시간·킬·어시스트)", "a"},
+            {"/ya scoreboard address [글] · /ya 스코어보드 주소 [글]", "스코어보드 맨 아래 서버 주소 줄 (비우면 줄 없음)", "a"},
+            {"/ya endtp [on|off] · /ya 종료이동 [켜기|끄기]", "게임이 끝나면 모두 스폰으로 이동", "a"},
+            {"/ya time [day|night|off] · /ya 시간 [낮|밤|끄기]", "낮·밤 고정 (게임과 상관없이)", "a"},
+            {"/ya weather [clear|rain|off] · /ya 날씨 [맑음|비|끄기]", "날씨 고정 (게임과 상관없이)", "a"},
+            {"/ya setspawn · /ya 스폰설정", "지금 서 있는 자리 그대로(방향 빼고)를 월드 스폰으로", "a"},
+            {"/ya tpall · /ya 티피올", "접속한 모두를 내 위치로 (게임 중이면 /ya tpall confirm)", "a"},
+            {"/ya startpos [random|spawn|points] · /ya 시작위치 [무작위|스폰|지정]", "게임 시작 위치 방식", "a"},
+            {"/ya startpos add|list|remove <번호>|clear · /ya 시작위치 추가|보기|삭제 <번호>|전부삭제", "지정 방식에 쓸 시작 위치 관리", "a"},
+            {"/ya reload · /ya 리로드", "config.yml 다시 읽기", "a"},
+    };
+
+    @Override
+    public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
+        if (args.length == 0) { help(s, 1); return true; }
+        String sub = norm(args[0]);
+        GameManager g = plugin.game();
+        switch (sub) {
+            case "help" -> { if (s instanceof Player p) showMine(p, "§7지금 가진 능력이 없어요. 전체 명령어는 /ya ability"); else help(s, page(args, 1)); }
+            case "ability" -> {
+                if (args.length < 2 || args[1].matches("\\d{1,3}")) help(s, page(args, 1));
+                else Msg.send(s, "§7능력 정보는 /ya info <능력> 을 쓰세요. 전체 명령어는 /ya ability [쪽]");
+            }
+            case "menu" -> { Player p = player(s); if (p != null) plugin.menu().openMain(p); }
+            case "yes" -> { if (player(s) != null) g.yes((Player) s); }
+            case "no" -> { if (player(s) != null) g.no((Player) s); }
+            case "ob" -> ob(s, args);
+            case "absorb" -> { Player p = player(s); if (p == null) return true;
+                if (!(plugin.abilities().of(p) instanceof kr.yellowbear.yellowability.ability.Absorber ab)) { Msg.send(s, "§7흡수 능력자만 쓸 수 있어요."); return true; }
+                var act = ab.absorbedActive(p); var pas = ab.absorbedPassives(p);
+                Msg.send(s, "§d----- 흡수한 능력 -----");
+                Msg.send(s, "§f액티브: " + (act == null ? "§7없음" : "§b" + act.name() + " §7(" + act.usage() + ", 쿨타임 " + act.cooldownText() + ")"));
+                Msg.send(s, "§f패시브: " + (pas.isEmpty() ? "§7없음" : "§a" + String.join("§7, §a", pas.stream().map(x -> x.name()).toList())));
+            }
+            case "alist" -> {
+                if (!admin(s)) break;
+                List<String> lines = g.abilityOwners();
+                if (lines.isEmpty()) { Msg.send(s, "§7능력을 가진 플레이어가 없어요."); break; }
+                Msg.send(s, "§6플레이어별 능력 §7(" + lines.size() + "명)");
+                lines.forEach(s::sendMessage);
+            }
+            case "info" -> {
+                if (args.length >= 2 && !args[1].matches("\\d{1,3}")) { showInfo(s, rest(args, 1)); break; }
+                List<Ability> list = plugin.abilities().byGrade();
+                boolean all = !(s instanceof Player); // 콘솔은 한 번에, 플레이어는 채팅이 넘치지 않게 10개씩
+                int pages = all ? 1 : (list.size() + 9) / 10, page = Math.max(1, Math.min(pages, page(args, 1)));
+                Msg.send(s, "§6=== 능력 목록 (" + list.size() + "개)" + (all ? "" : " " + page + "/" + pages + "쪽") + " ===");
+                for (Ability a : all ? list : list.subList((page - 1) * 10, Math.min(list.size(), page * 10)))
+                    s.sendMessage(a.rankText() + " §b" + a.name() + " " + a.tag() + " §c쿨타임: §f" + a.cooldownText() + " §7/ §c지속시간: §f" + a.durationText() + " §7/ §f사용: " + a.usage() + " §7(" + a.id + ")"
+                            + (plugin.abilities().isOff(a) ? " §c[꺼짐]" : ""));
+                if (page < pages) s.sendMessage("§7다음 쪽: /ya info " + (page + 1));
+            }
+            case "status" -> g.info(s);
+            case "watch" -> {
+                if (!(s instanceof Player p)) { Msg.send(s, "§c플레이어만 쓸 수 있어요."); break; }
+                if (p.getGameMode() != org.bukkit.GameMode.SPECTATOR) { Msg.send(s, "§c관전자 모드일 때만 쓸 수 있어요."); break; }
+                if (!g.running() || g.alivePlayers().isEmpty()) { Msg.send(s, "§c지금은 게임 중인 사람이 없어요."); break; }
+                if (args.length >= 2) plugin.menu().watchTo(p, args[1]); else plugin.menu().openWatch(p, 0);
+            }
+            case "stats" -> {
+                String n = args.length >= 2 ? args[1] : s.getName();
+                plugin.records().show(s, n);
+            }
+            case "top" -> plugin.records().top(s);
+            default -> {
+                if (!ADMIN.contains(sub) && !List.of("delay", "sweep", "snowball", "weapon", "armor").contains(sub)) Msg.send(s, "§c모르는 명령어예요. /ya ability");
+                else if (admin(s)) adminCmd(s, sub, args);
+            }
+        }
+        return true;
+    }
+
+    private void adminCmd(CommandSender s, String sub, String[] args) {
+        GameManager g = plugin.game();
+        switch (sub) {
+            case "start" -> {
+                Boolean team = null;
+                if (args.length >= 2) team = norm(args[1]).equals("team");
+                g.start(s, team);
+            }
+            case "stop" -> g.stop(s);
+            case "teamsize" -> {
+                if (args.length < 2) { Msg.send(s, "§f팀당 최대 인원: §e" + plugin.getConfig().getInt("팀전.팀당최대인원", 2)); return; }
+                int n = parseInt(args[1]);
+                if (n < 1) { Msg.send(s, "§c1 이상 숫자를 넣어 주세요."); return; }
+                plugin.getConfig().set("팀전.팀당최대인원", n); plugin.saveConfig();
+                Msg.send(s, "§a팀당 최대 인원을 " + n + "명으로 바꿨어요. (다음 게임부터)");
+            }
+            case "teamcount" -> {
+                int per = plugin.getConfig().getInt("팀전.팀당최대인원", 2), now = plugin.getConfig().getInt("팀전.팀개수", 0), on = Bukkit.getOnlinePlayers().size();
+                if (args.length < 2) { Msg.send(s, "§f팀 개수: §e" + (now <= 0 ? "자동" : now + "개") + " §7(지금 " + on + "명이면 " + GameManager.teamCount(on, per, now) + "팀, 팀당 최대 " + per + "명)"); return; }
+                String v = args[1].toLowerCase(Locale.ROOT);
+                int n = v.equals("auto") || v.equals("자동") ? 0 : parseInt(args[1]);
+                if (n != 0 && (n < 2 || n > GameManager.maxTeams())) { Msg.send(s, "§c2 ~ " + GameManager.maxTeams() + " 또는 auto(자동)를 넣어 주세요."); return; }
+                plugin.getConfig().set("팀전.팀개수", n); plugin.saveConfig();
+                Msg.send(s, n == 0 ? "§a팀 개수를 자동으로 했어요. §7(인원 ÷ 팀당 최대 인원, 혼자인 팀이 없게 고르게)" : "§a팀 개수를 " + n + "개로 정했어요. §7(고르게 나눠요, 다음 게임부터)");
+            }
+            case "arena" -> arena(s, args);
+            case "border" -> border(s, args);
+            case "final" -> {
+                if (args.length >= 2 && norm(args[1]).equals("reset")) {
+                    plugin.arena().resetFinal(); Msg.send(s, "§a정한 최종 장소를 지웠어요. 이제 자기장 기준: §f" + plugin.arena().baseText(s instanceof Player sp ? sp.getWorld() : Bukkit.getWorlds().get(0)));
+                    return;
+                }
+                if (args.length >= 2 && norm(args[1]).equals("count")) { finalCount(s, args); return; }
+                if (args.length >= 2 && norm(args[1]).equals("size")) { finalSize(s, args); return; }
+                Player p = player(s); if (p == null) return;
+                plugin.arena().setFinal(p.getLocation());
+                Msg.send(s, "§a여기를 최종 구역으로 정했어요. §7(한 변 " + plugin.getConfig().getInt("최종구역.크기", 40) + ")");
+            }
+            case "give" -> {
+                if (args.length < 3) { Msg.send(s, "§c/ya give <닉> <능력>"); return; }
+                Player t = Bukkit.getPlayerExact(args[1]);
+                Ability a = plugin.abilities().find(rest(args, 2));
+                if (a == null) { Msg.send(s, "§c없는 능력이에요: §f" + rest(args, 2) + " §7(/ya info 로 목록 보기)"); return; }
+                if (t == null) { Msg.send(s, "§c플레이어를 찾지 못했어요: §f" + args[1]); return; }
+                plugin.abilities().assign(t, a);
+                String got = plugin.game().giveAbilityItems(t); // 게임 중이든 아니든 능력 아이템 (있으면 안 줌, 소모품은 총 64까지)
+                Msg.send(s, t.getName() + "에게 §b" + a.name() + "§f 능력을 줬어요.");
+                if (t != s) Msg.send(t, "§b" + a.name() + "§f 능력을 받았어요. /ya help 로 확인");
+                if (!got.isEmpty()) Msg.send(t, "§e능력 아이템: §f" + got);
+            }
+            case "mob" -> onOff(s, args, "몹 막기", "몹스폰막기", plugin.mobs().on(), "저절로 나오는 몹을 막아요. 능력으로 부르는 몹은 나와요.", "몹이 원래 마크처럼 나와요.", false);
+            case "delay", "sweep", "snowball", "weapon", "armor" -> Msg.send(s, "§e/ya version " + norm(args[0]) + " [on|off]§f 로 바뀌었어요. (한글 §e/능력 버전 " + ALIAS.get(norm(args[0])).get(0) + " [켜기|끄기]§f) §7/ya version 으로 모두 보기");
+            case "version" -> version(s, args, g);
+            case "kit" -> onOff(s, args, "기본 무장 주기", "기본무장지급", plugin.getConfig().getBoolean("기본무장지급", true), "시작할 때 무기와 갑옷을 줘요.", "빈손으로 시작해요.", false);
+            case "level" -> onOff(s, args, "레벨 주기", "레벨지급", plugin.getConfig().getBoolean("레벨지급", false), "시작할 때 레벨과 마법 부여 재료를 줘요.", "레벨을 주지 않아요.", false);
+            case "safe" -> { if (args.length >= 2 && args[1].matches("\\d{1,4}")) { if (admin(s)) seconds(s, "무적 시간", "무적시간", parseInt(args[1])); } else onOff(s, args, "무적 시간", "무적사용", plugin.getConfig().getBoolean("무적사용", true), "시작하고 잠시 피해를 받지 않아요.", "준비 시간 없이 바로 싸워요.", false); }
+
+            case "coords" -> { if (args.length >= 2 && args[1].matches("\\d{1,4}")) { if (admin(s)) seconds(s, "좌표 알림 간격", "좌표알림간격", parseInt(args[1])); } else onOff(s, args, "좌표 알림", "좌표알림", plugin.getConfig().getBoolean("좌표알림", true), "전투가 시작되고 " + plugin.getConfig().getInt("좌표알림간격", 60) + "초마다 생존자 좌표를 알려요.", "좌표를 알리지 않아요.", false); }
+            case "alisthide" -> onOff(s, args, "탈락자 숨김", "탈락자숨김", plugin.getConfig().getBoolean("탈락자숨김", true), "/ya alist 에서 탈락한 사람을 빼요.", "/ya alist 에 탈락한 사람도 (탈락)으로 보여요.", false);
+
+            case "quitsafe" -> onOff(s, args, "나가기 보호", "나가기보호", plugin.getConfig().getBoolean("나가기보호", false), "게임 중에 나가도 탈락하지 않고, 다시 들어오면 그 자리에서 이어서 해요.", "게임 중에 나가면 탈락해요. (무적 시간 중에 나가는 건 늘 괜찮아요)", false);
+            case "keepinv" -> { onOff(s, args, "인벤토리 세이브", "인벤세이브", plugin.getConfig().getBoolean("인벤세이브", false), "죽어도 아이템과 경험치가 그대로예요. (게임 중에도, 사망 시 아이템 떨굼보다 먼저)", "죽으면 아이템과 경험치를 떨궈요.", false); if (args.length >= 2) plugin.rules().apply(true); }
+            case "scoreboard" -> {
+                if (args.length >= 2 && norm(args[1]).equals("address")) {
+                    if (args.length < 3) { String a = plugin.side().address(); Msg.send(s, "§f스코어보드 서버 주소: " + (a == null || a.isBlank() ? "§7없음 (/ya scoreboard address <글>, 지우기는 /ya scoreboard address clear)" : "§e" + a)); return; }
+                    String v = rest(args, 2); if (v.equalsIgnoreCase("clear") || v.equals("지우기")) v = "";
+                    plugin.getConfig().set("스코어보드.서버주소", v); plugin.saveConfig();
+                    Msg.send(s, v.isEmpty() ? "§a서버 주소 줄을 뺐어요." : "§a스코어보드 맨 아래에 §f" + v + "§a 를 보여요.");
+                    return;
+                }
+                onOff(s, args, "스코어보드", "스코어보드.사용", plugin.side().on(), "게임 중 오른쪽에 능력·쿨타임·지속시간·킬·어시스트가 보여요.", "스코어보드를 보이지 않아요.", false);
+            }
+            case "endtp" -> onOff(s, args, "종료 이동", "종료이동", plugin.getConfig().getBoolean("종료이동", true), "게임이 끝나면 모두 스폰으로 옮겨요.", "게임이 끝나도 그 자리에 있어요.", false);
+            case "durability" -> onOff(s, args, "내구도 무한", "내구도무한", plugin.getConfig().getBoolean("내구도무한", true), "모든 아이템의 내구도가 닳지 않아요.", "아이템 내구도가 원래대로 닳아요.", false);
+            case "killlog" -> onOff(s, args, "킬 로그", "킬로그", plugin.getConfig().getBoolean("킬로그", true), "처치하면 '…님과의 전투에서 승리하였습니다.' 가 나와요.", "처치해도 승리 줄은 안 나와요 (능력·탈락 줄만).", false);
+            case "time" -> fixed(s, args, "시간 고정", "시간고정", List.of("day", "night", "off"), List.of("낮", "밤", "끄기"));
+            case "weather" -> fixed(s, args, "날씨 고정", "날씨고정", List.of("clear", "rain", "off"), List.of("맑음", "비", "끄기"));
+            case "tpall" -> tpall(s, args);
+            case "setspawn" -> {
+                if (!(s instanceof Player me)) { Msg.send(s, "§c게임 안에서만 쓸 수 있어요."); return; }
+                Location l = me.getLocation();
+                me.getWorld().setSpawnLocation(l.getBlockX(), l.getBlockY(), l.getBlockZ());
+                plugin.getConfig().set("스폰위치", me.getWorld().getName() + ";" + l.getX() + ";" + l.getY() + ";" + l.getZ()); plugin.saveConfig();
+                java.util.function.DoubleFunction<String> f2 = v -> { String t = String.format(Locale.ROOT, "%.2f", v); return t.replaceAll("\\.?0+$", ""); };
+                Msg.send(s, "§f" + me.getWorld().getName() + " 의 스폰을 §eX " + f2.apply(l.getX()) + " Y " + f2.apply(l.getY()) + " Z " + f2.apply(l.getZ()) + "§f 로 정했어요. §7(서 있던 자리 그대로, 방향은 저장 안 함. §7(처음 접속·침대 없는 리스폰·시작 위치 스폰·종료 이동·최종 구역 기본값이 여기를 써요)");
+            }
+            case "startpos" -> startpos(s, args);
+            case "shield" -> onOff(s, args, "우클릭 방패", "우클릭방패", plugin.shield().on(), "검을 들고 우클릭하는 동안 방패로 막아요.", "검을 우클릭해도 방패가 생기지 않아요.", false);
+            case "hunger" -> {
+                boolean now = plugin.game().fixedFood() > 0;
+                if (args.length >= 2 && norm(args[1]).equals("on") && plugin.getConfig().getInt("배고픔고정", 19) <= 0) plugin.getConfig().set("배고픔고정", 19);
+                onOff(s, args, "배고픔 고정", "배고픔고정사용", now, "배고픔이 " + Math.min(20, plugin.getConfig().getInt("배고픔고정", 19)) + "에서 줄지 않아요.", "배고픔이 원래 마크처럼 줄어요.", false);
+                plugin.game().keepFood();
+            }
+            case "reload" -> { plugin.reloadConfig(); Msg.send(s, "§aconfig.yml 을 다시 읽었어요."); }
+            default -> {}
+        }
+    }
+
+    /** 켜기/끄기 설정. 뒤에 아무것도 없으면 지금 상태만. 바로 적용되고 config.yml 에 저장됨 */
+    /** Minecraft 1.8 방식 항목: 이름, 한글, 설정 키(true = 1.8), 설명 */
+    private static final String[][] V18 = {
+            {"delay", "딜레이", "옛날전투", "공격 딜레이 없음", "공격 게이지 없이 계속 때려요."},
+            {"sweep", "휩쓸기", "휩쓸기없음", "검 휩쓸기 없음", "때린 상대만 맞고 휩쓸기 인챈트도 효과가 없어요."},
+            {"snowball", "눈덩이", "눈덩이넉백", "눈덩이·계란 넉백", "눈덩이·계란에 맞은 플레이어가 피해 없이 밀려나요."},
+            {"weapon", "무기", "무기1_8피해", "무기 피해·날카로움", "검·도끼·곡괭이·삽·괭이 피해와 날카로움(단계당 +1.25)이 Minecraft 1.8 값이고 설명 = 실제 피해예요."},
+            {"armor", "방어", "방어1_8", "갑옷 방어력·보호", "갑옷 1점마다 4%, 보호 인챈트는 조각 점수 I 1, II 2, III 3, IV 5에 맞을 때마다 50~100% 무작위예요."}};
+
+    static String[][] v18() { return V18; }
+
+    /** /ya version [항목] [on|off] */
+    private void version(CommandSender s, String[] args, GameManager g) {
+        String item = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
+        String[] it = null;
+        for (String[] r : V18) if (r[0].equals(item) || r[1].equals(args.length >= 2 ? args[1] : "")) it = r;
+        boolean all = item.equals("all") || (args.length >= 2 && args[1].equals("전체"));
+        if (args.length < 2 || (it == null && !all)) {
+            if (args.length >= 2) Msg.send(s, "§c그런 항목이 없어요.");
+            Msg.send(s, "§eMinecraft 1.8 방식 §7(/ya version <항목> on|off, all 은 전체)");
+            for (String[] r : V18) { boolean on = plugin.getConfig().getBoolean(r[2], true); Msg.send(s, " §f" + r[0] + " §7(" + r[1] + ") §f" + r[3] + ": " + (on ? "§a켜짐" : "§7꺼짐 (지금 마크)")); }
+            return;
+        }
+        String v = args.length >= 3 ? norm(args[2]) : "";
+        if (v.isEmpty() && it != null) { boolean on = plugin.getConfig().getBoolean(it[2], true); Msg.send(s, "§f" + it[3] + " (Minecraft 1.8): " + (on ? "§a켜짐 §7" + it[4] : "§7꺼짐 지금 마크 방식이에요.")); return; }
+        if (!v.equals("on") && !v.equals("off")) { Msg.send(s, "§con(켜기) 또는 off(끄기)를 넣어 주세요."); return; }
+        boolean on = v.equals("on");
+        for (String[] r : V18) if (all || r == it) plugin.getConfig().set(r[2], on);
+        plugin.saveConfig();
+        g.attackDelay();
+        if (plugin.weaponOld()) for (Player q : Bukkit.getOnlinePlayers()) plugin.axes().apply(q); else { plugin.axes().revertAll(); for (Player q : Bukkit.getOnlinePlayers()) plugin.axes().apply(q); }
+        String nm = all ? "Minecraft 1.8 방식 전체" : it[3]; char last = nm.charAt(nm.length() - 1);
+        Msg.send(s, "§f" + nm + (last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 != 0 ? "을 " : "를 ") + (on ? "§a켰어요." + (all ? "" : " §7" + it[4]) : "§c껐어요. §7지금 마크 방식이에요."));
+    }
+
+    private void onOff(CommandSender s, String[] args, String name, String key, boolean now, String onText, String offText, boolean flip) {
+        String v = args.length >= 2 ? norm(args[1]) : "";
+        if (v.isEmpty()) { Msg.send(s, "§f" + name + ": " + (now ? "§a켜짐 §7" + onText : "§7꺼짐 " + offText)); return; }
+        if (!v.equals("on") && !v.equals("off")) { Msg.send(s, "§con(켜기) 또는 off(끄기)를 넣어 주세요."); return; }
+        boolean on = v.equals("on");
+        plugin.getConfig().set(key, on != flip); plugin.saveConfig(); // flip: 켜면 false 로 적는 설정
+        Msg.send(s, "§f" + name + (name.endsWith("고정") || name.endsWith("간") || name.endsWith("백") ? "을 " : "를 ") + (on ? "§a켰어요. §7" + onText : "§c껐어요. §7" + offText));
+    }
+
+    /** 초 단위 숫자 설정 (10초 이상) */
+    private void seconds(CommandSender s, String name, String key, int v) {
+        if (v < 10) { Msg.send(s, "§c10초 이상으로 넣어 주세요."); return; }
+        plugin.getConfig().set(key, v); plugin.saveConfig();
+        Msg.send(s, "§f" + name + "을 §e" + v + "초§f로 정했어요.");
+    }
+
+    /** 여러 값 중 하나로 고정하는 설정. 뒤를 빼면 지금 상태 */
+    private void fixed(CommandSender s, String[] args, String name, String key, List<String> en, List<String> ko) {
+        String now = WorldRules.read(plugin, key);
+        String shown = ko.get(Math.max(0, en.indexOf(now)));
+        if (args.length < 2) { Msg.send(s, "§f" + name + ": " + (now.equals("off") ? "§7꺼짐 (원래 마크처럼 바뀜)" : "§a" + shown)); return; }
+        String v = norm(args[1]);
+        if (!en.contains(v)) { Msg.send(s, "§c" + String.join(", ", en) + " (" + String.join(", ", ko) + ") 중에서 넣어 주세요."); return; }
+        plugin.getConfig().set(key, v); plugin.saveConfig();
+        plugin.rules().apply(true);
+        Msg.send(s, v.equals("off") ? "§f" + name + "을 §c껐어요. §7원래 마크처럼 바뀌어요." : "§f" + name + ": §a" + ko.get(en.indexOf(v)) + "§f(으)로 고정했어요.");
+    }
+
+    /** 접속한 모두를 나에게 (콘솔이면 월드 스폰). 게임 중이면 confirm 이 있어야 함 */
+    private void tpall(CommandSender s, String[] args) {
+        boolean sure = args.length >= 2 && norm(args[1]).equals("confirm");
+        if (plugin.game().running() && !sure) { Msg.send(s, "§e게임 중입니다. 정말 하려면 /ya tpall confirm §7(한글 /능력 티피올 확인)"); return; }
+        Location to = s instanceof Player me ? me.getLocation() : Bukkit.getWorlds().get(0).getSpawnLocation().add(0.5, 0, 0.5);
+        int n = 0;
+        for (Player q : Bukkit.getOnlinePlayers()) if (q != s && !q.isDead()) { q.teleport(to); n++; }
+        Msg.send(s, "§a" + n + "명을 " + (s instanceof Player ? "내 위치로" : "월드 스폰으로") + " 옮겼어요.");
+    }
+
+    private static final Map<String, String> START_MODE = Map.of("random", "무작위", "spawn", "스폰", "points", "지정");
+
+    /** 시작 위치 방식과 지정 위치들 */
+    private void startpos(CommandSender s, String[] args) {
+        var c = plugin.getConfig();
+        List<String> pts = StartPoints.raw(c);
+        String mode = c.getString("시작위치방식", "random"), v = args.length >= 2 ? norm(args[1]) : "";
+        switch (v) {
+            case "" -> {
+                Msg.send(s, "§f시작 위치: §e" + START_MODE.getOrDefault(mode, mode) + " §7(저장한 위치 " + pts.size() + "개)");
+                Msg.send(s, "§7/ya startpos random|spawn|points · add · list · remove <번호> · clear");
+            }
+            case "random", "spawn", "points" -> {
+                c.set("시작위치방식", v); plugin.saveConfig();
+                Msg.send(s, "§a시작 위치를 '" + START_MODE.get(v) + "' 방식으로 바꿨어요. " + switch (v) {
+                    case "spawn" -> "§7모두 월드 스폰으로 가요.";
+                    case "points" -> "§7저장한 위치에 한 사람(팀전은 한 팀)씩, 위치보다 많으면 남은 사람은 무작위예요.";
+                    default -> "§7경기장 안 무작위 위치로 가요.";
+                });
+                if (v.equals("points") && pts.isEmpty()) Msg.send(s, "§e저장한 위치가 없어요. 서 있는 곳에서 /ya startpos add 로 넣어 주세요. (없으면 무작위)");
+            }
+            case "add" -> {
+                Player p = player(s); if (p == null) return;
+                pts.add(StartPoints.encode(p.getLocation()));
+                c.set(StartPoints.KEY, pts); plugin.saveConfig();
+                Location l = p.getLocation();
+                Msg.send(s, "§a시작 위치 " + pts.size() + "번을 저장했어요: §f" + l.getWorld().getName() + " X " + l.getBlockX() + " Y " + l.getBlockY() + " Z " + l.getBlockZ());
+                Location ctr = plugin.arena().center();
+                int half = plugin.arena().wantedSize() / 2;
+                if (ctr != null && (ctr.getWorld() != l.getWorld() || Math.max(Math.abs(l.getX() - ctr.getX()), Math.abs(l.getZ() - ctr.getZ())) > half))
+                    Msg.send(s, "§e이 위치는 지금 정한 경기장 밖이에요. (저장은 했어요)");
+            }
+            case "list", "alist" -> {
+                if (pts.isEmpty()) { Msg.send(s, "§7저장한 시작 위치가 없어요. /ya startpos add"); return; }
+                Msg.send(s, "§6시작 위치 §7(" + pts.size() + "개, 방식: " + START_MODE.getOrDefault(mode, mode) + ")");
+                for (int i = 0; i < pts.size(); i++) {
+                    String[] q = pts.get(i).split(";");
+                    s.sendMessage("§f" + (i + 1) + ". §e" + q[0] + " §fX " + (int) Math.floor(Double.parseDouble(q[1])) + " Y " + (int) Math.floor(Double.parseDouble(q[2])) + " Z " + (int) Math.floor(Double.parseDouble(q[3])));
+                }
+            }
+            case "remove" -> {
+                int n = args.length >= 3 ? parseInt(args[2]) : -1;
+                if (n < 1 || n > pts.size()) { Msg.send(s, "§c/ya startpos remove <1~" + pts.size() + ">"); return; }
+                pts.remove(n - 1);
+                c.set(StartPoints.KEY, pts); plugin.saveConfig();
+                Msg.send(s, "§a시작 위치 " + n + "번을 지웠어요. §7(남은 " + pts.size() + "개, 뒤 번호는 하나씩 당겨져요)");
+            }
+            case "clear" -> {
+                if (args.length < 3 || !norm(args[2]).equals("confirm")) { Msg.send(s, "§e저장한 시작 위치 " + pts.size() + "개를 모두 지울까요? §f/ya startpos clear confirm §7(한글 /능력 시작위치 전부삭제 확인)"); return; }
+                c.set(StartPoints.KEY, new ArrayList<String>()); plugin.saveConfig();
+                Msg.send(s, "§a시작 위치를 모두 지웠어요.");
+            }
+            default -> Msg.send(s, "§c/ya startpos [random|spawn|points|add|list|remove <번호>|clear]");
+        }
+    }
+
+    /** 최종 장소로 모이는 생존자 수. 0 이면 모으지 않음. 매번 config 를 읽으므로 진행 중인 판에도 바로 적용됨 */
+    /** /ya border [on|off|level [1~10]|skiptp [on|off]] */
+    private void border(CommandSender s, String[] args) {
+        var c = plugin.getConfig(); var ar = plugin.arena();
+        String sub = args.length >= 2 ? norm(args[1]) : "";
+        if (sub.isEmpty()) {
+            Msg.send(s, "§f자기장 레벨: " + (ar.levelOn() ? "§a켜짐" : "§7꺼짐 (config 축소단계 사용)") + " §f· 레벨 §e" + ar.level() + "§f (줄어드는 횟수)");
+            Msg.send(s, "§f최종 크기면 이동 생략: " + (c.getBoolean("자기장레벨.최종크기면이동생략", true) + "").replace("true", "§a켜짐").replace("false", "§7꺼짐")
+                    + " §7· 대기 합계 " + c.getLong("자기장레벨.대기합계", 720) + "초, 단계마다 " + c.getLong("자기장레벨.축소시간", 60) + "초 동안 줄어듦");
+            Msg.send(s, "§7/ya border on|off · level <1~10> · skiptp on|off");
+            return;
+        }
+        if (!admin(s)) return;
+        switch (sub) {
+            case "on", "off" -> { c.set("자기장레벨.사용", sub.equals("on")); plugin.saveConfig();
+                Msg.send(s, sub.equals("on") ? "§a자기장 레벨을 켰어요. §7레벨 " + ar.level() + " = " + ar.level() + "번 줄어들고, 마지막에는 최종 구역 크기까지 줄어요." : "§c자기장 레벨을 껐어요. §7config 의 축소단계대로 줄어요."); }
+            case "level" -> {
+                if (args.length < 3) { Msg.send(s, "§f자기장 레벨: §e" + ar.level() + " §7(/ya border level <1~10>)"); return; }
+                int v; try { v = Integer.parseInt(args[2]); } catch (NumberFormatException e) { v = -1; }
+                if (v < 1 || v > 10) { Msg.send(s, "§c1~10 사이로 넣어 주세요."); return; }
+                c.set("자기장레벨.레벨", v); plugin.saveConfig();
+                Msg.send(s, "§f자기장 레벨을 §e" + v + "§f로 정했어요. §7" + v + "번 줄어들고, 마지막에는 최종 구역 크기까지 (다음 게임부터)");
+            }
+            case "skiptp" -> {
+                boolean now = c.getBoolean("자기장레벨.최종크기면이동생략", true);
+                String v = args.length >= 3 ? norm(args[2]) : "";
+                if (v.isEmpty()) { Msg.send(s, "§f최종 크기면 이동 생략: " + (now ? "§a켜짐" : "§7꺼짐")); return; }
+                if (!v.equals("on") && !v.equals("off")) { Msg.send(s, "§con(켜기) 또는 off(끄기)를 넣어 주세요."); return; }
+                c.set("자기장레벨.최종크기면이동생략", v.equals("on")); plugin.saveConfig();
+                Msg.send(s, v.equals("on") ? "§a켰어요. §7최종 인원이 되기 전에 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않아요." : "§c껐어요. §7최종 인원이 되면 언제나 최종 장소로 옮겨요.");
+            }
+            default -> Msg.send(s, "§c/ya border on|off · level <1~10> · skiptp on|off");
+        }
+    }
+
+    /** /ya final size [한 변] (10~500) */
+    private void finalSize(CommandSender s, String[] args) {
+        int now = plugin.getConfig().getInt("최종구역.크기", 40);
+        if (args.length < 3) { Msg.send(s, "§f최종 구역 한 변: §e" + now + " §7(/ya final size <10~500>)"); return; }
+        int n = parseInt(args[2]);
+        if (n < 10 || n > 500) { Msg.send(s, "§c10 ~ 500 사이 숫자를 넣어 주세요."); return; }
+        plugin.getConfig().set("최종구역.크기", n); plugin.saveConfig();
+        Msg.send(s, "§a최종 구역 한 변을 " + n + "로 정했어요.");
+        if (plugin.game().running()) Msg.send(s, plugin.arena().finalStarted() ? "§7이번 게임은 이미 최종 구역이라 다음 최종 구역부터 적용돼요." : "§7이번 게임의 최종 구역부터 적용돼요.");
+    }
+
+    private void finalCount(CommandSender s, String[] args) {
+        int now = plugin.getConfig().getInt("최종구역.발동인원", 2);
+        if (args.length < 3) { Msg.send(s, "§f최종 장소로 모이는 인원: §e" + (now < 2 ? "0 (모으지 않음)" : "생존자 " + now + "명 이하")); return; }
+        int n = parseInt(args[2]);
+        if (n < 0 || n == 1) { Msg.send(s, "§c2 이상 숫자를 넣어 주세요. 0 은 최종 장소로 모으지 않기예요."); return; }
+        plugin.getConfig().set("최종구역.발동인원", n); plugin.saveConfig();
+        Msg.send(s, n == 0 ? "§a이제 최종 장소로 모으지 않아요." : "§a생존자가 " + n + "명 이하가 되면 최종 장소로 모아요. §7(" + n + "명보다 많이 시작한 게임만)");
+        if (plugin.game().running()) Msg.send(s, plugin.arena().finalStarted() ? "§7이번 게임은 이미 최종 장소로 모여서 다음 게임부터 적용돼요." : "§7지금 게임에도 바로 적용돼요.");
+    }
+
+    private void arena(CommandSender s, String[] args) {
+        ArenaManager ar = plugin.arena();
+        Player p = s instanceof Player pp ? pp : null;
+        org.bukkit.World w = p != null ? p.getWorld() : Bukkit.getWorlds().get(0);
+        if (args.length < 2) { for (String l : ar.describe(w).split("\n")) Msg.send(s, l); return; }
+        java.util.regex.Matcher pm = java.util.regex.Pattern.compile("(?:pos|모서리|꼭짓점)(\\d{1,2})").matcher(args[1].toLowerCase(java.util.Locale.ROOT));
+        if (pm.matches()) { if (p == null) { Msg.send(s, "§c서 있는 곳을 찍는 명령어라 게임 안에서 써 주세요."); return; } Msg.send(s, ar.setVertex(parseInt(pm.group(1)), p.getLocation())); return; }
+        if (args[1].equalsIgnoreCase("pos") || args[1].equals("모서리") || args[1].equals("꼭짓점")) { vertices(s, args, ar); return; }
+        switch (norm(args[1])) {
+            case "center" -> { if (p == null) return; ar.setCenter(p.getLocation());
+                Msg.send(s, "§a여기를 경기장 중심으로 정했어요. 크기는 /ya arena size <한 변> 으로 정해 주세요."); }
+            case "size" -> {
+                int n = args.length >= 3 ? parseInt(args[2]) : -1;
+                if (n < 10) { Msg.send(s, "§c/ya arena size <10 이상>"); return; }
+                ar.setSize(n); Msg.send(s, "§a경기장 한 변을 " + n + "으로 정했어요. (중심을 안 정했으면 월드 스폰)");
+            }
+            case "reset" -> { ar.resetManual(); Msg.send(s, "§a직접 설정을 지웠어요. 시작할 때 자동으로 찾아요."); }
+            case "auto" -> {
+                ar.resetManual();
+                Msg.send(s, "§7스폰 주변을 살펴보는 중...");
+                ar.autoDetect(w, found -> {
+                    if (found == null) Msg.send(s, "§e건축물 구역을 찾지 못했어요. §f/ya arena size <한 변> 으로 정해 주세요. (안 정하면 기본 " + plugin.getConfig().getInt("경기장.기본크기", 300) + ")");
+                    else Msg.send(s, "§a찾은 구역: 중심 X" + found.getKey().getBlockX() + " Z" + found.getKey().getBlockZ()
+                            + ", 한 변 " + found.getValue().intValue() + " §7(시작할 때 다시 탐색해요)");
+                });
+            }
+            case "save" -> {
+                boolean force = args.length >= 3 && norm(args[2]).equals("confirm");
+                String name = args.length >= (force ? 4 : 3) ? rest(args, force ? 3 : 2).trim() : "";
+                if (name.isEmpty()) { Msg.send(s, "§c/ya arena save <이름> §7(한글·띄어쓰기 가능)"); return; }
+                int r = ar.saveArena(name, force);
+                if (r == 2) { Msg.send(s, "§c저장할 경기장이 없어요. §f/ya arena pos1 §7부터 꼭짓점을 찍어 주세요 (2개 또는 4개 이상)."); return; }
+                if (r == 1) { Msg.send(s, "§e'" + name + "' 이름이 이미 있어요. 덮어쓸까요?"); button(s, "§c[덮어쓰기]", "/ya arena save confirm " + name, "§7지금 꼭짓점으로 바꿔 저장해요."); return; }
+                Msg.send(s, "§a경기장을 '" + name + "' (으)로 저장했어요. §7(" + ar.vertexList().size() + "개, " + ArenaManager.shape(ar.vertexList()) + ")");
+            }
+            case "load" -> {
+                String name = args.length >= 3 ? rest(args, 2).trim() : "";
+                if (name.isEmpty()) { Msg.send(s, "§c/ya arena load <이름>"); return; }
+                if (plugin.game().running()) { Msg.send(s, "§c게임 중에는 경기장을 바꿀 수 없어요. 게임이 끝난 뒤 불러와 주세요."); return; }
+                String bad = ar.loadArena(name);
+                Msg.send(s, bad != null ? bad : "§a'" + name + "' 경기장을 불러왔어요. 다음 게임부터 이 자기장을 써요. §7(" + ArenaManager.shape(ar.vertexList()) + ")");
+            }
+            case "list", "alist" -> {
+                List<String> names = ar.savedNames();
+                String cur = ar.current();
+                Msg.send(s, "§f지금 쓰는 경기장: §e" + (cur != null ? cur : ar.vertexList().isEmpty() ? "저장 안 한 설정 (자동 탐색·중심·크기)" : "저장 안 한 꼭짓점 (" + ar.vertexList().size() + "개)"));
+                if (names.isEmpty()) { Msg.send(s, "§7저장한 경기장이 없어요. §f/ya arena save <이름>"); return; }
+                Msg.send(s, "§f저장한 경기장 (" + names.size() + "개) §7- 이름을 누르면 불러와요");
+                int i = 0;
+                for (String n : names) { List<String> v = ar.savedVertices(n);
+                    button(s, "§e" + (++i) + ". " + (n.equals(cur) ? "§a" : "§f") + n + " §7| 꼭짓점 " + v.size() + "개 · " + ArenaManager.shape(v) + " · " + v.get(0).split(";")[0] + (n.equals(cur) ? " §a(지금)" : ""), "/ya arena load " + n, "§7누르면 이 경기장을 불러와요."); }
+            }
+            case "delete", "remove" -> {
+                boolean force = args.length >= 3 && norm(args[2]).equals("confirm");
+                String name = args.length >= (force ? 4 : 3) ? rest(args, force ? 3 : 2).trim() : "";
+                if (name.isEmpty()) { Msg.send(s, "§c/ya arena delete <이름>"); return; }
+                if (ar.savedVertices(name) == null) { Msg.send(s, "§c'" + name + "' 이라는 저장한 경기장이 없어요."); return; }
+                if (!force) { Msg.send(s, "§e'" + name + "' 저장을 지울까요? (지금 꼭짓점은 그대로예요)"); button(s, "§c[삭제]", "/ya arena delete confirm " + name, "§7저장 목록에서 지워요."); return; }
+                ar.deleteArena(name); Msg.send(s, "§a'" + name + "' 저장을 지웠어요.");
+            }
+            default -> Msg.send(s, "§c/ya arena [auto|center|size|pos<번호>|pos list|reset|save|load|list|delete]");
+        }
+    }
+
+    /** 채팅에 누를 수 있는 줄 (콘솔은 글만) */
+    private static void button(CommandSender s, String text, String command, String hover) {
+        if (!(s instanceof Player p)) { s.sendMessage(text); return; }
+        net.md_5.bungee.api.chat.TextComponent c = new net.md_5.bungee.api.chat.TextComponent(net.md_5.bungee.api.chat.TextComponent.fromLegacyText(text));
+        c.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, command));
+        c.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT, new net.md_5.bungee.api.chat.hover.content.Text(hover)));
+        p.spigot().sendMessage(c);
+    }
+
+    /** /ya arena pos list · remove <번호> · clear [confirm] */
+    private void vertices(CommandSender s, String[] args, ArenaManager ar) {
+        String sub = args.length >= 3 ? norm(args[2]) : "list";
+        List<String> list = ar.vertexList();
+        switch (sub) {
+            case "list", "alist" -> {
+                if (list.isEmpty()) { Msg.send(s, "§7찍은 꼭짓점이 없어요. §f/ya arena pos1 §7부터 서 있는 곳을 찍어요."); return; }
+                Msg.send(s, "§f경기장 꼭짓점 (" + list.size() + "개, " + (list.size() == 2 ? "사각형" : list.size() >= 4 ? "다각형" : "아직 모양 없음") + ")");
+                for (int i = 0; i < list.size(); i++) { String[] v = list.get(i).split(";"); Msg.send(s, "§e" + (i + 1) + ". §f" + v[0] + " X " + (int) Math.floor(Double.parseDouble(v[1])) + " Z " + (int) Math.floor(Double.parseDouble(v[2]))); }
+            }
+            case "remove" -> { int n = args.length >= 4 ? parseInt(args[3]) : -1; Msg.send(s, ar.removeVertex(n)); }
+            case "clear" -> {
+                if (args.length < 4 || !norm(args[3]).equals("confirm")) { Msg.send(s, "§e꼭짓점 " + list.size() + "개를 모두 지울까요? §f/ya arena pos clear confirm"); return; }
+                ar.clearVertices(); Msg.send(s, "§a꼭짓점을 모두 지웠어요. (경기장 크기·중심은 그대로)");
+            }
+            default -> Msg.send(s, "§c/ya arena pos [list|remove <번호>|clear]");
+        }
+    }
+
+    /** 이 사람이 볼 수 있는 도움말 쪽 수 */
+    static int helpPages(CommandSender s) {
+        int n = 0;
+        for (String[] r : HELP) if (r[2].isEmpty() || s.hasPermission("yellowability.admin")) n++;
+        return Math.max(1, (n + 9) / 10);
+    }
+
+    private void help(CommandSender s, int page) {
+        List<String[]> rows = new ArrayList<>();
+        boolean admin = s.hasPermission("yellowability.admin");
+        for (String[] r : HELP) if (r[2].isEmpty() || admin) rows.add(r);
+        int pages = (rows.size() + 9) / 10;
+        page = Math.max(1, Math.min(page, pages));
+        s.sendMessage("§6━━━ §eYellowAbility 명령어 §f(" + page + "/" + pages + "쪽) §6━━━");
+        for (int i = (page - 1) * 10; i < Math.min(rows.size(), page * 10); i++) {
+            String[] r = rows.get(i);
+            s.sendMessage((r[2].isEmpty() ? "§e" : "§c") + r[0] + " §7- §f" + r[1]);
+        }
+        if (page < pages) s.sendMessage("§7다음 쪽: /ya ability " + (page + 1));
+        if (admin) s.sendMessage("§7(빨간색은 관리자 명령어)");
+    }
+
+    private static void showMine(Player p, String none) {
+        Ability a = YellowAbility.get().abilities().of(p);
+        if (a == null) Msg.send(p, none);
+        else a.describe("내 능력").forEach(p::sendMessage);
+    }
+
+    /** 관전(다음 게임 추첨에서 빠짐) 켜기/끄기. 다른 사람은 관리자만 */
+    private void ob(CommandSender s, String[] args) {
+        Player t;
+        if (args.length >= 2) {
+            if (!admin(s)) return;
+            t = Bukkit.getPlayerExact(args[1]);
+            if (t == null) { Msg.send(s, "§c접속 중인 플레이어가 아니에요."); return; }
+        } else { t = player(s); if (t == null) return; }
+        boolean on = plugin.game().toggleOb(t);
+        String m = (on ? "§a관전 모드 켜짐§f: 다음 게임 추첨에서 빠져요." : "§a관전 모드 꺼짐§f: 다음 게임부터 참가해요.")
+                + (plugin.game().running() && plugin.game().isParticipant(t) ? " §7(지금 게임은 그대로, 다음 게임부터 적용)" : "");
+        Msg.send(t, m);
+        if (t != s) Msg.send(s, "§e" + t.getName() + " " + m);
+    }
+
+    private void showInfo(CommandSender s, String key) {
+        Ability a = plugin.abilities().find(key);
+        if (a == null) { Msg.send(s, "§c그런 능력이 없어요. /ya info 로 목록을 볼 수 있어요."); return; }
+        a.describe("능력 정보").forEach(s::sendMessage);
+    }
+
+    /** from 번째부터 끝까지 (띄어쓰기가 있는 능력 이름) */
+    private static String rest(String[] args, int from) { return String.join(" ", Arrays.copyOfRange(args, from, args.length)); }
+
+    private static int page(String[] args, int idx) { return args.length > idx ? Math.max(1, parseInt(args[idx])) : 1; }
+    private static int parseInt(String s) { try { return Integer.parseInt(s); } catch (NumberFormatException e) { return -1; } }
+
+    private static Player player(CommandSender s) {
+        if (s instanceof Player p) return p;
+        s.sendMessage("게임 안에서만 쓸 수 있어요.");
+        return null;
+    }
+
+    private static boolean admin(CommandSender s) {
+        if (s.hasPermission("yellowability.admin")) return true;
+        Msg.send(s, "§c관리자(OP)만 쓸 수 있어요.");
+        return false;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] args) {
+        List<String> out = new ArrayList<>();
+        boolean ko = label.equals("능력");
+        if (args.length == 1) {
+            String[] user = {"help", "menu", "yes", "no", "info", "status", "stats", "top", "ability", "ob", "watch"};
+            List<String> keys = new ArrayList<>(Arrays.asList(user));
+            if (s.hasPermission("yellowability.admin")) keys.addAll(ADMIN);
+            for (String k : keys) out.add(ko ? ALIAS.get(k).get(0) : k);
+        } else if (args.length == 3 && norm(args[0]).equals("arena") && (norm(args[1]).equals("load") || norm(args[1]).equals("delete") || norm(args[1]).equals("remove"))) {
+            out.addAll(plugin.arena().savedNames());
+        } else if (args.length == 3 && norm(args[0]).equals("version") && s.hasPermission("yellowability.admin")) {
+            out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off"));
+        } else if (args.length == 2) {
+            switch (norm(args[0])) {
+                case "start" -> out.addAll(ko ? List.of("개인전", "팀전") : List.of("solo", "team"));
+                case "teamcount" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("자동", "2", "3", "4") : List.of("auto", "2", "3", "4")); }
+                case "arena" -> out.addAll(ko ? List.of("자동", "중심", "크기", "모서리1", "모서리2", "초기화", "저장", "불러오기", "목록", "지우기")
+                        : List.of("auto", "center", "size", "pos1", "pos2", "pos3", "pos4", "pos", "reset", "save", "load", "list", "delete"));
+                case "final" -> out.addAll(ko ? List.of("초기화", "인원", "크기") : List.of("reset", "count", "size"));
+                case "version" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("딜레이", "휩쓸기", "눈덩이", "무기", "방어", "전체") : List.of("delay", "sweep", "snowball", "weapon", "armor", "all")); }
+                case "scoreboard" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "주소") : List.of("on", "off", "address")); }
+                case "mob", "hunger", "keepinv", "quitsafe", "shield", "kit", "level", "safe", "coords", "alisthide", "killlog", "durability", "endtp" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off")); }
+                case "ability" -> { for (int i = 1; i <= helpPages(s); i++) out.add(String.valueOf(i)); }
+                case "time" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("낮", "밤", "끄기") : List.of("day", "night", "off")); }
+                case "weather" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("맑음", "비", "끄기") : List.of("clear", "rain", "off")); }
+                case "tpall" -> { if (s.hasPermission("yellowability.admin")) out.add(ko ? "확인" : "confirm"); }
+                case "startpos" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("무작위", "스폰", "지정", "추가", "보기", "삭제", "전부삭제") : List.of("random", "spawn", "points", "add", "list", "remove", "clear")); }
+                case "info" -> { for (Ability a : plugin.abilities().all()) out.add(ko ? org.bukkit.ChatColor.stripColor(a.name()).replace(" ", "") : a.id); }
+                case "ob" -> { if (s.hasPermission("yellowability.admin")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName())); }
+                case "give", "stats" -> Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
+                default -> {}
+            }
+        } else if (args.length == 3 && norm(args[0]).equals("give")) {
+            for (Ability a : plugin.abilities().all()) out.add(ko ? org.bukkit.ChatColor.stripColor(a.name()).replace(" ", "") : a.id);
+        }
+        String cur = args[args.length - 1];
+        out.removeIf(o -> !o.startsWith(cur));
+        return out;
+    }
+}

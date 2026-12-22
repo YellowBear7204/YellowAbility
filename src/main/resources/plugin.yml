@@ -1,0 +1,14 @@
+name: YellowAbility
+version: '@VERSION@'
+main: kr.yellowbear.yellowability.YellowAbility
+api-version: '1.21'
+description: 자작 능력자 서바이벌 게임
+commands:
+  ya:
+    description: YellowAbility 명령어 (/ya ability)
+    aliases: [능력, yellowability]
+    usage: /ya ability
+permissions:
+  yellowability.admin:
+    description: 게임 시작·종료, 경기장 설정 등 관리자 명령어
+    default: op

@@ -1,0 +1,98 @@
+package kr.yellowbear.yellowability;
+
+import org.bukkit.Bukkit;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/** YellowAbility: 자작 능력자 서바이벌 (Spigot API 1.21.1, Paper 에서도 동작) */
+public final class YellowAbility extends JavaPlugin {
+    private static YellowAbility instance;
+    private AbilityManager abilities;
+    private GameManager game;
+    private ArenaManager arena;
+    private RestoreManager restore;
+    private RecordManager records;
+    private CrashGuard guard;
+    private MobControl mobs;
+    private MenuGui menu;
+    private Axes axes;
+    private SwordBlock shield;
+    private ClassicHits hits;
+
+    public static YellowAbility get() { return instance; }
+
+    @Override
+    public void onEnable() {
+        instance = this;
+        saveDefaultConfig();
+        restore = new RestoreManager(this);
+        guard = new CrashGuard(this);
+        arena = new ArenaManager(this);
+        records = new RecordManager(this);
+        abilities = new AbilityManager(this);
+        game = new GameManager(this);
+
+        var pm = Bukkit.getPluginManager();
+        pm.registerEvents(new GameListener(this), this);
+        pm.registerEvents(new AbilityListener(this), this);
+        pm.registerEvents(new RestoreListener(this), this);
+        mobs = new MobControl(this);
+        pm.registerEvents(mobs, this);
+        pm.registerEvents(new kr.yellowbear.yellowability.ability.TimeLock(), this);
+        pm.registerEvents(new kr.yellowbear.yellowability.ability.MeteorFire(), this);
+        pm.registerEvents(new kr.yellowbear.yellowability.ability.TideWater(), this);
+
+        getServer().getScheduler().runTaskTimer(this, game::keepFood, 20L, 20L);
+        rules = new WorldRules(this);
+        pm.registerEvents(rules, this);
+        Bukkit.getScheduler().runTask(this, () -> { rules.apply(false); game.attackDelay(); }); // 서버가 켜진 순간부터 공격 딜레이 설정 적용
+        axes = new Axes(this);
+        pm.registerEvents(axes, this);
+        hits = new ClassicHits(this);
+        pm.registerEvents(hits, this);
+        shield = new SwordBlock(this);
+        pm.registerEvents(shield, this);
+        menu = new MenuGui(this);
+        pm.registerEvents(menu, this);
+
+        YaCommand cmd = new YaCommand(this);
+        PluginCommand c = getCommand("ya");
+        c.setExecutor(cmd);
+        c.setTabCompleter(cmd);
+
+        Bukkit.getScheduler().runTask(this, () -> { restore.restoreLeftover(); guard.restoreBorder(); game.removeTeams(); });
+        getServer().getScheduler().runTaskTimer(this, abilities::second, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, abilities::tick, 2L, 2L);
+        side = new SideBoard(this);
+        getServer().getScheduler().runTaskTimer(this, side::tick, 20L, 20L);
+        getLogger().info("YellowAbility 켜짐 - 능력 " + abilities.all().size() + "개");
+    }
+
+    @Override
+    public void onDisable() {
+        if (menu != null) menu.closeAll();
+        if (side != null) side.clear();
+        if (shield != null) shield.endAll(); // 왼손에 있던 물건을 돌려준 뒤에 플레이어를 되돌림
+        // 서버가 꺼질 때 게임 중이면 맵·자기장·플레이어를 바로 되돌림
+        if (game != null) game.shutdown();
+        if (abilities != null) abilities.clearAll(); // 게임 밖에서 받은 능력의 속성도 되돌림
+    }
+
+    public AbilityManager abilities() { return abilities; }
+    public GameManager game() { return game; }
+    public MenuGui menu() { return menu; }
+    public Axes axes() { return axes; }
+    private SideBoard side;
+    public SideBoard side() { return side; }
+    /** 무기 1.8 피해. 예전 config.yml 의 도끼1_8피해 도 읽음 */
+    public boolean weaponOld() { return getConfig().getBoolean("무기1_8피해", getConfig().getBoolean("도끼1_8피해", true)); }
+    private WorldRules rules;
+    public WorldRules rules() { return rules; }
+    public SwordBlock shield() { return shield; }
+    public ClassicHits hits() { return hits; }
+    public ArenaManager arena() { return arena; }
+    public RestoreManager restore() { return restore; }
+    public RecordManager records() { return records; }
+    public CrashGuard guard() { return guard; }
+    public MobControl mobs() { return mobs; }
+}

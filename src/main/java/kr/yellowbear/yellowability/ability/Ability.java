@@ -1,0 +1,391 @@
+package kr.yellowbear.yellowability.ability;
+
+import kr.yellowbear.yellowability.YellowAbility;
+import kr.yellowbear.yellowability.Msg;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.*;
+import org.bukkit.event.entity.*;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.RayTraceResult;
+
+import java.util.*;
+
+/**
+ * 능력 하나 = 기술 하나 + (선택) 패시브.
+ * 새 능력은 이 클래스를 상속해 ability 폴더에 파일을 추가하고 AbilityManager.registerAll()에 한 줄 넣으면 됩니다.
+ */
+public abstract class Ability {
+    public final String id;        // 영문 id (설정·명령어용)
+    public final String name;      // 기본 한글 이름 (보여 줄 때는 name() 사용)
+    public final Grade grade;
+    public final Kind kind;        // 액티브 / 패시브
+    public final Effect effect;    // 자동 / 수동 / 즉발 / 지속
+    public final Trigger trigger;  // 발동 방식 (패시브 능력은 null)
+    public final int cooldown;     // 초
+    public final Material item;    // 발동 아이템 (기본 철괴, 금괴는 능력별로 선택)
+    public final String skill;     // 기술 설명
+    public final String passive;   // 패시브 설명 (없으면 null)
+
+    protected Ability(String id, String name, Grade grade, Kind kind, Effect effect, Trigger trigger, int cooldown,
+                      String skill, String passive) {
+        this(id, name, grade, kind, effect, trigger, cooldown, Material.IRON_INGOT, skill, passive);
+    }
+
+    protected Ability(String id, String name, Grade grade, Kind kind, Effect effect, Trigger trigger, int cooldown, Material item,
+                      String skill, String passive) {
+        this.id = id; this.name = name; this.grade = grade; this.trigger = trigger;
+        this.kind = kind; this.effect = effect;
+        this.cooldown = cooldown; this.item = item; this.skill = skill; this.passive = passive;
+    }
+
+    private int seconds; // 지속 시간
+
+    /** 지속 시간까지 한 번에 적는 생성자 */
+    protected Ability(String id, String name, Grade grade, Kind kind, Effect effect, Trigger trigger, int cooldown, int seconds,
+                      String skill, String passive) {
+        this(id, name, grade, kind, effect, trigger, cooldown, trigger == Trigger.BOW_SHOOT ? Material.BOW : Material.IRON_INGOT, skill, passive);
+        this.seconds = seconds;
+    }
+
+    /** 패시브만 있는 능력의 패시브 칸 */
+    protected static final String SAME = "위와 같음 (항상 적용)";
+
+    /** 표시 이름: 설정 능력표시이름 에 적은 이름, 없으면 기본 이름 */
+    public String name() {
+        String s = plugin().getConfig().getString("능력표시이름." + id, "");
+        return s == null || s.isBlank() ? name : org.bukkit.ChatColor.translateAlternateColorCodes('&', s.trim());
+    }
+
+    protected YellowAbility plugin() { return YellowAbility.get(); }
+
+    /** 기술 사용. 실제로 썼으면 true (쿨타임 시작). target/hit 는 타격으로 발동했을 때만 값이 있음 */
+    public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) { return false; }
+
+    /** 활 발사로 쓰는 기술 (Trigger.BOW_SHOOT). 실제로 썼으면 true */
+    public boolean useBow(Player p, EntityShootBowEvent e) { return false; }
+
+    /** 활을 쏠 때마다 (쿨타임과 상관없이) */
+    public void onShoot(Player p, EntityShootBowEvent e) {}
+
+    /** mark() 로 표시한 투사체가 무언가에 맞았을 때 */
+    public void onLand(Player p, Projectile proj, ProjectileHitEvent e) {}
+
+    /** 이 플레이어가 쏜 투사체로 피해를 줄 때 */
+    public void onShotDamage(Player p, Projectile proj, EntityDamageByEntityEvent e) {}
+
+    /** 죽을 만큼의 피해를 받을 때 (e 를 취소하면 살아남음) */
+    public void onFatal(Player p, EntityDamageEvent e) {}
+
+    /** 다른 플레이어를 처치했을 때 */
+    public void onKill(Player p, Player victim) {}
+
+    /** 음식을 먹었을 때 */
+    public void onEat(Player p) {}
+
+    /** 배고픔이 바뀔 때 */
+    public void onHunger(Player p, FoodLevelChangeEvent e) {}
+
+    /** 블록을 캤을 때 */
+    public void onMine(Player p, org.bukkit.block.Block b) {}
+
+    /** 쓸 수 있는 동안 1초마다 (sec = 서버가 켜진 뒤 센 초) */
+    public void onSecond(Player p, long sec) {}
+
+    /** 항상 걸려 있는 포션 효과 (우유를 마셔도 1초 안에 다시 걸림) */
+    public Map<PotionEffectType, Integer> constant() { return Map.of(); }
+
+    /** 걸리지 않는 포션 효과 */
+    public Set<PotionEffectType> immune() { return Set.of(); }
+    /** 이 플레이어에게 거는 상시 효과·면역 (흡수처럼 플레이어마다 다를 때 바꿈) */
+    public Map<PotionEffectType, Integer> constantFor(Player p) { return constant(); }
+    public Set<PotionEffectType> immuneFor(Player p) { return immune(); }
+
+    /** 지금 공격할 수 없는 상태인지 */
+    public boolean cannotAttack(Player p) { return false; }
+
+    /** 패시브: 이 능력을 가진 플레이어가 피해를 받을 때 */
+    public void onDamaged(Player p, EntityDamageEvent e) {}
+
+    /** 패시브: 이 능력을 가진 플레이어가 근접 공격할 때 (기술 발동과 별개로 매번) */
+    public void onAttack(Player p, EntityDamageByEntityEvent e) {}
+
+    /** 근접 공격 피해가 실제로 들어갔을 때 (damage = 방어구 등을 뺀 최종 피해, 남은 체력까지만) */
+    public void onDealt(Player p, LivingEntity target, double damage) {}
+
+    /** 능력을 받았을 때 (최대 체력 같은 속성 적용). 다시 접속·부활했을 때도 불림 */
+    public void onGain(Player p) {}
+
+    /** 이 플레이어가 지금 이 능력을 갖고 있고 쓸 수 있는 상태인지 */
+    protected boolean holds(Player p) {
+        return p.isOnline() && plugin().abilities().has(p, this) && plugin().game().canUseAbility(p);
+    }
+
+    protected List<LivingEntity> enemies(Player p, double radius) { return enemies(p, p.getLocation(), radius); }
+
+    /** center 반경 안에서 피해를 줄 수 있는 상대 (자신·아군·무적·관전자 제외) */
+    protected List<LivingEntity> enemies(Player p, Location center, double radius) {
+        List<LivingEntity> l = new ArrayList<>();
+        for (org.bukkit.entity.Entity e : center.getWorld().getNearbyEntities(center, radius, radius, radius)) {
+            if (e instanceof LivingEntity t && t.getLocation().distance(center) <= radius && hostile(p, t)) l.add(t);
+        }
+        return l;
+    }
+
+    /** 피해를 줄 수 있는 상대인지 */
+    protected boolean hostile(Player p, Entity e) {
+        return e != p && e instanceof LivingEntity t && !(t instanceof ArmorStand) && !t.isDead()
+                && !(t instanceof Player q && q.getGameMode() == org.bukkit.GameMode.SPECTATOR) && plugin().game().canHarm(p, t);
+    }
+
+    /** 바라보는 상대 (벽은 통과하지 않음). clicked 가 있으면 그 상대. 없으면 null */
+    protected LivingEntity aim(Player p, LivingEntity clicked, double range) { return aim(p, clicked, range, 0.4); }
+
+    /** margin: 몸에서 이만큼 벗어나게 겨눠도 인정 (칸) */
+    protected LivingEntity aim(Player p, LivingEntity clicked, double range, double margin) {
+        if (clicked != null) return hostile(p, clicked) ? clicked : null;
+        RayTraceResult r = p.getWorld().rayTrace(p.getEyeLocation(), p.getEyeLocation().getDirection(), range,
+                FluidCollisionMode.NEVER, true, margin, e -> hostile(p, e));
+        return r != null && r.getHitEntity() instanceof LivingEntity t ? t : null;
+    }
+
+    /** 자신과 주변 아군 (개인전은 자신만) */
+    protected List<Player> friends(Player p, double radius) {
+        List<Player> l = new ArrayList<>(List.of(p));
+        for (Player q : p.getWorld().getPlayers())
+            if (q != p && plugin().game().allies(p, q) && plugin().game().isAlive(q) && !q.isDead()
+                    && q.getLocation().distance(p.getLocation()) <= radius) l.add(q);
+        return l;
+    }
+
+    private static boolean dealing;
+    /** 평타 사건에 더한 능력 추가 피해 (갑옷 계산을 지금 마크 기준으로 하려고) */
+    private static final java.util.Map<org.bukkit.event.Event, Double> EXTRA = new java.util.WeakHashMap<>();
+    public static double extra(org.bukkit.event.Event e) { return EXTRA.getOrDefault(e, 0.0); }
+    public static void addExtra(org.bukkit.event.Event e, double v) { EXTRA.merge(e, v, Double::sum); }
+    /** 지금 들어가는 피해가 기술 피해인지 (근접 타격 패시브·발동에서 제외) */
+    public static boolean dealing() { return dealing; }
+
+    /** 능력의 번개로 주는 피해 중인지 (뇌제 패시브가 줄여 줌) */
+    private static boolean lightning;
+    public static boolean lightning() { return lightning; }
+    protected boolean hurtLightning(Player p, LivingEntity t, double damage) {
+        boolean before = lightning;
+        lightning = true;
+        try { return hurt(p, t, damage); } finally { lightning = before; }
+    }
+
+    /** 기술 피해. 아군·무적·관전자는 제외. 직전에 맞은 상대에게도 들어감 */
+    /** 폭발 피해로 줌 (폭발 보호 갑옷이 줄여 줌) */
+    protected boolean hurtExplosion(Player p, LivingEntity t, double damage) {
+        if (!hostile(p, t)) return false;
+        boolean before = dealing;
+        dealing = true;
+        try {
+            t.setNoDamageTicks(0);
+            // 마크는 플레이어가 받는 폭발 피해를 난이도에 따라 바꿈 (쉬움·보통 ÷2+1, 어려움 ×1.5): 정한 값이 그대로 들어가게 미리 되돌림
+            if (t instanceof Player) switch (t.getWorld().getDifficulty()) {
+                case EASY -> damage = Math.max(damage, (damage - 1) * 2);
+                case NORMAL -> { }
+                case HARD -> damage = damage / 1.5;
+                default -> { }
+            }
+            t.damage(damage, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.PLAYER_EXPLOSION).withCausingEntity(p).withDirectEntity(p).build());
+        } finally { dealing = before; }
+        return true;
+    }
+
+    protected boolean hurt(Player p, LivingEntity t, double damage) {
+        if (!hostile(p, t)) return false;
+        boolean before = dealing;
+        dealing = true;
+        try { t.setNoDamageTicks(0); t.damage(damage, p); } finally { dealing = before; }
+        return true;
+    }
+
+    /** 밀치지 않는 기술 피해 (구역·포탑처럼 여러 번 조금씩 주는 것) */
+    protected boolean sting(Player p, LivingEntity t, double damage) {
+        Attrs.add(t, Attribute.GENERIC_KNOCKBACK_RESISTANCE, "sting", 1, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER);
+        try { return hurt(p, t, damage); } finally { Attrs.remove(t, Attribute.GENERIC_KNOCKBACK_RESISTANCE, "sting"); }
+    }
+
+    /** 타격 기술의 추가 피해. 방금 맞아 무적 시간인 상대는 타격에 더해도 안 들어가므로 바로 다음에 따로 줌 */
+    protected void bonus(Player p, LivingEntity t, EntityDamageByEntityEvent hit, double extra) {
+        if (hit != null && t.getNoDamageTicks() <= t.getMaximumNoDamageTicks() / 2) hit.setDamage(hit.getDamage() + extra);
+        else org.bukkit.Bukkit.getScheduler().runTask(plugin(), () -> { if (!t.isDead()) hurt(p, t, extra); });
+    }
+
+    /** 직접 때린(기술 아님) 근접 피해인지 */
+    protected static boolean melee(EntityDamageEvent e) {
+        return !dealing && (e.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK || e.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK);
+    }
+
+    protected static double maxHealth(Player p) { return p.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue(); }
+
+    protected static void heal(Player p, double amount) {
+        if (!p.isDead()) p.setHealth(Math.min(maxHealth(p), p.getHealth() + amount));
+    }
+
+    protected static void effect(LivingEntity t, PotionEffectType type, double sec, int level) {
+        t.addPotionEffect(new PotionEffect(type, (int) (sec * 20), level - 1));
+    }
+
+    /** 기술을 못 썼을 때 안내 (쿨타임 안 돎) */
+    protected static boolean fail(Player p, String why) { Msg.bar(p, "§7" + why); return false; }
+
+    // ---- 플레이어별 상태. cleanup 에서 모두 정리됨 ----
+    private final Map<UUID, Long> until = new HashMap<>();
+    private final Map<UUID, List<BukkitTask>> tasks = new HashMap<>();
+    private final Map<UUID, Set<PotionEffectType>> buffs = new HashMap<>();
+    private final Map<UUID, List<Entity>> spawned = new HashMap<>();
+
+    /** 기술 지속 중인지 */
+    protected boolean active(Player p) { return until.getOrDefault(p.getUniqueId(), 0L) > System.currentTimeMillis(); }
+    protected void activate(Player p, double sec) { until.put(p.getUniqueId(), System.currentTimeMillis() + (long) (sec * 1000)); }
+    /** 지속 표시가 남아 있는지 (deactivate 로 일찍 끝났는지 확인용. 시간이 다 된 것은 그대로 true) */
+    public boolean flagged(Player p) { return until.containsKey(p.getUniqueId()); }
+    protected void deactivate(Player p) { until.remove(p.getUniqueId()); }
+
+    /** 자신에게 거는 효과 (능력이 없어지면 같이 없어짐) */
+    protected void buff(Player p, PotionEffectType type, double sec, int level) {
+        buffs.computeIfAbsent(p.getUniqueId(), k -> new HashSet<>()).add(type);
+        effect(p, type, sec, level);
+    }
+
+    /** times 번 반복. body 가 false 를 돌려주면 멈춤. 능력을 잃거나 죽어도 멈춤 */
+    protected void repeat(Player p, int period, int times, java.util.function.IntPredicate body) {
+        int[] n = {0};
+        BukkitTask[] t = new BukkitTask[1];
+        t[0] = org.bukkit.Bukkit.getScheduler().runTaskTimer(plugin(), () -> {
+            if (n[0] >= times || !holds(p) || p.isDead() || !body.test(n[0]++)) t[0].cancel();
+        }, 0L, period);
+        List<BukkitTask> l = tasks.computeIfAbsent(p.getUniqueId(), k -> new ArrayList<>());
+        l.removeIf(BukkitTask::isCancelled);
+        l.add(t[0]);
+    }
+
+    /** 기술로 만든 엔티티 (능력이 없어지면 같이 없어짐) */
+    protected <T extends Entity> T track(Player p, T e) {
+        List<Entity> l = spawned.computeIfAbsent(p.getUniqueId(), k -> new ArrayList<>());
+        l.removeIf(x -> !x.isValid() && x.getTicksLived() > 1);
+        l.add(e);
+        e.setMetadata("ya_owner", new org.bukkit.metadata.FixedMetadataValue(plugin(), p.getUniqueId().toString())); // 처치한 사람 찾기용
+        return e;
+    }
+
+    /** 이 능력의 기술 투사체로 표시 (맞으면 onLand) */
+    protected <T extends Projectile> T mark(Player p, T proj) {
+        proj.setMetadata("ya_skill", new org.bukkit.metadata.FixedMetadataValue(plugin(), id));
+        return track(p, proj);
+    }
+
+    /** 바라보는 쪽으로 던지는 물건 모양 투사체 */
+    protected Snowball throwItem(Player p, Material look, double speed) {
+        Snowball s = p.launchProjectile(Snowball.class, p.getEyeLocation().getDirection().multiply(speed));
+        s.setItem(new org.bukkit.inventory.ItemStack(look));
+        return mark(p, s);
+    }
+
+    /** 능력 회수·탈락·경기 종료: 이 플레이어에게 남은 것을 모두 정리 */
+    public final void cleanup(Player p) {
+        UUID u = p.getUniqueId();
+        List<Entity> made = spawned.getOrDefault(u, List.of());
+        Set<PotionEffectType> given = buffs.getOrDefault(u, Set.of());
+        forget(u);
+        for (Entity e : made) e.remove();
+        reset(p);
+        for (PotionEffectType t : given) p.removePotionEffect(t);
+        for (PotionEffectType t : constantFor(p).keySet()) p.removePotionEffect(t);
+    }
+
+    /** 나가 있는 플레이어의 기억만 지움 */
+    public void forget(UUID u) {
+        until.remove(u);
+        buffs.remove(u);
+        spawned.remove(u);
+        List<BukkitTask> l = tasks.remove(u);
+        if (l != null) l.forEach(BukkitTask::cancel);
+    }
+
+    /** 능력마다 더 정리할 것 */
+    public void reset(Player p) {}
+
+    /** 이 방식(우클릭·좌클릭·타격)으로 발동하는지. 기본: 정한 방식 (좌클릭 능력은 타격으로도) */
+    /** 기술을 쓸 때 실제로 쓰는 능력 (흡수가 가져온 액티브처럼 다른 능력일 수 있음) */
+    public Ability activeFor(Player p) { return this; }
+
+    public boolean triggers(Trigger how) { return trigger == how || (trigger == Trigger.LEFT_CLICK && how == Trigger.HIT); }
+
+    /** 이 아이템을 손에 들고 쓰면 발동하는지 (기본: 정한 아이템 하나) */
+    public boolean usesItem(Material m) { return m == item; }
+
+    /** 활을 쓰는 능력인지 (활·화살 지급, 화살 총 64개 맞추기) */
+    public boolean bowUser() { return trigger == Trigger.BOW_SHOOT; }
+
+    public String itemName() { return item == Material.GOLD_INGOT ? "금괴" : item == Material.BOW ? "활" : "철괴"; }
+
+    /** 기술이 이어지는 시간(초). 바로 끝나는 기술은 0 */
+    public int duration() { return seconds; }
+
+    /** 이름 옆 분류. 예: [액티브 / 즉발]. 액티브 빨간색, 패시브 연두색, 나머지 금색 */
+    public String tag() { return "§7[" + (kind == Kind.PASSIVE ? "§a" : "§c") + kind.label + " §7/ §6" + effect.label + "§7]"; }
+
+    /** 예: L 등급 */
+    public String gradeText() { return grade.label + "§f 등급"; }
+
+    /** 예: L Rank (등급 글자와 Rank 모두 등급 색, GOD 은 금색·분홍 번갈아) */
+    public String rankText() {
+        if (grade == Grade.GOD) return grade.label + " §d§lR§6§la§d§ln§6§lk";
+        String c = grade.label.length() >= 4 ? grade.label.substring(0, 4) : "§f";
+        return grade.label + " " + c + "Rank";
+    }
+
+    /** 쓰는 방법. 예: 철괴 타격 */
+    public String usage() { return kind == Kind.PASSIVE ? "없음 (자동)" : itemName() + " " + trigger.label; }
+
+    public String cooldownText() { return cooldown > 0 ? cooldown + "초" : "없음"; }
+
+    public String durationText() { return duration() > 0 ? duration() + "초" : "없음"; }
+
+    /** 능력 정보 블록 (/ya help, 재추첨 결과, /ya info) */
+    public List<String> describe(String title) {
+        List<String> l = new ArrayList<>(List.of(
+                "§6━━━━━ §e" + title + " §6━━━━━",
+                "§f능력: §b" + name() + " " + tag() + " " + rankText(),
+                "§f능력 사용: §7" + usage(),
+                "§f능력 설명: " + skill,
+                "§c쿨타임: §f" + cooldownText() + " §7/ §c지속시간: §f" + durationText(),
+                "§6━━━━━━━━━━━━━━━━━"));
+        if (passive != null) l.add(4, "§f패시브: §7" + passive); // 능력 설명 바로 아래
+        String give = giveText();
+        if (give != null) l.add(l.size() - 1, "§f지급: §7" + give);
+        return l;
+    }
+
+    /** 철괴·금괴가 아닌 아이템으로 쓰는 능력이 받는 아이템 (도구 1개 + 소모품). 없으면 빈 목록 */
+    public List<org.bukkit.inventory.ItemStack> giveItems() {
+        List<org.bukkit.inventory.ItemStack> l = new ArrayList<>();
+        if (kind == Kind.PASSIVE || item == null || item == org.bukkit.Material.IRON_INGOT || item == org.bukkit.Material.GOLD_INGOT) return l;
+        l.add(new org.bukkit.inventory.ItemStack(item, 1));
+        org.bukkit.Material ammo = switch (item) { case BOW, CROSSBOW -> org.bukkit.Material.ARROW; default -> null; };
+        if (ammo != null) l.add(new org.bukkit.inventory.ItemStack(ammo, ammo.getMaxStackSize()));
+        return l;
+    }
+
+    /** 예: 활 1, 화살 64 */
+    public String giveText() {
+        List<org.bukkit.inventory.ItemStack> l = giveItems();
+        if (l.isEmpty()) return null;
+        StringBuilder b = new StringBuilder();
+        for (var it : l) b.append(b.length() > 0 ? ", " : "").append(koName(it.getType())).append(" ").append(it.getAmount());
+        return b.toString();
+    }
+
+    public static String koName(org.bukkit.Material m) {
+        return switch (m) { case BOW -> "활"; case CROSSBOW -> "쇠뇌"; case ARROW -> "화살"; case TRIDENT -> "삼지창"; case SNOWBALL -> "눈덩이"; case FISHING_ROD -> "낚싯대"; case SHIELD -> "방패"; default -> m.name().toLowerCase(java.util.Locale.ROOT); };
+    }
+}
