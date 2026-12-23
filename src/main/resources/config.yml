@@ -11,12 +11,13 @@
 무적시간: 60             # 무적(준비) 시간
 시작위치흩어짐: true      # 준비 시작 때 경기장 안 무작위 위치로 이동 (팀전은 팀마다 한곳)
 시작위치방식: random      # random(경기장 안 무작위) / spawn(모두 월드 스폰) / points(시작위치목록에 한 사람·한 팀씩, 남으면 무작위). /ya startpos
-시작위치목록: []          # /ya startpos add 로 추가 ("월드;x;y;z;yaw;pitch")
+시작위치목록: []          # /ya startpos add [이름] 으로 추가 ("월드;x;y;z;yaw;pitch;이름", 이름 없는 옛 위치는 "1","2"… 로 바뀜)
 좌표알림: true            # 전투가 시작되고(무적이 끝난 뒤) 간격마다 생존자 좌표를 모두에게. /ya coords on|off
 좌표알림간격: 60          # 초
 탈락자숨김: true          # /ya alist 에서 탈락한 사람을 뺌. /ya alisthide on|off
+탈락사용: true            # false 면 죽어도 탈락하지 않고 부활 (자기장이 줄었으면 자기장 안 무작위, 인벤세이브가 아니면 능력 아이템만 다시), 승패 없이 /ya stop 으로 끝. /ya elimination on|off
 내구도무한: true          # 모든 아이템 내구도가 닳지 않음 (게임과 상관없이 늘). /ya durability on|off
-킬로그: true              # 처치하면 '…님과의 전투에서 승리하였습니다.'. false 면 승리 줄 없이 능력·탈락 줄만 (마크 기본 사망 문구는 늘 숨김). /ya killlog on|off
+킬로그: true              # 처치하면 '…님과의 전투에서 승리하였습니다.'. false 면 승리 줄 없이 능력·탈락 줄만 (마크 기본 사망 문구는 게임 중에만 숨김). /ya killlog on|off
 종료이동: true            # 게임이 끝나면 모두 스폰으로 이동. false 면 그 자리에. /ya endtp on|off
 스코어보드:
   사용: true             # 게임 중 오른쪽 스코어보드 (능력·쿨타임·지속시간·킬·어시스트). /ya scoreboard on|off
@@ -36,6 +37,7 @@
   기본사용: false        # true면 /ya start 만 해도 팀전
   팀당최대인원: 2         # /ya teamsize <수> 로 바꿀 수 있음
   팀개수: 0             # 0 = 자동 (인원 ÷ 팀당 최대 인원, 혼자인 팀이 없게 고르게). /ya teamcount
+  지정: {}              # /ya team set <닉> <팀> 으로 미리 정한 팀 (uuid: 팀 이름). 지정 안 한 사람은 무작위
   최소참가인원: 3
 
 사망:

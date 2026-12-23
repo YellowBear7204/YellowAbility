@@ -16,7 +16,7 @@ import java.util.*;
 public class Bomber extends Ability {
     public Bomber() {
         super("bomber", "폭탄마", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
-                "철괴 우클릭: 불붙은 TNT를 던짐 (2초 뒤 폭발). 철괴 타격: 맞은 적 머리 위에 TNT를 붙여 10초 뒤 폭발. TNT가 붙은 사람이 다른 플레이어(폭탄마 포함)를 때리면 TNT가 넘어감. 두 기술은 쿨타임을 같이 씀 (부서진 블록은 경기 후 복원)",
+                "철괴 우클릭: 불붙은 TNT를 던짐 (2초 뒤 폭발). 철괴 타격: 맞은 적 머리 위에 TNT를 붙여 10초 뒤 폭발 (3초 남으면 전체 채팅으로 3, 2, 1 카운트). TNT가 붙은 사람이 다른 플레이어(폭탄마 포함)를 때리면 TNT가 넘어감. 두 기술은 쿨타임을 같이 씀 (부서진 블록은 경기 후 복원)",
                 "폭발 피해 70% 감소");
     }
 
@@ -81,6 +81,7 @@ public class Bomber extends Ability {
         if (b.left % 4 == 0) c.getWorld().spawnParticle(Particle.SMOKE, head.clone().add(0, 0.4, 0), 2, 0.05, 0.05, 0.05, 0.01);
         if (b.left % 20 == 0 && b.left > 0) {
             c.getWorld().playSound(head, Sound.ENTITY_TNT_PRIMED, 0.6f, 1.4f);
+            if (b.left <= 60) Bukkit.broadcastMessage("§c[폭탄마] §f" + c.getName() + "님 머리 위 TNT 폭발까지 §c" + (b.left / 20) + "§f초!"); // 1.0.1: 3초 남으면 전체 카운트
             if (c instanceof Player cp) cp.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent("§c머리 위 TNT 폭발까지 " + (b.left / 20) + "초! 다른 플레이어를 때려 넘기세요"));
         }
         if (b.left > 0) return;

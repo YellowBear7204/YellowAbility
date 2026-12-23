@@ -10,7 +10,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 public class Vampire extends Ability {
     public Vampire() {
         super("vampire", "흡혈", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0,
-                "근접 공격으로 준 피해의 20%만큼 체력 회복",
+                "근접 공격으로 준 피해의 40%만큼 체력 회복",
                 "위와 같음 (항상 적용)");
     }
 
@@ -21,7 +21,7 @@ public class Vampire extends Ability {
     public void onDealt(Player p, LivingEntity target, double damage) {
         if (p.isDead() || damage <= 0) return;
         double max = p.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue();
-        p.setHealth(Math.min(max, p.getHealth() + damage * 0.2));
+        p.setHealth(Math.min(max, p.getHealth() + damage * 0.4)); // 1.0.1: 20% → 40%
         p.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, target.getLocation().add(0, 1, 0), 3, 0.2, 0.2, 0.2, 0);
     }
 }

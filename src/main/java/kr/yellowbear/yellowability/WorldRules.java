@@ -22,12 +22,17 @@ public class WorldRules implements Listener {
     }
 
     /** changed: 명령어로 막 바꿨으면 off 일 때 원래 흐름으로 되돌림. 서버를 켤 때는 off 면 건드리지 않음 */
+    private boolean inGame() { return plugin.game() != null && plugin.game().running(); }
+
+    /** 1.0.1: 게임 시작·끝에 모든 월드의 마크 기본 사망 문구를 끄고 켬 */
+    public void deathText(boolean show) { for (World w : Bukkit.getWorlds()) w.setGameRule(GameRule.SHOW_DEATH_MESSAGES, show); }
+
     public void apply(boolean changed) { for (World w : Bukkit.getWorlds()) apply(w, changed); }
 
     private void apply(World w, boolean changed) {
         boolean keep = plugin.getConfig().getBoolean("인벤세이브", false); // 켜져 있으면 늘, 꺼져 있으면 명령어로 막 껐을 때만 되돌림
         w.setGameRule(GameRule.KEEP_INVENTORY, keep); // 인벤세이브 설정이 늘 gamerule 을 정함 (꺼짐이면 false)
-        w.setGameRule(GameRule.SHOW_DEATH_MESSAGES, false); // 마크 기본 사망 문구는 늘 숨김 (다른 플러그인이 문구를 다시 넣어도 안 나오게)
+        w.setGameRule(GameRule.SHOW_DEATH_MESSAGES, !inGame()); // 1.0.1: 게임 중에만 마크 기본 사망 문구를 숨김 (게임 밖에서는 평소처럼)
         if (w.getEnvironment() != World.Environment.NORMAL) return;
         String t = time(), r = weather();
         if (t.equals("day") || t.equals("night")) { w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false); w.setTime(t.equals("day") ? 6000 : 18000); }

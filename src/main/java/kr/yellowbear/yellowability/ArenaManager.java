@@ -286,7 +286,7 @@ public class ArenaManager {
     // ---------- 경기 준비 ----------
     /** 경기장 결정 후 done(설명문) 호출 */
     public void prepare(World w, Consumer<String> done) {
-        finalStarted = false; reachedFinal = false;
+        finalStarted = false; reachedFinal = false; shrinkBegan = false;
         finalAt = null;
         poly = polygon(w);
         polyLocked = false; polyTarget = null;
@@ -453,6 +453,7 @@ public class ArenaManager {
             t += wait;
             tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (finalStarted || borderWorld == null) return;
+                shrinkBegan = true;
                 Msg.all("§c자기장이 줄어들기 시작합니다! §7(" + (levels ? no + "/" + total + "단계, " : "") + shrink + "초 동안)");
                 for (var p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 1f, 0.6f);
                 WorldBorder wb = borderWorld.getWorldBorder();
@@ -542,6 +543,24 @@ public class ArenaManager {
         WorldBorder b = borderWorld.getWorldBorder();
         b.setCenter(at);
         b.setSize(plugin.getConfig().getInt("최종구역.크기", 40));
+    }
+
+    /** 1.0.1: 이번 경기에서 자기장이 한 번이라도 줄어들기 시작했는지 (탈락 끔 부활 위치용) */
+    private boolean shrinkBegan;
+    public boolean shrunk() { return borderWorld != null && (shrinkBegan || finalStarted); }
+
+    /** 지금 자기장 정사각형 {중심 x, 중심 z, 반 변}. 게임 중이 아니면 null */
+    public double[] liveBox() {
+        if (borderWorld == null) return null;
+        WorldBorder b = borderWorld.getWorldBorder();
+        return new double[]{b.getCenter().getX(), b.getCenter().getZ(), Math.min(b.getSize() / 2, FAR)};
+    }
+
+    /** 지금 자기장(다각형 포함) 안쪽이고 경계에서 margin 칸 이상 떨어졌는지 */
+    public boolean insideNow(double x, double z, double margin) {
+        if (borderWorld == null) return false;
+        if (!finalStarted && !inZone(x, z)) return false;
+        return edge(x, z) > margin;
     }
 
     /** 이번 경기 경기장(시작 크기, 다각형이면 다각형 안)인지 */

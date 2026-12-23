@@ -18,7 +18,7 @@ import java.util.*;
 public class SideBoard {
     private final YellowAbility plugin;
     private final Map<UUID, Scoreboard> boards = new HashMap<>();
-    private static final String[] KEYS = {"§0", "§1", "§2", "§3", "§4", "§5", "§6", "§7", "§8", "§9"};
+    private static final String[] KEYS = {"§0", "§1", "§2", "§3", "§4", "§5", "§6", "§7", "§8", "§9", "§a", "§b", "§c", "§d", "§e"};
 
     public SideBoard(YellowAbility plugin) { this.plugin = plugin; }
 
@@ -85,7 +85,7 @@ public class SideBoard {
             dur = a.duration() <= 0 ? "없음" : d > 0 ? d + "초" : "없음";
         }
         List<String> l = new ArrayList<>(List.of("", "§f능력: " + name, "§c쿨타임: §f" + cd, "§c지속시간: §f" + dur, "",
-                "§f킬: " + g.killsOf(p.getUniqueId()), "§f어시스트: " + g.assistsOf(p.getUniqueId())));
+                "§f킬: " + g.killsOf(p.getUniqueId()), "§f어시스트: " + g.assistsOf(p.getUniqueId()), "", "§a남은 인원수: §e" + g.aliveCount() + "명")); // 1.0.1
         String addr = address();
         if (addr != null && !addr.isBlank()) { l.add(""); l.add("§f" + org.bukkit.ChatColor.translateAlternateColorCodes('&', addr)); }
         return l;

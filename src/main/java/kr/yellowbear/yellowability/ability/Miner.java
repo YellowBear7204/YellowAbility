@@ -12,7 +12,7 @@ import java.util.Random;
 public class Miner extends Ability {
     public Miner() {
         super("miner", "광부", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "성급함 II 상시. 곡괭이로 타격 시 추가 피해 8. 곡괭이로 블록을 캐면 0.1% 확률로 다이아몬드 1개, 10% 확률로 금괴·철괴 중 1개", SAME);
+                "성급함 II 상시. 곡괭이로 타격 시 추가 피해 5. 곡괭이로 블록을 캐면 0.1% 확률로 다이아몬드 1개, 10% 확률로 금괴·철괴 중 1개", SAME);
     }
 
     private static boolean pick(Material m) { return m.name().endsWith("_PICKAXE"); }
@@ -30,7 +30,7 @@ public class Miner extends Ability {
     /** 곡괭이로 직접 때린 근접 타격만 */
     @Override
     public void onAttack(Player p, org.bukkit.event.entity.EntityDamageByEntityEvent e) {
-        if (e.getEntity() instanceof Player && pick(p.getInventory().getItemInMainHand().getType())) e.setDamage(e.getDamage() + 8);
+        if (e.getEntity() instanceof Player && pick(p.getInventory().getItemInMainHand().getType())) e.setDamage(e.getDamage() + 5); // 1.0.1: 8 → 5
     }
 
     private final Random rnd = new Random();

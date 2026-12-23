@@ -15,7 +15,7 @@ import java.util.*;
 public class Athena extends Ability {
     public Athena() {
         super("athena", "아테나", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 60, 5,
-                "5초 동안 방패를 펼쳐 앞쪽 90도에서 오는 근접·투사체·능력 피해를 모두 막음. 막을 때마다 공격자에게 피해 4 + 나약함 1초", "받는 피해 10% 감소");
+                "5초 동안 방패를 펼쳐 앞쪽 90도에서 오는 근접·투사체·능력 피해를 모두 막음 (막은 투사체는 사라짐). 막을 때마다 공격자에게 피해 4 + 나약함 1초", "받는 피해 10% 감소");
     }
 
     @Override
@@ -42,6 +42,7 @@ public class Athena extends Ability {
         double yaw = Math.toRadians(p.getLocation().getYaw());
         if (d.lengthSquared() > 0.01 && d.angle(new Vector(-Math.sin(yaw), 0, Math.cos(yaw))) > Math.toRadians(45)) return;
         e.setCancelled(true);
+        vanish(e);
         p.getWorld().playSound(p.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 1.1f);
         if (dealing() || !(by instanceof LivingEntity t) || !hostile(p, t)) return; // 기술 피해는 막기만 함 (서로 되갚기가 끝없이 이어지지 않게)
         Bukkit.getScheduler().runTask(plugin(), () -> { if (holds(p) && hurt(p, t, 4)) effect(t, PotionEffectType.WEAKNESS, 1, 1); });

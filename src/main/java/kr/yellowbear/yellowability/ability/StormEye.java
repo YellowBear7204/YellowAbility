@@ -12,7 +12,7 @@ import org.bukkit.util.Vector;
 public class StormEye extends Ability {
     public StormEye() {
         super("stormeye", "폭풍의 눈", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, 6,
-                "6초 동안 1초마다 주변 6칸 적을 밀어내고 피해 3. 그동안 투사체 피해를 받지 않음", null);
+                "6초 동안 1초마다 주변 6칸 적을 밀어내고 피해 3. 그동안 투사체 피해를 받지 않음 (맞은 투사체는 사라짐)", null);
     }
 
     @Override
@@ -34,6 +34,6 @@ public class StormEye extends Ability {
 
     @Override
     public void onDamaged(Player p, EntityDamageEvent e) {
-        if (active(p) && e.getCause() == EntityDamageEvent.DamageCause.PROJECTILE) e.setCancelled(true);
+        if (active(p) && e.getCause() == EntityDamageEvent.DamageCause.PROJECTILE) { e.setCancelled(true); vanish(e); }
     }
 }

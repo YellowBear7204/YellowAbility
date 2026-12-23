@@ -92,13 +92,13 @@ public class GameListener implements Listener {
         return k == v ? null : k;
     }
 
-    /** 마크 기본 사망 문구는 늘 숨김 (경기 중·밖 모두, 플러그인 처치·자연사·탈락 문구는 따로 나옴) */
+    /** 1.0.1: 게임 중에만 마크 기본 사망 문구를 숨김 (플러그인 처치·자연사·탈락 문구가 대신 나옴). 게임 밖에서는 평소 문구 */
     @EventHandler(priority = EventPriority.HIGHEST)
-    public void onDeathText(PlayerDeathEvent e) { e.setDeathMessage(null); }
+    public void onDeathText(PlayerDeathEvent e) { if (game().running()) e.setDeathMessage(null); }
 
     /** 다른 플러그인이 HIGHEST 뒤에 문구를 다시 넣어도 마지막에 한 번 더 지움 */
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onDeathTextLast(PlayerDeathEvent e) { if (e.getDeathMessage() != null) e.setDeathMessage(null); }
+    public void onDeathTextLast(PlayerDeathEvent e) { if (game().running() && e.getDeathMessage() != null) e.setDeathMessage(null); }
 
     /** 내구도 무한: 게임과 상관없이 모든 아이템이 닳지 않음 (/ya durability) */
     @EventHandler(ignoreCancelled = true)
@@ -131,6 +131,12 @@ public class GameListener implements Listener {
             Bukkit.broadcastMessage("§a" + k.getName() + "§f님이 §c" + p.getName() + "§f님과의 전투에서 승리하였습니다." + (help.isEmpty() ? "" : " §f(어시스트: " + String.join(", ", help.stream().map(Player::getName).toList()) + ")"));
             }
         } else k = null;
+        if (!game().eliminationOn()) { // 1.0.1: 탈락 끔 → 관전자 안 되고 바로 부활
+            game().down(p, k);
+            UUID did = p.getUniqueId();
+            Bukkit.getScheduler().runTask(plugin, () -> { Player q = Bukkit.getPlayer(did); if (q != null && q.isDead()) q.spigot().respawn(); });
+            return;
+        }
         game().eliminate(p, k, false);
         UUID id = p.getUniqueId();
         Bukkit.getScheduler().runTask(plugin, () -> {
@@ -149,6 +155,13 @@ public class GameListener implements Listener {
     public void onRespawn(PlayerRespawnEvent e) {
         Player p = e.getPlayer();
         Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline()) { plugin.abilities().refresh(p); game().attackDelay(p); } });
+        if (game().running() && game().isAlive(p) && !game().eliminationOn()) { // 1.0.1: 탈락 끔 부활
+            Location normal = e.getRespawnLocation();
+            if (!e.isBedSpawn() && !e.isAnchorSpawn()) { Location ex = ArenaManager.exactSpawn(normal.getWorld()); if (ex != null) normal = ArenaManager.facing(ex, p); }
+            e.setRespawnLocation(game().reviveSpot(normal));
+            Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline()) game().revived(p); });
+            return;
+        }
         if (game().running() && game().isParticipant(p) && !game().isAlive(p) && game().world() != null
                 && plugin.arena().center() != null)
             e.setRespawnLocation(plugin.arena().center());

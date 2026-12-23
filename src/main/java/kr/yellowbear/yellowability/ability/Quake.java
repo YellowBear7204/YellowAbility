@@ -14,7 +14,7 @@ import org.bukkit.util.Vector;
 public class Quake extends Ability {
     public Quake() {
         super("quake", "지진", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, 5,
-                "땅 위에서 쓰면 5초 동안 1초마다 주변 15칸 적에게 피해 6 + 위로 띄움 + 구속 I 3초 (공중에 뜬 적도 맞음)", "낙하 피해 30% 감소");
+                "땅 위에서 쓰면 5초 동안 1.5초마다 주변 15칸 적에게 피해 6 + 위로 띄움 + 구속 I 3초 (공중에 뜬 적도 맞음)", "낙하 피해 30% 감소");
     }
 
     private static final double RADIUS = 15; // 1.3.7: 12칸 → 15칸 (피해·파티클 모두)
@@ -26,7 +26,7 @@ public class Quake extends Ability {
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
         if (!grounded(p)) return fail(p, "땅 위에서만 쓸 수 있어요");
         activate(p, duration());
-        repeat(p, 20, duration(), i -> { // 5초 동안 1초마다 (모두 5번)
+        repeat(p, 30, 4, i -> { // 1.0.1: 5초 동안 1.5초마다 (0·1.5·3·4.5초, 모두 4번)
             for (LivingEntity t : enemies(p, RADIUS)) { // 1.3.6: 땅 위 적만 → 공중에 뜬 적도
                 if (!hurt(p, t, 6)) continue;
                 t.setVelocity(new Vector(0, 0.8, 0));

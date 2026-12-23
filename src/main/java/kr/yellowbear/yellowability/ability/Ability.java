@@ -277,6 +277,13 @@ public abstract class Ability {
         return e;
     }
 
+    /** 막은 피해가 투사체였으면 그 투사체를 없앰 (튕겨 나가거나 박혀 남지 않게) */
+    protected static void vanish(EntityDamageEvent e) {
+        if (!(e instanceof EntityDamageByEntityEvent h) || !(h.getDamager() instanceof Projectile pr) || pr.isDead()) return;
+        pr.getWorld().spawnParticle(org.bukkit.Particle.SMOKE, pr.getLocation(), 8, 0.1, 0.1, 0.1, 0.02);
+        pr.remove();
+    }
+
     /** 이 능력의 기술 투사체로 표시 (맞으면 onLand) */
     protected <T extends Projectile> T mark(Player p, T proj) {
         proj.setMetadata("ya_skill", new org.bukkit.metadata.FixedMetadataValue(plugin(), id));

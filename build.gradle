@@ -1,7 +1,7 @@
-// 빌드: ./gradlew build  → out/YellowAbility-1.0.0.jar (Spigot·Paper 1.21.1, Java 21)
+// 빌드: ./gradlew build  → out/YellowAbility-1.0.1.jar (Spigot·Paper 1.21.1, Java 21)
 plugins { id 'java' }
 group = 'kr.yellowbear'
-version = '1.0.0'
+version = '1.0.1'
 
 repositories {
     mavenCentral()

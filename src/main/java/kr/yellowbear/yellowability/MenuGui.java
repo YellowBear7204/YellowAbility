@@ -50,7 +50,7 @@ public class MenuGui implements Listener {
             put(s, 13, Material.RED_CONCRETE, "§c재추첨", c -> say(p, "ya no"), "능력을 다시 뽑아요. 결과는 자동으로 확정돼요.", "§7남은 기회 " + g.rerollsLeft(p) + "회");
         }
         boolean ob = g.isOb(p);
-        put(s, 14, ob ? Material.ENDER_EYE : Material.ENDER_PEARL, "§b관전 " + (ob ? "§a[켜짐]" : "§c[꺼짐]"), c -> { run(p, "ya ob"); openMain(p); },
+        if (admin(p)) put(s, 14, ob ? Material.ENDER_EYE : Material.ENDER_PEARL, "§b관전 " + (ob ? "§a[켜짐]" : "§c[꺼짐]"), c -> { run(p, "ya ob"); openMain(p); },
                 ob ? "다음 게임 추첨에서 빠져요." : "다음 게임에 참가해요.", "§e클릭: 바꾸기", "§8명령어: /ya ob · /ya 관전");
         if (mine instanceof kr.yellowbear.yellowability.ability.Absorber) put(s, 11, Material.DRAGON_BREATH, "§d흡수한 능력", c -> say(p, "ya absorb"), "처치해서 흡수한 액티브 1개와 패시브 목록을 봐요.", "§8명령어: /ya absorb · /ya 흡수");
         put(s, 16, Material.ENCHANTED_BOOK, "§d능력 목록 (" + plugin.abilities().all().size() + "개)", c -> openAbilities(p, 0, null), "모든 능력을 등급별로 봐요.");
@@ -88,6 +88,11 @@ public class MenuGui implements Listener {
         sw(s, p, 22, "나가기 보호", "quitsafe", plugin.getConfig().getBoolean("나가기보호", false), false, "켜면 게임 중에 나가도 탈락하지 않고, 다시 들어오면 그 자리에서 이어서 해요. 꺼져 있어도 무적 시간 중엔 이어서 해요.", this::openGame);
         sw(s, p, 21, "종료 때 스폰 이동", "endtp", plugin.getConfig().getBoolean("종료이동", true), true, "게임이 끝나면 모두 스폰으로 옮겨요.", this::openGame);
         put(s, 23, Material.ENDER_PEARL, "§e티피올", c -> { if (g.running()) confirm(p, "티피올", "게임 중이에요. 접속한 모두를 내 위치로 옮겨요.", "ya tpall confirm", this::openGame); else say(p, "ya tpall"); }, "접속한 모두(관전자 포함)를 내 위치로 옮겨요.", "§7게임 중이면 한 번 더 물어봐요.");
+        put(s, 24, g.state() == GameManager.State.DRAW ? Material.LIME_CONCRETE : Material.GRAY_CONCRETE, (g.state() == GameManager.State.DRAW ? "§a" : "§7") + "모두 능력 확정 (스킵)", c -> { say(p, "ya skip"); openGame(p); }, "추첨 중에 아직 확정하지 않은 사람의 능력을 모두 바로 확정해요.", g.state() == GameManager.State.DRAW ? null : "§7지금은 추첨 시간이 아니에요.", "§8명령어: /ya skip · /ya 스킵");
+        boolean prep = g.state() == GameManager.State.PREP;
+        put(s, 25, prep ? Material.FEATHER : Material.GRAY_DYE, (prep ? "§b" : "§7") + "무적 스킵", c -> { run(p, "ya safe skip"); openGame(p); }, "남은 무적 시간을 바로 끝내고 전투를 시작해요.", prep ? null : "§7지금은 무적 시간이 아니에요.", "§8명령어: /ya safe skip · /ya 무적 스킵");
+        sw(s, p, 31, "탈락 시스템", "elimination", g.eliminationOn(), true, "끄면 죽어도 관전자가 되지 않고 부활해요 (자기장이 줄었으면 자기장 안 무작위). 인벤세이브가 아니면 능력 아이템만 다시 받아요. 승패 없이 게임 종료로만 끝나요.", this::openGame);
+        put(s, 32, Material.RED_BANNER, "§e팀 지정", c -> openTeamPick(p, 0), "팀전에서 플레이어의 팀을 미리 정해요. 정하지 않은 사람은 무작위예요.", "§7팀 " + g.presets().size() + "명 지정됨", "§8명령어: /ya team set <닉> <팀> · /ya 팀 설정 <닉> <팀>");
         put(s, 28, Material.BLAZE_ROD, "§e능력 주기", c -> openPlayers(p, 0, true), "플레이어를 고르고 능력을 골라요. (시험용)");
         put(s, 29, Material.OAK_SIGN, "§e참가 제외·포함", c -> openPlayers(p, 0, false), "다른 사람을 다음 게임에서 빼거나 넣어요.");
         put(s, 30, Material.WRITABLE_BOOK, "§e플레이어별 능력", c -> say(p, "ya alist"), "누가 어떤 능력을 가졌는지 채팅으로 봐요.");
@@ -180,12 +185,13 @@ public class MenuGui implements Listener {
     /** 시작 위치 목록: 누르면 지울지 물어봄 */
     private void openPoints(Player p) {
         Screen s = screen("시작 위치 목록");
-        List<String> list = plugin.getConfig().getStringList("시작위치목록");
+        if (StartPoints.migrate(plugin.getConfig())) plugin.saveConfig();
+        List<String> list = StartPoints.raw(plugin.getConfig());
         for (int i = 0; i < Math.min(PER_PAGE, list.size()); i++) {
-            int n = i + 1;
+            String n = StartPoints.name(list.get(i));
             String[] v = list.get(i).split(";");
             String where = v.length >= 4 ? v[0] + " X " + (int) Math.floor(Double.parseDouble(v[1])) + " Y " + (int) Math.floor(Double.parseDouble(v[2])) + " Z " + (int) Math.floor(Double.parseDouble(v[3])) : list.get(i);
-            put(s, i, Material.PAPER, "§f" + n + ". " + where, c -> confirm(p, n + "번 시작 위치 지우기", where, "ya startpos remove " + n, this::openPoints, true), "§c누르면 이 위치를 지워요. (한 번 더 물어봐요)");
+            put(s, i, Material.PAPER, "§a" + n + " §f" + where, c -> confirm(p, "시작 위치 '" + n + "' 지우기", where, "ya startpos remove " + n, this::openPoints, true), "§c누르면 이 위치를 지워요. (한 번 더 물어봐요)");
         }
         if (list.isEmpty()) put(s, 22, Material.PAPER, "§7저장한 시작 위치가 없어요.", null, "경기장 화면에서 '지금 위치를 시작 위치로 추가'를 눌러요.");
         if (!list.isEmpty()) put(s, 50, Material.TNT, "§c모두 지우기", c -> confirm(p, "시작 위치 모두 지우기", "저장한 시작 위치 " + list.size() + "개를 모두 지워요.", "ya startpos clear confirm", this::openPoints, true), "§7한 번 더 물어봐요.");
@@ -264,6 +270,33 @@ public class MenuGui implements Listener {
     }
 
     /** 플레이어 고르기. give 면 능력 주기, 아니면 참가 제외·포함 */
+    /** 1.0.1 팀 지정: 머리를 누를 때마다 RED → BLUE → … → 지정 없음 */
+    private void openTeamPick(Player p, int page) {
+        GameManager g = plugin.game();
+        List<Player> all = new ArrayList<>(Bukkit.getOnlinePlayers());
+        int per = Math.max(1, plugin.getConfig().getInt("팀전.팀당최대인원", 2)), fixed = plugin.getConfig().getInt("팀전.팀개수", 0);
+        int k = Math.min(GameManager.maxTeams(), Math.max(2, fixed > 0 ? fixed : (int) Math.ceil(all.size() / (double) per)));
+        List<String> cyc = new ArrayList<>(GameManager.defaultTeamNames().subList(0, k));
+        var pre = g.presets();
+        for (String v : pre.values()) if (cyc.stream().noneMatch(v::equalsIgnoreCase)) cyc.add(v); // 직접 정한 이름도 순서에 넣음
+        int pages = pages(all.size()), now = Math.max(0, Math.min(page, pages - 1));
+        Screen s = screen("팀 지정 (" + (now + 1) + "/" + pages + ")");
+        for (int i = 0; i < PER_PAGE && now * PER_PAGE + i < all.size(); i++) {
+            Player t = all.get(now * PER_PAGE + i);
+            String name = t.getName(), cur = pre.get(t.getUniqueId());
+            int at = -1; for (int j = 0; j < cyc.size(); j++) if (cyc.get(j).equalsIgnoreCase(cur == null ? "" : cur)) at = j;
+            String next = at + 1 < cyc.size() ? cyc.get(at + 1) : null;
+            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+            SkullMeta m = (SkullMeta) head.getItemMeta(); m.setOwningPlayer(t); head.setItemMeta(m);
+            put(s, i, head, "§e" + name + " §f: " + (cur == null ? "§7무작위" : "§a" + cur + "팀"), c -> { run(p, next == null ? "ya team clear " + name : "ya team set " + name + " " + next); openTeamPick(p, now); },
+                    "§e클릭: " + (next == null ? "지정 없음(무작위)" : next + "팀") + "으로", "§7팀당 최대 " + per + "명, 넘으면 지정되지 않아요.", "§8새 이름: /ya team set " + name + " <이름>");
+        }
+        if (!pre.isEmpty()) put(s, 50, Material.TNT, "§c팀 지정 모두 지우기", c -> { run(p, "ya team clear"); openTeamPick(p, 0); }, "모두 무작위로 돌아가요.", "§8명령어: /ya team clear · /ya 팀 초기화");
+        arrows(s, now, pages, n -> openTeamPick(p, n));
+        nav(s, p, this::openGame);
+        show(p, s);
+    }
+
     private void openPlayers(Player p, int page, boolean give) {
         List<Player> all = new ArrayList<>(Bukkit.getOnlinePlayers());
         all.sort(Comparator.comparing(Player::getName, String.CASE_INSENSITIVE_ORDER));

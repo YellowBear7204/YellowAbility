@@ -15,7 +15,7 @@ import java.util.*;
 public class ArrowGuard extends Ability {
     public ArrowGuard() {
         super("arrowguard", "화살 막이", Grade.C, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 25, 5,
-                "5초 동안 5칸 안으로 날아온 적의 화살·투사체를 모두 없앰", null);
+                "5초 동안 5칸 안으로 날아온 적의 화살·투사체를 모두 없앰 (몸에 닿은 투사체도 피해 없이 사라짐)", null);
     }
 
     @Override
@@ -39,6 +39,6 @@ public class ArrowGuard extends Ability {
     /** 아주 빠른 화살이 한 틱에 닿아도 막음 */
     @Override
     public void onDamaged(Player p, EntityDamageEvent e) {
-        if (active(p) && e instanceof EntityDamageByEntityEvent h && h.getDamager() instanceof Projectile) e.setCancelled(true);
+        if (active(p) && e instanceof EntityDamageByEntityEvent h && h.getDamager() instanceof Projectile) { e.setCancelled(true); vanish(e); }
     }
 }

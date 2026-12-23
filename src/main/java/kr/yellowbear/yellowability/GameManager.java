@@ -79,6 +79,7 @@ public class GameManager {
     /** 추첨 중인지 (능력이 아직 비밀) */
     public boolean drawing() { return state == State.DRAW; }
     public boolean isAlive(Player p) { return alive.contains(p.getUniqueId()); }
+    public int aliveCount() { return alive.size(); }
 
     /** 살아 있는 참가자 (관전자 이동 GUI) */
     public List<Player> alivePlayers() { List<Player> l = new ArrayList<>(); for (UUID id : participants) { Player q = Bukkit.getPlayer(id); if (q != null && alive.contains(id) && !q.isDead()) l.add(q); } return l; }
@@ -160,6 +161,7 @@ public class GameManager {
         plugin.guard().save();
         initialCount = players.size(); finalSkipSaid = false;
         state = State.LOADING;
+        plugin.rules().deathText(false); // 1.0.1: 게임 중에는 플러그인 처치 문구만
         plugin.restore().start();
         locked = false;
         Msg.all("§a잠시 후 게임을 시작합니다." + (practice ? " §7(혼자 연습 모드: 기록 안 남음)" : ""));
@@ -198,6 +200,62 @@ public class GameManager {
 
     public static int maxTeams() { return TEAM_COLORS.length; }
 
+    // ===================== 1.0.1 팀 지정 =====================
+    private static final String PRESET = "팀전.지정"; // config: 팀전.지정.<uuid>: 팀 이름
+    private String[] gameTeamNames = TEAM_NAMES.clone();
+    public static List<String> defaultTeamNames() { return Arrays.asList(TEAM_NAMES); }
+    public String teamName(int i) { return gameTeamNames[i]; }
+    public static ChatColor teamColor(int i) { return TEAM_COLORS[i]; }
+
+    /** 지정한 팀 (uuid → 이름) */
+    public Map<UUID, String> presets() {
+        Map<UUID, String> m = new LinkedHashMap<>();
+        var sec = plugin.getConfig().getConfigurationSection(PRESET);
+        if (sec != null) for (String k : sec.getKeys(false)) { try { m.put(UUID.fromString(k), sec.getString(k)); } catch (IllegalArgumentException ignored) {} }
+        return m;
+    }
+
+    /** 기본 이름(RED·blue…)이면 그 표기로, 아니면 색 코드·점을 뺀 이름 */
+    private static String cleanTeam(String raw) {
+        String n = ChatColor.stripColor(raw).replace(".", "").trim();
+        for (String d : TEAM_NAMES) if (d.equalsIgnoreCase(n) || d.replace(" ", "").equalsIgnoreCase(n.replace(" ", ""))) return d;
+        return n;
+    }
+
+    public void presetTeam(org.bukkit.command.CommandSender by, Player t, String raw) {
+        String name = cleanTeam(raw);
+        if (name.isEmpty() || name.length() > 16) { Msg.send(by, "§c팀 이름은 1~16글자로 넣어 주세요."); return; }
+        Map<UUID, String> m = presets();
+        int per = Math.max(1, plugin.getConfig().getInt("팀전.팀당최대인원", 2));
+        long in = m.entrySet().stream().filter(e -> !e.getKey().equals(t.getUniqueId()) && e.getValue().equalsIgnoreCase(name)).count();
+        if (in >= per) { Msg.send(by, "§c" + name + "팀은 최대 인원입니다."); return; }
+        Set<String> teams = new HashSet<>(); m.forEach((k, v) -> { if (!k.equals(t.getUniqueId())) teams.add(v.toLowerCase()); });
+        if (!teams.contains(name.toLowerCase()) && teams.size() >= TEAM_COLORS.length) { Msg.send(by, "§c팀은 " + TEAM_COLORS.length + "개까지 정할 수 있어요."); return; }
+        plugin.getConfig().set(PRESET + "." + t.getUniqueId(), name); plugin.saveConfig();
+        Msg.send(by, "§a" + t.getName() + "님을 §e" + name + "§a팀으로 정했어요. §7(팀전에서 적용, 지정 안 한 사람은 무작위" + (running() ? ", 지금 게임은 그대로" : "") + ")");
+    }
+
+    public void unpresetTeam(org.bukkit.command.CommandSender by, Player t) {
+        if (!presets().containsKey(t.getUniqueId())) { Msg.send(by, "§7" + t.getName() + "님은 지정한 팀이 없어요."); return; }
+        plugin.getConfig().set(PRESET + "." + t.getUniqueId(), null); plugin.saveConfig();
+        Msg.send(by, "§a" + t.getName() + "님의 팀 지정을 지웠어요. §7(무작위)");
+    }
+
+    public void clearPresetTeams(org.bukkit.command.CommandSender by) {
+        int n = presets().size();
+        plugin.getConfig().set(PRESET, null); plugin.saveConfig();
+        Msg.send(by, "§a팀 지정 " + n + "개를 모두 지웠어요. §7(모두 무작위)");
+    }
+
+    public void listPresetTeams(org.bukkit.command.CommandSender by) {
+        Map<UUID, String> m = presets();
+        if (m.isEmpty()) { Msg.send(by, "§7지정한 팀이 없어요. §f/ya team set <닉> <팀>"); return; }
+        Map<String, List<String>> byTeam = new LinkedHashMap<>();
+        m.forEach((k, v) -> { String n = Bukkit.getOfflinePlayer(k).getName(); byTeam.computeIfAbsent(v, x -> new ArrayList<>()).add(n == null ? k.toString().substring(0, 8) : n); });
+        Msg.send(by, "§6팀 지정 §7(" + m.size() + "명, 팀당 최대 " + plugin.getConfig().getInt("팀전.팀당최대인원", 2) + "명)");
+        byTeam.forEach((t, l) -> by.sendMessage("§e" + t + "팀§f: " + String.join(", ", l)));
+    }
+
     /**
      * 팀 수. fixed > 0 이면 그 수(인원·색 수까지), 0 이면 자동: 올림(인원 ÷ 팀당 최대), 고르게 나눴을 때 혼자인 팀이 생기면 팀을 줄임(최소 2팀)
      */
@@ -214,6 +272,20 @@ public class GameManager {
     private void makeTeams(List<Player> players) {
         int per = Math.max(1, plugin.getConfig().getInt("팀전.팀당최대인원", 2));
         int count = teamCount(players.size(), per, plugin.getConfig().getInt("팀전.팀개수", 0));
+        // 1.0.1 팀 지정: 지정한 팀 이름마다 자리(색)를 잡음. 기본 이름은 그 색 자리, 새 이름은 빈 자리
+        gameTeamNames = TEAM_NAMES.clone();
+        Map<UUID, String> pre = presets();
+        List<String> wanted = new ArrayList<>();
+        for (Player p : players) { String n = pre.get(p.getUniqueId()); if (n != null && wanted.stream().noneMatch(n::equalsIgnoreCase)) wanted.add(n); }
+        count = Math.max(count, Math.min(wanted.size(), TEAM_COLORS.length));
+        if (players.size() >= 2) count = Math.max(count, 2);
+        count = Math.min(count, TEAM_COLORS.length);
+        Map<String, Integer> slot = new HashMap<>(); boolean[] taken = new boolean[count];
+        for (String n : wanted) { int d = Arrays.asList(TEAM_NAMES).indexOf(n); if (d >= 0 && d < count && !taken[d]) { taken[d] = true; slot.put(n.toLowerCase(), d); } }
+        for (String n : wanted) {
+            if (slot.containsKey(n.toLowerCase())) continue;
+            for (int i = 0; i < count; i++) if (!taken[i]) { taken[i] = true; slot.put(n.toLowerCase(), i); gameTeamNames[i] = n; break; }
+        }
         int biggest = (int) Math.ceil(players.size() / (double) count);
         if (biggest > per) Msg.all("§7팀 " + count + "개로 고르게 나눠서 팀당 최대 " + biggest + "명이 됐어요. (팀당 최대 인원 " + per + "명)");
         List<Player> shuffled = new ArrayList<>(players);
@@ -223,20 +295,26 @@ public class GameManager {
             Team t = sb.getTeam("ya_" + i);
             if (t == null) t = sb.registerNewTeam("ya_" + i);
             t.setColor(TEAM_COLORS[i]);
-            t.setPrefix(TEAM_COLORS[i] + "[" + TEAM_NAMES[i] + "] ");
+            t.setPrefix(TEAM_COLORS[i] + "[" + gameTeamNames[i] + "] ");
             t.setAllowFriendlyFire(false);
             t.setCanSeeFriendlyInvisibles(true);
         }
-        for (int i = 0; i < shuffled.size(); i++) {
-            Player p = shuffled.get(i);
-            int t = i % count;
-            team.put(p.getUniqueId(), t);
-            sb.getTeam("ya_" + t).addEntry(p.getName());
+        int[] size = new int[count];
+        List<Player> free = new ArrayList<>();
+        for (Player p : shuffled) { // 지정한 사람 먼저
+            String n = pre.get(p.getUniqueId()); Integer t = n == null ? null : slot.get(n.toLowerCase());
+            if (t == null) { free.add(p); continue; }
+            team.put(p.getUniqueId(), t); size[t]++; sb.getTeam("ya_" + t).addEntry(p.getName());
+        }
+        for (Player p : free) { // 나머지는 무작위로, 가장 적은 팀부터
+            int best = -1;
+            for (int i = 0; i < count; i++) if (best < 0 || size[i] < size[best]) best = i;
+            team.put(p.getUniqueId(), best); size[best]++; sb.getTeam("ya_" + best).addEntry(p.getName());
         }
         for (int i = 0; i < count; i++) {
             StringBuilder sbm = new StringBuilder();
             for (Player p : shuffled) if (team.get(p.getUniqueId()) == i) sbm.append(p.getName()).append(" ");
-            Msg.all(TEAM_COLORS[i] + TEAM_NAMES[i] + "팀§f: " + sbm.toString().trim());
+            Msg.all(TEAM_COLORS[i] + gameTeamNames[i] + "팀§f: " + sbm.toString().trim());
         }
         Msg.all("§7팀 채팅은 메시지 앞에 ! 를 붙이세요.");
     }
@@ -332,6 +410,17 @@ public class GameManager {
         checkAllConfirmed();
     }
 
+    /** 1.0.1 /ya skip: 추첨 중 확정 안 한 모든 참가자의 능력을 그대로 확정 (관리자) */
+    public void skipAll(org.bukkit.command.CommandSender by) {
+        if (state != State.DRAW) { Msg.send(by, "§7지금은 추첨 시간이 아니에요."); return; }
+        List<UUID> w = new ArrayList<>(waiting());
+        if (w.isEmpty()) { Msg.send(by, "§7이미 모두 확정했어요."); return; }
+        confirmed.addAll(w);
+        Msg.all("§e관리자가 확정하지 않은 " + w.size() + "명의 능력을 모두 확정했습니다.");
+        for (UUID id : w) { Player q = Bukkit.getPlayer(id); if (q != null) Msg.send(q, "§a능력이 확정됐어요. §f(관리자가 모두 확정)"); }
+        checkAllConfirmed();
+    }
+
     public void no(Player p) {
         if (state != State.DRAW || !isParticipant(p)) { Msg.send(p, "§7지금은 추첨 시간이 아니에요."); return; }
         if (confirmed.contains(p.getUniqueId())) { Msg.send(p, "§7이미 확정했어요."); return; }
@@ -418,6 +507,13 @@ public class GameManager {
             }, (prep - s) * 20L));
         }
         tasks.add(Bukkit.getScheduler().runTaskLater(plugin, this::beginBattle, prep * 20L));
+    }
+
+    /** 1.0.1 /ya safe skip: 남은 무적 시간을 바로 끝내고 전투 시작 */
+    public void skipSafe(org.bukkit.command.CommandSender by) {
+        if (state != State.PREP) { Msg.send(by, "§7지금은 무적 시간이 아니에요."); return; }
+        Msg.all("§b무적 시간이 끝났습니다.");
+        beginBattle();
     }
 
     /** 시작 위치 방식(random·spawn·points)에 따라 정한 자리. 없는 사람은 원래대로 */
@@ -707,8 +803,51 @@ public class GameManager {
         if (a != null) Bukkit.broadcastMessage("§c" + name + "§f님의 능력은 §b" + a.name() + "§f(" + a.rankText() + "§f) 이었습니다.");
     }
 
+    /** 1.0.1: 탈락 시스템 (config 탈락사용). 끄면 죽어도 관전자가 되지 않고 부활, 승패 없이 /ya stop 으로만 끝남 */
+    public boolean eliminationOn() { return plugin.getConfig().getBoolean("탈락사용", true); }
+
+    /** 탈락 끔: 죽었을 때 (처치 수만 세고 탈락시키지 않음) */
+    public void down(Player p, Player killer) {
+        if (killer != null && killer != p && participants.contains(killer.getUniqueId())) kills.merge(killer.getUniqueId(), 1, Integer::sum);
+        if (killer == null || killer == p) Bukkit.broadcastMessage("§c" + p.getName() + "§f님이 자연사하였습니다.");
+        Bukkit.broadcastMessage("§c" + p.getName() + "§f님이 쓰러졌습니다. §7(탈락 꺼짐: 곧 다시 부활)");
+    }
+
+    /** 탈락 끔 부활 위치: 평소 리스폰 장소. 자기장이 줄어들었거나 그 장소가 자기장 밖이면 지금 자기장 안 무작위 안전 위치 */
+    public Location reviveSpot(Location normal) {
+        var ar = plugin.arena();
+        boolean ok = normal != null && normal.getWorld() == world && ar.insideNow(normal.getX(), normal.getZ(), 2);
+        if (ok && !ar.shrunk()) return normal;
+        double[] b = ar.liveBox();
+        if (b == null) return normal;
+        for (int i = 0; i < 400; i++) {
+            double half = Math.max(1, b[2] - 3);
+            int x = (int) Math.floor(b[0] + (rnd.nextDouble() * 2 - 1) * half), z = (int) Math.floor(b[1] + (rnd.nextDouble() * 2 - 1) * half);
+            if (!ar.insideNow(x + 0.5, z + 0.5, 2)) continue;
+            Location l = standable(x, z);
+            if (l != null) return l;
+        }
+        return new Location(world, b[0], world.getHighestBlockYAt((int) Math.floor(b[0]), (int) Math.floor(b[1])) + 1, b[1]);
+    }
+
+    /** 탈락 끔 부활 직후: 서바이벌로, 인벤세이브가 아니면 능력 아이템만 다시 (능력은 그대로) */
+    public void revived(Player p) {
+        p.setGameMode(GameMode.SURVIVAL);
+        attackDelay(p);
+        if (plugin.getConfig().getBoolean("인벤세이브", false)) return;
+        giveAbilityItems(p); // 활·곡괭이·철퇴 등 능력이 기본으로 주는 아이템
+        var a = plugin.abilities().of(p);
+        if (a != null && a.kind != kr.yellowbear.yellowability.ability.Kind.PASSIVE && a.giveItems().isEmpty() && a.item != null && !p.getInventory().contains(a.item))
+            p.getInventory().addItem(new ItemStack(a.item, 1)); // 철괴·금괴로 쓰는 능력: 쓸 수 있게 1개
+    }
+
+    /** 길동무처럼 "곧 한 명 더 죽을" 때 우승 판정을 잠시 미룸 (1:1에서 처치자가 먼저 우승 처리되지 않게) */
+    private final Set<UUID> winHold = new HashSet<>();
+    public void holdWin(UUID why) { winHold.add(why); }
+    public void releaseWin(UUID why) { if (winHold.remove(why) && winHold.isEmpty()) checkWin(); }
+
     private void checkWin() {
-        if (state == State.ENDING || !running()) return;
+        if (state == State.ENDING || !running() || !winHold.isEmpty() || !eliminationOn()) return; // 1.0.1: 탈락 끔이면 승패 없음
         if (practice) { if (alive.isEmpty()) finish(Collections.emptyList()); return; }
         if (!away.isEmpty()) { // 접속 중인 생존자가 한 명(팀전은 한 팀)만 남고 나머지가 모두 끊겼으면, 끊긴 사람을 탈락시키고 끝냄
             Set<Object> on = new HashSet<>(), all = new HashSet<>();
@@ -730,6 +869,7 @@ public class GameManager {
     // ===================== 종료 =====================
 
     private void finish(List<UUID> winners) {
+        winHold.clear();
         cancelTasks();
         state = State.ENDING;
         long sec = state == State.ENDING && startMillis > 0 ? (System.currentTimeMillis() - startMillis) / 1000 : 0;
@@ -740,10 +880,10 @@ public class GameManager {
             for (UUID w : winners) wn.add(names.get(w));
             String who = String.join(", ", wn);
             Integer t = teamMode ? team.get(winners.get(0)) : null;
-            String title = t != null ? TEAM_COLORS[t] + TEAM_NAMES[t] + "팀 우승!" : "§6" + who + " 우승!";
+            String title = t != null ? TEAM_COLORS[t] + gameTeamNames[t] + "팀 우승!" : "§6" + who + " 우승!";
             Msg.titleAll("§l" + title, "§f축하합니다!");
             Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━━━━━━━━━");
-            Bukkit.broadcastMessage("  §e§l축하합니다! §f" + (t != null ? TEAM_COLORS[t] + TEAM_NAMES[t] + "팀 §f(" + who + ")" : "§e" + who) + "§f 최후의 승리!");
+            Bukkit.broadcastMessage("  §e§l축하합니다! §f" + (t != null ? TEAM_COLORS[t] + gameTeamNames[t] + "팀 §f(" + who + ")" : "§e" + who) + "§f 최후의 승리!");
             for (UUID w : winners) {
                 Player p = Bukkit.getPlayer(w);
                 Ability a = p != null ? plugin.abilities().of(p) : null;
@@ -819,6 +959,7 @@ public class GameManager {
 
     private void cleanup(boolean now) {
         cancelTasks();
+        plugin.rules().deathText(true); // 1.0.1: 게임이 끝나면 마크 기본 사망 문구 다시 보임
         plugin.arena().restoreBorder();
         clearEntities();
         plugin.abilities().clearAll();
