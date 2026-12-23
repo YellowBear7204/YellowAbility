@@ -14,7 +14,7 @@ import java.util.*;
 /** 헤파이스토스 (A): 수리와 불붙은 무기 */
 public class Hephaestus extends Ability {
     public Hephaestus() {
-        super("hephaestus", "헤파이스토스", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 40, 10,
+        super("hephaestus", "헤파이스토스", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 40, 10,
                 "가방의 무기와 입은 갑옷의 내구도를 모두 고치고, 10초 동안 근접 공격한 적에게 불 3초", "불·용암 피해를 받지 않음");
     }
 

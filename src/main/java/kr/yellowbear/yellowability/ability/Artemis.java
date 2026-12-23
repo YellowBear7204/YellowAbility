@@ -14,7 +14,7 @@ import java.util.*;
 /** 아르테미스 (SS): 쫓아가는 달빛 화살 */
 public class Artemis extends Ability {
     public Artemis() {
-        super("artemis", "아르테미스", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
+        super("artemis", "아르테미스", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
                 "활을 끝까지 당겨 쏘면 화살이 30칸 안의 가장 가까운 적을 쫓아가, 맞으면 추가 피해 4 + 발광 10초. 덜 당기면 일반 화살", "내 화살에 맞은 적은 발광 3초, 밤에는 신속 I");
     }
 

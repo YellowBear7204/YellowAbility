@@ -79,6 +79,7 @@
   자동여백: 16            # 찾은 구역 바깥에 더하는 여백
   기본크기: 300           # 자동 탐색으로 못 찾았을 때 쓰는 한 변 길이
   자기장밖피해: 1.0        # 자기장 밖 블록당 초당 피해
+  자기장밀치기세기: 0.5     # 자기장 경계에서 안으로 밀치는 세기 배율 (1.0 = 1.1.1 세기, 0.5 = 절반, 0~3)
   # 축소 단계: 대기(초) 후 축소시간(초) 동안 시작 크기의 비율까지 줄어듦
   축소단계:
     - {대기: 300, 비율: 0.66, 축소시간: 60}
@@ -90,8 +91,8 @@
 자기장레벨:
   사용: true             # true: 레벨 수만큼 줄어들고 마지막은 최종 구역 크기까지. false: 위 축소단계 그대로. /ya border level on|off
   레벨: 3                # 줄어드는 횟수 (1~10). /ya border level <1~10>
-  대기합계: 720           # 모든 단계 대기 시간 합(초). 단계마다 합계 ÷ 레벨
-  축소시간: 60            # 단계마다 줄어드는 시간(초)
+  단계대기: 240           # 단계마다 줄어들기 전에 기다리는 시간(초, 10~3600). /ya border wait <초>. (예전 대기합계만 있으면 대기합계 ÷ 레벨로 읽음)
+  축소시간: 60            # 단계마다 줄어드는 시간(초, 10~3600). /ya border time <초>
   최종크기면이동생략: true  # 최종 인원이 되기 전에 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않음. /ya border skiptp on|off
 
 최종구역:
@@ -108,7 +109,7 @@
   timestop: ""     # GOD 시간 정지
   judge: ""        # GOD 심판자
   sniper: ""       # L 저격수
-  dimension: ""    # L 차원 도약
+  dimension: ""    # SS 차원 도약
   poseidon: ""     # L 포세이돈
   blackhole: ""    # L 블랙홀
   star: ""         # L 메테오
@@ -117,27 +118,28 @@
   hera: ""         # L 헤라
   thunder: ""      # SS 뇌제
   freeze: ""       # SS 빙결
-  artemis: ""      # SS 아르테미스
+  artemis: ""      # S 아르테미스
   apollo: ""       # SS 아폴론
   giant: ""        # SS 거인
   hermes: ""       # SS 헤르메스
-  assassin: ""     # SS 암살자
-  gravity: ""      # SS 화이트홀 (예전 중력장)
-  quake: ""        # SS 지진
+  assassin: ""     # S 암살자
+  gravity: ""      # S 화이트홀 (예전 중력장)
+  quake: ""        # L 지진
   stormeye: ""     # SS 폭풍의 눈
   whirl: ""        # SS 검사 (예전 회오리베기)
   berserker: ""    # SS 광전사
   wrath: ""        # SS 천벌
-  wolves: ""       # S 늑대 친구
-  demeter: ""      # S 데메테르
+  masteryi: ""     # SS 마스터 이
+  wolves: ""       # A 늑대 친구
+  demeter: ""      # SS 데메테르
   silence: ""      # S 침묵
   bomber: ""       # S 폭탄마
-  homing: ""       # S 따라가는 화살
-  ares: ""         # S 아레스
+  homing: ""       # A 따라가는 화살
+  ares: ""         # SS 아레스
   aphrodite: ""    # S 아프로디테
-  uppercut: ""     # S 어퍼컷
-  bond: ""         # S 운명의 끈
-  vampire: ""      # S 흡혈
+  uppercut: ""     # A 어퍼컷
+  bond: ""         # A 운명의 끈
+  vampire: ""      # SS 흡혈
   finisher: ""     # S 마무리 일격
   reflect: ""      # S 반사
   reaper: ""       # S 사신
@@ -146,32 +148,33 @@
   firewall: ""     # A 불의 장막
   hunter: ""       # A 사냥꾼의 표식
   swap: ""         # A 자리바꿈
-  mace: ""         # A 철퇴
+  mace: ""         # S 철퇴
   blastarrow: ""   # A 폭발 화살
   rewind: ""       # A 되감기
   wisp: ""         # A 떠도는 불빛
   guardian: ""     # A 수호천사
-  decoy: ""        # A 허수아비
+  decoy: ""        # B 허수아비
   turret: ""       # A 꼬마 포탑
-  hephaestus: ""   # A 헤파이스토스
+  hephaestus: ""   # B 헤파이스토스
   absorb: ""       # A 흡수
   miner: ""        # A 광부
   dwarf: ""        # A 소인
+  yasuo: ""        # A 야스오
   shade: ""        # B 은신
   ram: ""          # B 들이받기
   dionysus: ""     # B 디오니소스
-  mage: ""         # B 마법사
   bees: ""         # B 벌 떼
   firetrail: ""    # B 불 발자국
   chainarrow: ""   # B 사슬 화살
   landmine: ""     # B 지뢰
-  healer: ""       # B 치유사
+  healer: ""       # C 치유사
   arrowrain: ""    # B 화살비
   gambler: ""      # B 도박사
-  disarm: ""       # B 무장 해제
+  disarm: ""       # C 무장 해제
   combo: ""        # B 복서
   lastword: ""     # B 자폭
-  randomcrime: ""  # B 묻지마 범죄
+  randomcrime: ""  # C 묻지마 범죄
+  vampnight: ""    # B 뱀파이어
   thorns: ""       # C 가시
   blindarrow: ""   # C 눈가림 화살
   leap: ""         # C 도약

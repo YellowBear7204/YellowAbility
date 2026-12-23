@@ -33,12 +33,14 @@ import java.util.UUID;
  * 두 기술은 쿨타임 30초를 함께 씀. 패시브: 독에 걸리지 않음
  */
 public class WebSpider extends Ability {
+    /** 1.2.0: 낙하 피해를 이만큼만 받음 (0.3 = 70% 감소) */
+    static final double FALL_TAKEN = 0.3;
     static final int HOOK_RANGE = 30, WEB_RANGE = 20, WEB_TICKS = 160, SPIDER_SEC = 20;
 
     public WebSpider() {
         super("spider", "거미", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
                 "철괴 좌클릭: 바라보는 블록(최대 " + HOOK_RANGE + "칸) 쪽으로 자신을 끌어당김. 철괴 우클릭: 바라보는 적(최대 " + WEB_RANGE + "칸)의 발밑에 3×3 거미줄(8초 뒤 사라짐)을 치고 그 자리에 적만 공격하는 거미 1마리를 " + SPIDER_SEC + "초 동안 소환. 두 기술은 쿨타임을 함께 씀",
-                "독에 걸리지 않음");
+                "독에 걸리지 않음, 낙하 피해 " + (int) Math.round((1 - FALL_TAKEN) * 100) + "% 감소");
     }
 
     @Override
@@ -147,7 +149,9 @@ public class WebSpider extends Ability {
     }
 
     @Override
-    public void onDamaged(Player p, EntityDamageEvent e) {} // 갈고리의 낙하 피해 감소는 옮기지 않음 (거미 패시브는 독 면역 그대로)
+    public void onDamaged(Player p, EntityDamageEvent e) { // 1.2.0: 낙하 피해 70% 감소
+        if (e.getCause() == EntityDamageEvent.DamageCause.FALL) e.setDamage(e.getDamage() * FALL_TAKEN);
+    }
 
     @Override
     public Set<PotionEffectType> immune() { return Set.of(PotionEffectType.POISON); }

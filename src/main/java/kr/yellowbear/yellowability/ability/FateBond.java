@@ -14,7 +14,7 @@ import java.util.*;
 /** 운명의 끈 (S): 피해를 나눠 받게 함 */
 public class FateBond extends Ability {
     public FateBond() {
-        super("bond", "운명의 끈", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 45, 6,
+        super("bond", "운명의 끈", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 45, 6,
                 "바라보는 적(최대 15칸)과 6초 동안 이어져, 내가 받은 피해의 40%를 그 적도 받음 (기술 피해 제외)", null);
     }
 

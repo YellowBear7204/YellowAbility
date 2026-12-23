@@ -14,7 +14,7 @@ import java.util.*;
 /** 무장 해제 (B): 손에 든 물건을 가방으로 */
 public class Disarmer extends Ability {
     public Disarmer() {
-        super("disarm", "무장 해제", Grade.B, Kind.ACTIVE, Effect.INSTANT, Trigger.HIT, 25, 0,
+        super("disarm", "무장 해제", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.HIT, 25, 0,
                 "철괴로 때린 플레이어가 손에 든 물건을 가방 속 아무 칸의 것과 바꿔 버리고 추가 피해 2", null);
     }
 

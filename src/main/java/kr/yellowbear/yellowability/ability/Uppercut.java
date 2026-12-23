@@ -12,7 +12,7 @@ import org.bukkit.util.Vector;
 public class Uppercut extends Ability {
     static final double CHANCE = 0.10;
     public Uppercut() {
-        super("uppercut", "어퍼컷", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("uppercut", "어퍼컷", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "근접 타격 시 10% 확률로 맞은 상대를 높이 띄우고 추가 피해 3", SAME);
     }
 

@@ -410,15 +410,13 @@ public class ArenaManager {
 
     /** 전투 시작부터 단계별 축소 예약 */
     public void scheduleShrink() {
-        long t = 0;
         final double fin = plugin.getConfig().getInt("최종구역.크기", 40);
         // 단계 목록: {대기(초), 목표 크기, 축소시간(초)}. 자기장 레벨을 쓰면 레벨 수만큼 나눠 마지막은 최종 구역 크기
         List<double[]> plan = new ArrayList<>();
         boolean levels = levelOn();
         if (levels) {
             int n = level();
-            long waitAll = plugin.getConfig().getLong("자기장레벨.대기합계", 720), shrinkEach = plugin.getConfig().getLong("자기장레벨.축소시간", 60);
-            long w0 = Math.max(10, Math.round(waitAll / (double) n));
+            long w0 = stageWait(), shrinkEach = stageShrink(); // 실제 대기·축소는 단계가 시작될 때 다시 읽음
             for (int i = 1; i <= n; i++) plan.add(new double[]{w0, i == n ? fin : size - (size - fin) * i / n, shrinkEach});
         } else for (Map<?, ?> ph : plugin.getConfig().getMapList("경기장.축소단계"))
             plan.add(new double[]{num(ph.get("대기"), 300).doubleValue(), num(ph.get("비율"), 0.5).doubleValue() * size, num(ph.get("축소시간"), 60).doubleValue()});
@@ -438,20 +436,21 @@ public class ArenaManager {
         final double endSize = last;
         final double fx = tx, fz = tz, sx = center.getX(), sz = center.getZ(), s0 = size;
         final int total = plan.size();
-        startBar(plan, levels);
-        for (int idx = 0; idx < total; idx++) {
+        // 1.2.0: 단계를 하나씩 이어서 예약 → 게임 중에 대기·축소 시간을 바꾸면 다음 단계부터 적용 (레벨 모드는 그때의 config 값, 축소단계 목록은 목록 값)
+        java.util.function.IntConsumer[] stage = new java.util.function.IntConsumer[1];
+        stage[0] = idx -> {
+            if (finalStarted || borderWorld == null || idx >= total) return;
             double[] ph = plan.get(idx);
             final int no = idx + 1;
             final boolean lastStage = no == total;
-            long wait = (long) ph[0];
+            final long wait = levels ? stageWait() : (long) ph[0];
             final double goal = ph[1];
-            long shrink = (long) ph[2];
-            final long waitShown = wait;
-            if (levels) tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> { // 단계 시작 알림
-                if (finalStarted || borderWorld == null) return;
-                Msg.all("§e자기장 " + no + "/" + total + "단계: §f" + waitShown + "초 뒤 줄어듭니다." + (lastStage ? " §7(마지막: 최종 구역 크기 " + (int) fin + "까지)" : ""));
-            }, t * 20L + 1));
-            t += wait;
+            final long shrink = levels ? stageShrink() : (long) ph[2];
+            setBarStage(no, total, levels, wait, shrink);
+            if (levels) Msg.all("§e자기장 " + no + "/" + total + "단계: §f" + wait + "초 뒤 줄어듭니다." + (lastStage ? " §7(마지막: 최종 구역 크기 " + (int) fin + "까지)" : ""));
+            if (wait > 30) tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!finalStarted) Msg.all("§e30초 뒤 자기장이 줄어듭니다.");
+            }, (wait - 30) * 20L));
             tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (finalStarted || borderWorld == null) return;
                 shrinkBegan = true;
@@ -475,16 +474,24 @@ public class ArenaManager {
                     if (n[0] >= steps) me[0].cancel();
                 }, 0L, 5L);
                 tasks.add(me[0]);
-            }, t * 20L));
-            t += shrink;
-            if (wait > 30) {
-                long warnAt = t - shrink - 30;
-                tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                    if (!finalStarted) Msg.all("§e30초 뒤 자기장이 줄어듭니다.");
-                }, warnAt * 20L));
-            }
-        }
+            }, wait * 20L));
+            tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> stage[0].accept(idx + 1), (wait + shrink) * 20L)); // 다음 단계
+        };
+        startBar();
+        if (total > 0) tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> stage[0].accept(0), 1L));
     }
+
+    /** 1.2.0: 단계마다 줄어들기 전 대기 시간(초). 예전 config 에 대기합계만 있으면 대기합계 ÷ 레벨 */
+    public long stageWait() {
+        var c = plugin.getConfig();
+        long v = c.contains("자기장레벨.단계대기", true) ? c.getLong("자기장레벨.단계대기")
+                : c.contains("자기장레벨.대기합계", true) ? Math.round(c.getLong("자기장레벨.대기합계") / (double) level()) : c.getLong("자기장레벨.단계대기", 240);
+        return clampTime(v);
+    }
+    /** 1.2.0: 단계마다 줄어드는 시간(초) */
+    public long stageShrink() { return clampTime(plugin.getConfig().getLong("자기장레벨.축소시간", 60)); }
+    public static final long TIME_MIN = 10, TIME_MAX = 3600;
+    public static long clampTime(long v) { return Math.max(TIME_MIN, Math.min(TIME_MAX, v)); }
 
     /** 자기장 레벨 (줄어드는 횟수) 기능 */
     /** 1.0.2: 자기장 자체 켜기/끄기 (config 자기장사용). 끄면 경기장 벽·축소·최종 장소 모으기가 모두 없음. 다음 게임부터 */
@@ -668,10 +675,15 @@ public class ArenaManager {
             outCount.merge(id, 1, Integer::sum);
             { // 가까이 밖·경계 바로 안쪽(벽에 닿음): 이동 없이 피해 + 안쪽으로 밀치기
                 org.bukkit.util.Vector push = new org.bukkit.util.Vector(q[0] - x, 0, q[1] - z);
-                if (push.lengthSquared() > 1e-6) p.setVelocity(push.normalize().multiply(0.6).setY(0.25));
+                double k = pushScale(); // 1.2.0: 밀치기 세기 배율 (기본 0.5 = 예전의 절반)
+                if (push.lengthSquared() > 1e-6) p.setVelocity(push.normalize().multiply(PUSH_SIDE * k).setY(PUSH_UP * k));
             }
         }
     }
+
+    /** 1.2.0: 자기장 안으로 밀치는 기본 세기(옆, 위)와 config 배율 (경기장.자기장밀치기세기, 기본 0.5) */
+    static final double PUSH_SIDE = 0.6, PUSH_UP = 0.25;
+    private double pushScale() { return Math.max(0, Math.min(3, plugin.getConfig().getDouble("경기장.자기장밀치기세기", 0.5))); }
 
     /** 경기장 안에서 (x,z) 에 가장 가까운 곳 */
     private double[] safe(double x, double z, double cx, double cz, double h, List<double[]> v) {
@@ -779,27 +791,32 @@ public class ArenaManager {
 
     private void hideBar() { if (zoneBar != null) { zoneBar.removeAll(); zoneBar.setVisible(false); zoneBar = null; } }
 
-    /** plan: {대기, 목표, 축소}. 매초 지금 단계를 계산해 보스바 갱신. 마지막 단계가 끝나면 "최종 구역 크기"를 5초 보여 주고 없앰 */
-    private void startBar(List<double[]> plan, boolean levels) {
+    /** 1.2.0: 보스바가 보는 지금 단계 (단계마다 시작할 때 정함) */
+    private int barNo, barTotal; private boolean barLevels; private long barWaitEnd, barShrinkEnd, barWait, barShrink;
+    private void setBarStage(int no, int total, boolean levels, long wait, long shrink) {
+        long now = System.currentTimeMillis();
+        barNo = no; barTotal = total; barLevels = levels; barWait = wait; barShrink = shrink;
+        barWaitEnd = now + wait * 1000; barShrinkEnd = barWaitEnd + shrink * 1000;
+    }
+
+    /** 매초 지금 단계로 보스바 갱신. 마지막 단계가 끝나면 "최종 구역 크기"를 5초 보여 주고 없앰 */
+    private void startBar() {
         hideBar();
-        if (!barOn() || plan.isEmpty()) return;
+        barNo = 0;
+        if (!barOn()) return;
         zoneBar = Bukkit.createBossBar("", org.bukkit.boss.BarColor.YELLOW, org.bukkit.boss.BarStyle.SOLID);
-        final int total = plan.size();
-        final long[] sec = {0};
         BukkitTask[] me = new BukkitTask[1];
         me[0] = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (zoneBar == null || finalStarted || borderWorld == null) { me[0].cancel(); hideBar(); return; }
-            long t = sec[0]++, at = 0; String title = null; double prog = 0; org.bukkit.boss.BarColor col = org.bukkit.boss.BarColor.YELLOW;
-            for (int i = 0; i < total && title == null; i++) {
-                long w = (long) plan.get(i)[0], sh = (long) plan.get(i)[2]; String st = levels ? (i + 1) + "/" + total + "단계" : (i + 1) + "단계";
-                if (t < at + w) { long left = at + w - t; title = "§e자기장 " + st + " §f· §e" + left + "초 §f뒤 줄어듭니다"; prog = left / (double) Math.max(1, w); }
-                else if (t < at + w + sh) { long left = at + w + sh - t; title = "§c자기장 줄어드는 중 §f· §c" + left + "초 §f남음 §7(" + st + ")"; prog = left / (double) Math.max(1, sh); col = org.bukkit.boss.BarColor.RED; }
-                at += w + sh;
-            }
-            if (title == null) {
-                if (t - at >= 5) { me[0].cancel(); hideBar(); return; }
+            if (barNo == 0) return; // 첫 단계 전
+            long now = System.currentTimeMillis(); String title; double prog; org.bukkit.boss.BarColor col = org.bukkit.boss.BarColor.YELLOW;
+            String st = barLevels ? barNo + "/" + barTotal + "단계" : barNo + "단계";
+            if (now < barWaitEnd) { long left = (barWaitEnd - now + 999) / 1000; title = "§e자기장 " + st + " §f· §e" + left + "초 §f뒤 줄어듭니다"; prog = left / (double) Math.max(1, barWait); }
+            else if (now < barShrinkEnd) { long left = (barShrinkEnd - now + 999) / 1000; title = "§c자기장 줄어드는 중 §f· §c" + left + "초 §f남음 §7(" + st + ")"; prog = left / (double) Math.max(1, barShrink); col = org.bukkit.boss.BarColor.RED; }
+            else if (barNo == barTotal) {
+                if (now - barShrinkEnd >= 5000) { me[0].cancel(); hideBar(); return; }
                 title = "§6자기장: 최종 구역 크기"; prog = 1; col = org.bukkit.boss.BarColor.WHITE;
-            }
+            } else return; // 다음 단계가 막 시작되는 사이
             zoneBar.setTitle(title); zoneBar.setColor(col); zoneBar.setProgress(Math.max(0, Math.min(1, prog)));
             for (var p : Bukkit.getOnlinePlayers()) if (!zoneBar.getPlayers().contains(p)) zoneBar.addPlayer(p); // 관전자 포함 모두
             zoneBar.setVisible(true);

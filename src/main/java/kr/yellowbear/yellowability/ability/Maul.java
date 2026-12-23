@@ -11,7 +11,7 @@ import org.bukkit.util.Vector;
 /** 철퇴 (A) 1.3.7: 철퇴 타격 1초 이동 불가, 철퇴 우클릭 떠오르기(높이 3·10칸, 철괴 우클릭으로 바꿈, 쿨 따로), 내려찍기 1초 이동 불가 (피해는 마크 그대로) */
 public class Maul extends Ability {
     public Maul() {
-        super("mace", "철퇴", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.HIT, 15, org.bukkit.Material.MACE,
+        super("mace", "철퇴", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.HIT, 15, org.bukkit.Material.MACE,
                 "철퇴로 타격: 맞은 적 1초 동안 이동 불가. 철퇴 우클릭: 공중으로 떠오름 (쿨타임 15초 따로, 착지 낙하 피해 없음). 철괴 우클릭: 떠오르는 높이 3칸·10칸 바꾸기. 철퇴 내려찍기(떨어지며 타격): 맞은 적 1초 동안 이동 불가 (쿨타임 없음)", null);
     }
 
@@ -23,7 +23,7 @@ public class Maul extends Ability {
 
     @Override
     public java.util.List<org.bukkit.inventory.ItemStack> giveItems() {
-        return new java.util.ArrayList<>(java.util.List.of(new org.bukkit.inventory.ItemStack(org.bukkit.Material.MACE, 1), new org.bukkit.inventory.ItemStack(org.bukkit.Material.IRON_INGOT, 1)));
+        return new java.util.ArrayList<>(java.util.List.of(new org.bukkit.inventory.ItemStack(org.bukkit.Material.MACE, 1))); // 1.2.0: 철괴 1 지급 없앰 (기본 무장 철괴로 높이 바꾸기)
     }
 
     @Override

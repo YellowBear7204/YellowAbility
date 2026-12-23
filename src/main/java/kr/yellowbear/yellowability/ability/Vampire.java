@@ -9,7 +9,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 /** 흡혈 (S): 근접으로 준 피해만큼 일부 회복 */
 public class Vampire extends Ability {
     public Vampire() {
-        super("vampire", "흡혈", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0,
+        super("vampire", "흡혈", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0,
                 "근접 공격으로 준 피해의 40%만큼 체력 회복",
                 "위와 같음 (항상 적용)");
     }

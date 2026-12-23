@@ -19,6 +19,15 @@ public class AbilityManager {
     private final Map<UUID, Long> activeUntil = new HashMap<>(); // 지속 기술이 끝나는 때 (스코어보드)
 
     /** 남은 쿨타임 (초, 올림) */
+    /** 1.2.0: 남은 쿨타임을 frac 만큼 줄임 (0.8 = 80% 감소) */
+    public void cutCooldown(Player p, double frac) {
+        Long r = readyAt.get(p.getUniqueId()); long now = System.currentTimeMillis();
+        if (r == null || r <= now) return;
+        long n = now + Math.round((r - now) * (1 - frac));
+        readyAt.put(p.getUniqueId(), n);
+        counts.moveReady(p.getUniqueId(), n);
+    }
+
     public long cooldownLeft(Player p) { Long r = readyAt.get(p.getUniqueId()); long l = r == null ? 0 : r - System.currentTimeMillis(); return l > 0 ? (l + 999) / 1000 : 0; }
 
     /** 남은 지속시간 (초, 올림) */
@@ -72,7 +81,6 @@ public class AbilityManager {
         register(new ThornSkin());
         register(new Smoke());
         register(new Frost());
-        register(new Mage());
         register(new Ram());
         register(new Runner());
         register(new Glutton());
@@ -130,6 +138,9 @@ public class AbilityManager {
         register(new Dionysus());
         register(new Dwarf()); // 1.1.0
         register(new RandomCrime()); // 1.1.0
+        register(new NightVampire()); // 1.2.0
+        register(new MasterYi()); // 1.2.0
+        register(new Yasuo()); // 1.2.0
     }
 
     private void register(Ability a) { registry.put(a.id, a); }

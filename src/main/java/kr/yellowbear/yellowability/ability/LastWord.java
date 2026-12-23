@@ -15,7 +15,7 @@ import java.util.*;
 public class LastWord extends Ability {
     public LastWord() {
         super("lastword", "자폭", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "죽는 순간 크게 폭발: 주변 6칸 안 적에게 피해 25, 6~12칸 적에게 피해 18, 반경 약 12칸까지 일반 폭발처럼 블록을 부숨 (단단한 블록은 덜 부서지고 흑요석 등은 버팀, 부서진 블록은 아이템으로 떨어짐, 경기가 끝나면 복원)", SAME);
+                "죽는 순간 크게 폭발: 가까울수록 세게: 한가운데 피해 25에서 멀어질수록 1칸마다 2.5씩 줄어 8칸에서 피해 5 (8칸 밖은 피해 없음), 반경 약 8칸까지 일반 폭발처럼 블록을 부숨 (단단한 블록은 덜 부서지고 흑요석 등은 버팀, 부서진 블록은 아이템으로 떨어짐, 경기가 끝나면 복원)", SAME);
     }
 
     @Override
@@ -24,7 +24,7 @@ public class LastWord extends Ability {
         if (inv.getItemInMainHand().getType() == Material.TOTEM_OF_UNDYING || inv.getItemInOffHand().getType() == Material.TOTEM_OF_UNDYING) return; // 토템으로 살아남음
         org.bukkit.Location c = p.getLocation().add(0, 1, 0);
         org.bukkit.World w = c.getWorld();
-        // 범위 12칸 전체에 큰 폭발 이펙트
+        // 범위 8칸 전체에 큰 폭발 이펙트
         w.spawnParticle(Particle.EXPLOSION_EMITTER, c, 4, 1.5, 1, 1.5, 0);
         java.util.Random r = new java.util.Random();
         for (int k = 0; k < 24; k++) {
@@ -43,7 +43,7 @@ public class LastWord extends Ability {
             game.holdWin(p.getUniqueId());
             org.bukkit.Bukkit.getScheduler().runTaskLater(plugin(), () -> game.releaseWin(p.getUniqueId()), 2L);
         }
-        for (LivingEntity t : enemies(p, R)) hurt(p, t, t.getLocation().distance(p.getLocation()) <= 6 ? 25 : 18); // 처치는 자폭 능력자에게
+        for (LivingEntity t : enemies(p, R)) hurt(p, t, damageAt(t.getLocation().distance(p.getLocation()))); // 처치는 자폭 능력자에게
         blast(c);
     }
 
@@ -55,9 +55,12 @@ public class LastWord extends Ability {
         for (ItemStack it : b.getDrops()) b.getWorld().dropItemNaturally(at, it);
     }
 
-    /** 반경, 폭발 세기 (마크 폭발 계산으로 흙·돌 섞인 땅에서 약 12칸) */
-    private static final int R = 12;
-    private static final float POWER = 18f;
+    /** 반경, 폭발 세기 (마크 폭발 계산으로 흙·돌 섞인 땅에서 약 8칸). 1.2.0: 12칸 → 8칸 (세기도 같은 비율 18 → 12) */
+    private static final int R = 8;
+    private static final float POWER = 12f;
+    /** 1.2.0: 거리에 따라 줄어드는 피해. 0칸 MAX_DAMAGE → R 칸 MIN_DAMAGE (직선), R 밖은 0 */
+    static final double MAX_DAMAGE = 25, MIN_DAMAGE = 5;
+    static double damageAt(double d) { return d > R ? 0 : MAX_DAMAGE - (MAX_DAMAGE - MIN_DAMAGE) * d / R; }
     private static final int RAYS_PER_TICK = 1500;
     private static double[][] rays;
 

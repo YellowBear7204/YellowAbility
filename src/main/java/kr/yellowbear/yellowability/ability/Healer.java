@@ -11,7 +11,7 @@ import java.util.List;
 /** 치유사 (B): 자신과 아군 회복 */
 public class Healer extends Ability {
     public Healer() {
-        super("healer", "치유사", Grade.B, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
+        super("healer", "치유사", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
                 "자신과 주변 6칸 아군의 체력 6 회복 (개인전은 자신만)", "음식을 먹으면 체력 2 추가 회복");
     }
 

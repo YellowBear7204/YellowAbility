@@ -13,7 +13,7 @@ import org.bukkit.util.Vector;
 /** 지진 (SS): 땅을 내리쳐 주변을 띄움 */
 public class Quake extends Ability {
     public Quake() {
-        super("quake", "지진", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, 5,
+        super("quake", "지진", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, 5,
                 "땅 위에서 쓰면 5초 동안 1.5초마다 주변 15칸 적에게 피해 6 + 위로 띄움 + 구속 I 3초 (공중에 뜬 적도 맞음)", "낙하 피해 30% 감소");
     }
 

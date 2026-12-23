@@ -13,8 +13,11 @@ public class Countdown {
     private final Map<UUID, Count> counts = new HashMap<>();
     public Countdown(YellowAbility plugin) { this.plugin = plugin; }
 
+    /** 쿨타임이 이 초 이하인 능력은 쿨타임 채팅을 보내지 않음 */
+    public static final int QUIET_COOL = 3;
+
     private static final class Count {
-        final Ability ability; final long used, ready, end; final boolean flagged;
+        final Ability ability; final long used, end; long ready; final boolean flagged;
         int cool = -1, last = -1; boolean coolDone, endDone;
         Count(Ability a, long used, boolean flagged) {
             ability = a; this.used = used; this.flagged = flagged;
@@ -25,6 +28,8 @@ public class Countdown {
     /** 기술을 쓴 순간부터 셈 (앞의 것은 이걸로 바뀜) */
     public void start(Player p, Ability a, long used) { counts.put(p.getUniqueId(), new Count(a, used, a.flagged(p))); }
     public void stop(UUID u) { counts.remove(u); }
+    /** 1.2.0: 쿨타임이 줄었을 때 알림 시각도 맞춤 */
+    public void moveReady(UUID u, long ready) { Count c = counts.get(u); if (c != null) { c.ready = ready; c.cool = -1; } }
     public void clear() { counts.clear(); }
 
     /** 2틱마다 */
@@ -45,18 +50,19 @@ public class Countdown {
                 if (left <= 0) { c.endDone = true; say.add("§b지속 끝"); }
                 else if (left <= from && left != c.last) { c.last = left; tick = true; say.add("§b지속 " + left + "초 남음"); }
             }
+            boolean quiet = c.ability.cooldown <= QUIET_COOL; // 1.2.0: 쿨타임 3초 이하 능력은 쿨타임 채팅을 안 보냄 (액션바·스코어보드는 그대로)
             if (!c.coolDone) {
                 int left = (int) Math.ceil((c.ready - now) / 1000.0);
                 if (left <= 0) {
                     c.coolDone = true;
                     if (p != null) {
                         String m = "§a" + c.ability.name() + " 다시 사용 가능";
-                        if (on && !bar) p.sendMessage(m);
+                        if (on && !bar && !quiet) p.sendMessage(m);
                         Msg.bar(p, m);
                         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 1.6f);
                         if (bar) say.clear();
                     }
-                } else if (left <= from && left != c.cool) { c.cool = left; tick = true; say.add("§e쿨타임 " + left + "초 전"); }
+                } else if (left <= from && left != c.cool) { c.cool = left; if (!(quiet && !bar)) { tick = true; say.add("§e쿨타임 " + left + "초 전"); } }
             }
             if (on && p != null && !say.isEmpty()) {
                 if (bar) Msg.bar(p, String.join(" §7/ ", say)); else say.forEach(p::sendMessage);

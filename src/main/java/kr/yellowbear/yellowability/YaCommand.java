@@ -19,7 +19,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         a("help", "도움말"); a("start", "시작"); a("stop", "종료"); a("yes", "예", "확정"); a("skip", "스킵", "모두확정"); a("no", "아니오", "재추첨");
         a("alist", "목록"); a("info", "정보"); a("stats", "기록"); a("watch", "관전이동"); a("top", "순위");
         a("status", "상태"); a("give", "부여"); a("ob", "관전");
-        a("arena", "경기장"); a("final", "최종장소"); a("border", "자기장"); a("skiptp", "이동생략"); a("bar", "보스바"); a("teamsize", "팀인원"); a("reload", "리로드");
+        a("arena", "경기장"); a("final", "최종장소"); a("border", "자기장"); a("skiptp", "이동생략"); a("bar", "보스바"); a("wait", "대기"); a("teamsize", "팀인원"); a("reload", "리로드");
         a("ability", "능력"); a("menu", "메뉴"); a("absorb", "흡수");
         a("center", "중심"); a("size", "크기"); a("pos1", "모서리1"); a("pos2", "모서리2"); a("auto", "자동");
         a("reset", "초기화"); a("solo", "개인전"); a("team", "팀전", "팀"); a("elimination", "탈락"); a("set", "설정"); a("count", "인원");
@@ -81,6 +81,8 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             {"/ya border on|off · /ya 자기장 켜기|끄기", "자기장 쓰기 (끄면 경기장 벽·축소·최종 장소 모으기 없음, 다음 게임부터)", "a"},
             {"/ya border level on|off · /ya 자기장 레벨 켜기|끄기", "자기장 레벨 쓰기 (끄면 config 의 축소단계 그대로)", "a"},
             {"/ya border level [1~10] · /ya 자기장 레벨 [1~10]", "자기장이 줄어드는 횟수 (기본 3). 마지막에는 최종 구역 크기까지", "a"},
+            {"/ya border wait [초] · /ya 자기장 대기 [초]", "단계마다 줄어들기 전 대기 시간 (10~3600초, 기본 240). 게임 중이면 다음 단계부터", "a"},
+            {"/ya border time [초] · /ya 자기장 축소시간 [초]", "단계마다 줄어드는 시간 (10~3600초, 기본 60). 게임 중이면 다음 단계부터", "a"},
             {"/ya border bar [on|off] · /ya 자기장 보스바 [켜기|끄기]", "자기장 단계·남은 초를 화면 위 보스바로 보여 주기 (기본 켜짐, 채팅 알림은 그대로)", "a"},
             {"/ya border skiptp [on|off] · /ya 자기장 이동생략 [켜기|끄기]", "최종 인원이 되기 전에 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않기", "a"},
             {"/ya give <닉> <능력> · /ya 부여 <닉> <능력>", "능력 직접 주기 (시험용)", "a"},
@@ -433,13 +435,13 @@ public class YaCommand implements CommandExecutor, TabCompleter {
     /** /ya border [on|off|level [1~10]|skiptp [on|off]] */
     private void border(CommandSender s, String[] args) {
         var c = plugin.getConfig(); var ar = plugin.arena();
-        String sub = args.length >= 2 ? norm(args[1]) : "";
+        String sub = args.length >= 2 ? (args[1].equals("축소시간") ? "time" : norm(args[1])) : ""; // 1.2.0: 축소시간은 /ya 시간(time) 과 겹치지 않게 여기서만
         if (sub.isEmpty()) {
             Msg.send(s, "§f자기장: " + (ar.zoneOn() ? "§a켜짐" : "§c꺼짐 (경기장 벽·축소 없음)"));
             Msg.send(s, "§f자기장 레벨: " + (ar.levelOn() ? "§a켜짐" : "§7꺼짐 (config 축소단계 사용)") + " §f· 레벨 §e" + ar.level() + "§f (줄어드는 횟수)");
             Msg.send(s, "§f최종 크기면 이동 생략: " + (c.getBoolean("자기장레벨.최종크기면이동생략", true) + "").replace("true", "§a켜짐").replace("false", "§7꺼짐")
-                    + " §7· 대기 합계 " + c.getLong("자기장레벨.대기합계", 720) + "초, 단계마다 " + c.getLong("자기장레벨.축소시간", 60) + "초 동안 줄어듦");
-            Msg.send(s, "§7/ya border on|off · level on|off · level <1~10> · skiptp on|off · bar on|off");
+                    + " §7· 단계마다 " + ar.stageWait() + "초 기다린 뒤 " + ar.stageShrink() + "초 동안 줄어듦");
+            Msg.send(s, "§7/ya border on|off · level on|off · level <1~10> · wait <초> · time <초> · skiptp on|off · bar on|off");
             return;
         }
         if (!admin(s)) return;
@@ -474,7 +476,18 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 c.set("자기장보스바", v.equals("on")); plugin.saveConfig();
                 Msg.send(s, v.equals("on") ? "§a자기장 보스바를 켰어요. §7화면 위에 단계와 남은 초가 나와요. (다음 게임부터)" : "§c자기장 보스바를 껐어요. §7채팅 알림만 나와요. (다음 게임부터)");
             }
-            default -> Msg.send(s, "§c/ya border on|off · level on|off · level <1~10> · skiptp on|off · bar on|off");
+            case "wait", "time" -> { // 1.2.0 단계마다 대기·축소 시간
+                boolean w = sub.equals("wait");
+                String key = w ? "자기장레벨.단계대기" : "자기장레벨.축소시간", label = w ? "단계 대기 시간(줄어들기 전)" : "단계 축소 시간(줄어드는 동안)";
+                long cur = w ? ar.stageWait() : ar.stageShrink();
+                if (args.length < 3) { Msg.send(s, "§f자기장 " + label + ": §e" + cur + "초 §7(/ya border " + sub + " <" + ArenaManager.TIME_MIN + "~" + ArenaManager.TIME_MAX + ">)"); return; }
+                long v; try { v = Long.parseLong(args[2]); } catch (NumberFormatException e) { v = -1; }
+                if (v < ArenaManager.TIME_MIN || v > ArenaManager.TIME_MAX) { Msg.send(s, "§c" + ArenaManager.TIME_MIN + "~" + ArenaManager.TIME_MAX + "초 사이로 넣어 주세요."); return; }
+                c.set(key, v); plugin.saveConfig();
+                Msg.send(s, "§f자기장 " + label + "을 §e" + v + "초§f로 정했어요." + (plugin.game().running() ? " §7(진행 중인 게임은 다음 단계부터)" : "")
+                        + (ar.levelOn() ? "" : " §7(지금은 자기장 레벨이 꺼져 있어 config 축소단계 값을 써요. 레벨을 켜면 적용돼요)"));
+            }
+            default -> Msg.send(s, "§c/ya border on|off · level on|off · level <1~10> · wait <초> · time <초> · skiptp on|off · bar on|off");
         }
     }
 
@@ -684,7 +697,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 case "arena" -> out.addAll(ko ? List.of("자동", "중심", "크기", "모서리1", "모서리2", "초기화", "저장", "불러오기", "목록", "지우기")
                         : List.of("auto", "center", "size", "pos1", "pos2", "pos3", "pos4", "pos", "reset", "save", "load", "list", "delete"));
                 case "final" -> out.addAll(ko ? List.of("초기화", "인원", "크기") : List.of("reset", "count", "size"));
-                case "border" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "레벨", "이동생략", "보스바") : List.of("on", "off", "level", "skiptp", "bar")); }
+                case "border" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "레벨", "대기", "축소시간", "이동생략", "보스바") : List.of("on", "off", "level", "wait", "time", "skiptp", "bar")); }
                 case "version" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("딜레이", "휩쓸기", "눈덩이", "무기", "방어", "전체") : List.of("delay", "sweep", "snowball", "weapon", "armor", "all")); }
                 case "scoreboard" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "주소") : List.of("on", "off", "address")); }
                 case "elimination" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off")); }

@@ -170,7 +170,7 @@ public class GameManager {
         String[] arenaLine = {null}; boolean[] arenaDue = {false};
         Runnable after = () -> later(40, () -> {
             if (state != State.LOADING || no1 != matchNo) return;
-            Bukkit.broadcastMessage("§f플러그인: §6§lYellowAbility");
+            Bukkit.broadcastMessage("§6§lYellowAbility"); // 1.2.0: "플러그인: " 머리 없앰
             Bukkit.broadcastMessage("§f플러그인 버전: §e" + plugin.getDescription().getVersion());
             Bukkit.broadcastMessage("§f제작자: §eYellowGomMa");
             Runnable drawing = () -> {
@@ -352,20 +352,24 @@ public class GameManager {
             showDraw(p);
         }
         int wait = plugin.getConfig().getInt("추첨.확정대기시간", 180), every = plugin.getConfig().getInt("추첨.확정안내간격", 15);
-        Msg.all("§e능력 추첨 완료! §f" + wait + "초 안에 확정 또는 재추첨을 골라주세요.");
-        if (every > 0) for (int s = every; s < wait; s += every) later(s * 20, this::remind);
+        Msg.all(chooseLine(wait)); // 1.2.0 문구
+        if (every > 0) for (int s = every; s < wait; s += every) { final int left = wait - s; later(s * 20, () -> remind(left)); }
         later(wait * 20, this::confirmRest);
     }
 
     /** 아직 확정 안 한 사람이 있으면 확정안내간격마다 알림 */
-    private void remind() {
+    private void remind(int left) {
         if (state != State.DRAW || locked) return;
-        Msg.all("§e/ya yes§f나 §e/ya no§f로 능력을 확정하세요.");
+        Msg.all(chooseLine(left)); // 1.2.0: 그때 남은 초
+
         for (UUID id : waiting()) {
             Player p = Bukkit.getPlayer(id);
-            if (p != null) Msg.send(p, "§c당신의 능력을 확정하세요.");
+            if (p != null) Msg.send(p, "§c능력을 확정하지 않았습니다. 당신의 능력을 확정하세요.");
         }
     }
+
+    /** 1.2.0: "N초 안에 /ya yes 로 확정 또는 /ya no 로 재추첨을 골라주세요." */
+    private static String chooseLine(int left) { return "§f" + left + "초 안에 §e/ya yes§f 로 확정 또는 §e/ya no§f 로 재추첨을 골라주세요."; }
 
     private List<UUID> waiting() { return participants.stream().filter(id -> alive.contains(id) && !confirmed.contains(id)).toList(); }
 
@@ -398,7 +402,7 @@ public class GameManager {
     }
 
     private void showDraw(Player p) {
-        Msg.send(p, "§f능력이 정해졌어요. §e/ya help§f 로 내 능력을 확인한 뒤 확정하거나 재추첨하세요.");
+        Msg.send(p, "§f임시 능력이 정해졌어요. §e/ya help§f 로 내 능력을 확인한 뒤 확정하거나 재추첨하세요.");
         TextComponent help = new TextComponent("  [내 능력 보기] ");
         help.setColor(net.md_5.bungee.api.ChatColor.YELLOW); help.setBold(true);
         help.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ya help"));
@@ -742,10 +746,10 @@ public class GameManager {
         List<String> rows = new ArrayList<>();
         for (UUID id : participants) {
             Player p = Bukkit.getPlayer(id);
-            if (alive.contains(id) && away.contains(id)) { rows.add("§f" + (rows.size() + 1) + ". " + (teamMode && team.get(id) != null ? TEAM_COLORS[team.get(id)] : ChatColor.GREEN) + names.get(id) + " §7| (접속 끊김)"); continue; }
+            if (alive.contains(id) && away.contains(id)) { rows.add("§f" + (rows.size() + 1) + ". " + (teamMode && team.get(id) != null ? TEAM_COLORS[team.get(id)] : ChatColor.GOLD) + names.get(id) + " §7| (접속 끊김)"); continue; }
             if (p == null || !alive.contains(id) || p.isDead()) continue;
             Location l = p.getLocation();
-            rows.add("§f" + (rows.size() + 1) + ". " + (teamMode ? teamColor(p) : ChatColor.GREEN) + p.getName() + " §7| §fX " + l.getBlockX() + " Y " + l.getBlockY() + " Z " + l.getBlockZ());
+            rows.add("§f" + (rows.size() + 1) + ". " + (teamMode ? teamColor(p) : ChatColor.GOLD) + p.getName() + " §7| §fX " + l.getBlockX() + " Y " + l.getBlockY() + " Z " + l.getBlockZ());
         }
         if (rows.isEmpty()) return;
         // 한 번에 묶어서: 위·아래 줄, 빈 줄, 번호 (살아 있는 사람만)

@@ -23,7 +23,7 @@ public class GravityField extends Ability {
     private final Map<UUID, BukkitTask> running = new HashMap<>();
 
     public GravityField() {
-        super("gravity", "화이트홀", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 45,
+        super("gravity", "화이트홀", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 45,
                 "0.5초 뒤 주변 8칸 적을 사방으로 멀리·높이 날려 보내며 피해 8",
                 "넉백 저항 30%");
     }

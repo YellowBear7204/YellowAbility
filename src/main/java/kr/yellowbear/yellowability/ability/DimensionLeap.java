@@ -16,7 +16,7 @@ import org.bukkit.util.RayTraceResult;
 /** 차원 도약 (L): 바라보는 곳으로 순간이동하며 공격 */
 public class DimensionLeap extends Ability {
     public DimensionLeap() {
-        super("dimension", "차원 도약", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 45, 0,
+        super("dimension", "차원 도약", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 45, 0,
                 "바라보는 블록(최대 50칸)으로 순간이동하고, 도착한 곳 주변 4칸 적에게 피해 8 + 실명 2초", "낙하 피해 70% 감소");
     }
 

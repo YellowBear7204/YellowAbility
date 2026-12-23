@@ -259,21 +259,31 @@ public class MenuGui implements Listener {
     private void openZone(Player p) {
         Screen s = screen("관리자 - 자기장·최종 장소");
         ArenaManager ar = plugin.arena();
+        // 1.2.0: 자기장(켜기·표시) / 자기장 레벨·시간 / 최종 장소 세 줄로 나눔
         label(s, 9, "자기장");
         sw(s, p, 10, "자기장", "border", ar.zoneOn(), true, "끄면 경기장 벽·자기장 축소·최종 장소 모으기 없이 진행해요. 다음 게임부터 적용돼요.", this::openZone);
-        sw(s, p, 11, "자기장 레벨", "border level", ar.levelOn(), true, "켜면 레벨 수만큼 줄어들고 마지막에는 최종 구역 크기까지 줄어요. 끄면 config 축소단계대로.", this::openZone);
-        num(s, 12, Material.BLAZE_POWDER, "자기장 레벨 (줄어드는 횟수)", ar.level(), "", 1, 3, 1, v -> run(p, "ya border level " + Math.min(10, v)), () -> openZone(p), "1~10, 기본 3", "§8명령어: /ya border level <1~10>");
-        sw(s, p, 13, "최종 크기면 이동 생략", "border skiptp", plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true), true, "최종 인원이 되기 전에 자기장이 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않아요.", this::openZone);
-        sw(s, p, 14, "자기장 보스바", "border bar", ar.barOn(), true, "켜면 화면 위 보스바에 자기장 단계와 줄어들기까지·줄어드는 남은 초가 나와요. 채팅 알림은 그대로. 다음 게임부터.", this::openZone);
-        label(s, 18, "최종 장소");
-        put(s, 19, Material.BEACON, "§a최종 장소를 여기로", c -> { run(p, "ya final"); openZone(p); }, "서 있는 곳이 마지막 싸움터가 돼요.", "§7지금 자기장 기준: §f" + ar.baseText(p.getWorld()), "§8(최종 장소 → 경기장 중심 → 스폰 순서)", "§8명령어: /ya final");
+        sw(s, p, 11, "자기장 보스바", "border bar", ar.barOn(), true, "켜면 화면 위 보스바에 자기장 단계와 줄어들기까지·줄어드는 남은 초가 나와요. 채팅 알림은 그대로. 다음 게임부터.", this::openZone);
+        sw(s, p, 12, "최종 크기면 이동 생략", "border skiptp", plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true), true, "최종 인원이 되기 전에 자기장이 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않아요.", this::openZone);
+        label(s, 18, "자기장 레벨·시간");
+        sw(s, p, 19, "자기장 레벨", "border level", ar.levelOn(), true, "켜면 레벨 수만큼 줄어들고 마지막에는 최종 구역 크기까지 줄어요. 끄면 config 축소단계대로.", this::openZone);
+        num(s, 20, Material.BLAZE_POWDER, "자기장 레벨 (줄어드는 횟수)", ar.level(), "", 1, 3, 1, v -> run(p, "ya border level " + Math.min(10, v)), () -> openZone(p), "1~10, 기본 3", "§8명령어: /ya border level <1~10>");
+        num(s, 21, Material.CLOCK, "단계 대기 시간", (int) ar.stageWait(), "초", 10, 60, (int) ArenaManager.TIME_MIN, v -> run(p, "ya border wait " + Math.min(ArenaManager.TIME_MAX, v)), () -> openZone(p),
+                "단계마다 줄어들기 전에 기다리는 시간. 10~3600, 기본 240.", "자기장 레벨이 켜져 있을 때 쓰여요. 게임 중에 바꾸면 다음 단계부터.", "§8명령어: /ya border wait <초>");
+        num(s, 22, Material.HOPPER, "단계 축소 시간", (int) ar.stageShrink(), "초", 10, 60, (int) ArenaManager.TIME_MIN, v -> run(p, "ya border time " + Math.min(ArenaManager.TIME_MAX, v)), () -> openZone(p),
+                "단계마다 자기장이 줄어드는 시간. 10~3600, 기본 60.", "자기장 레벨이 켜져 있을 때 쓰여요. 게임 중에 바꾸면 다음 단계부터.", "§8명령어: /ya border time <초>");
+        { long w = ar.stageWait(), t = ar.stageShrink(); int lv = ar.level(); long all = lv * (w + t);
+          put(s, 24, Material.MAP, "§e지금 자기장 계획", null, ar.levelOn()
+                  ? new String[]{"§f레벨 §a" + lv + "§f번 줄어듦", "§f단계마다 §a" + w + "초§f 기다림 → §a" + t + "초§f 동안 줄어듦", "§f마지막 단계 끝까지 약 §a" + (all / 60) + "분 " + (all % 60) + "초", "§7마지막 단계는 최종 구역 크기까지 줄어요.", "§7게임 중에 바꾸면 다음 단계부터 적용돼요."}
+                  : new String[]{"§c자기장 레벨이 꺼져 있어요.", "§7config 의 경기장.축소단계 목록(단계마다 대기·축소 시간)을 그대로 써요.", "§7단계 대기·축소 시간 버튼은 레벨을 켜야 적용돼요."}); }
+        label(s, 27, "최종 장소");
+        put(s, 28, Material.BEACON, "§a최종 장소를 여기로", c -> { run(p, "ya final"); openZone(p); }, "서 있는 곳이 마지막 싸움터가 돼요.", "§7지금 자기장 기준: §f" + ar.baseText(p.getWorld()), "§8(최종 장소 → 경기장 중심 → 스폰 순서)", "§8명령어: /ya final");
         int need = plugin.getConfig().getInt("최종구역.발동인원", 2);
-        put(s, 20, Material.PLAYER_HEAD, "§e최종 장소로 모이는 인원: " + (need < 2 ? "§c끔" : "§a" + need + "명"), c -> {
+        put(s, 29, Material.PLAYER_HEAD, "§e최종 장소로 모이는 인원: " + (need < 2 ? "§c끔" : "§a" + need + "명"), c -> {
             run(p, "ya final count " + (!c.isRightClick() ? Math.max(2, need + 1) : need <= 2 ? 0 : need - 1));
             openZone(p);
         }, "생존자가 이 수 이하가 되면 모여요.", "§f현재: §a" + (need < 2 ? "끔" : need + "명"), "§e좌클릭 +1, 우클릭 -1", "§72명에서 더 줄이면 꺼져요.", "§8명령어: /ya final count <수>");
-        num(s, 21, Material.TARGET, "최종 구역 한 변", plugin.getConfig().getInt("최종구역.크기", 40), "칸", 5, 20, 10, v -> run(p, "ya final size " + Math.min(500, v)), () -> openZone(p), "10~500, 기본 40.", "§8명령어: /ya final size <칸>");
-        put(s, 23, Material.TNT, "§c최종 장소 초기화", c -> confirm(p, "최종 장소 초기화", "최종 장소를 월드 스폰으로 되돌려요.", "ya final reset", this::openZone), "월드 스폰으로 되돌려요.", "§7한 번 더 물어봐요.", "§8명령어: /ya final reset");
+        num(s, 30, Material.TARGET, "최종 구역 한 변", plugin.getConfig().getInt("최종구역.크기", 40), "칸", 5, 20, 10, v -> run(p, "ya final size " + Math.min(500, v)), () -> openZone(p), "10~500, 기본 40.", "§8명령어: /ya final size <칸>");
+        put(s, 32, Material.TNT, "§c최종 장소 초기화", c -> confirm(p, "최종 장소 초기화", "최종 장소를 월드 스폰으로 되돌려요.", "ya final reset", this::openZone), "월드 스폰으로 되돌려요.", "§7한 번 더 물어봐요.", "§8명령어: /ya final reset");
         nav(s, p, this::openMain);
         show(p, s);
     }

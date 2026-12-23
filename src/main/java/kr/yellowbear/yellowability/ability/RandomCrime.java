@@ -30,7 +30,7 @@ public class RandomCrime extends Ability {
     public static int outcome(int r) { return r < STEAL ? 0 : r < STEAL + HIT ? 1 : r < STEAL + HIT + TNT ? 2 : 3; }
 
     public RandomCrime() {
-        super("randomcrime", "묻지마 범죄", Grade.B, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 70, 0,
+        super("randomcrime", "묻지마 범죄", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 70, 0,
                 "사용하면 자신은 5초 동안 멀미, 살아 있는 다른 플레이어(같은 팀 제외) 중 무작위 한 명에게 묻지마 범죄: 아이템 뺏기 55%, 피해 8 30%, 불붙은 TNT 14%, 즉사 1%", null);
     }
 

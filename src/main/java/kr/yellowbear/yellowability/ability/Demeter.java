@@ -14,7 +14,7 @@ import java.util.*;
 /** 데메테르 (S): 덩굴 속박 */
 public class Demeter extends Ability {
     public Demeter() {
-        super("demeter", "데메테르", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, 5,
+        super("demeter", "데메테르", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, 5,
                 "주변 8칸 적을 덩굴로 3초 동안 묶고(이동·점프 불가) 참나무 원목으로 둘러 가두며 피해 5 (원목은 3초 뒤 사라짐) + 자신은 재생 II 5초", "풀·잎·농작물 위에 서 있으면 재생 I");
     }
 
