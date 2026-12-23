@@ -325,6 +325,11 @@ public abstract class Ability {
     /** 기술을 쓸 때 실제로 쓰는 능력 (흡수가 가져온 액티브처럼 다른 능력일 수 있음) */
     public Ability activeFor(Player p) { return this; }
 
+    /** 1.1.1: 지금 쓰는 기술을 부른 클릭 (좌·우클릭 두 기술을 가진 능력용) */
+    private static Trigger lastHow;
+    public static void usedBy(Trigger how) { lastHow = how; }
+    protected static Trigger usedBy() { return lastHow; }
+
     public boolean triggers(Trigger how) { return trigger == how || (trigger == Trigger.LEFT_CLICK && how == Trigger.HIT); }
 
     /** 이 아이템을 손에 들고 쓰면 발동하는지 (기본: 정한 아이템 하나) */
@@ -387,6 +392,7 @@ public abstract class Ability {
         String give = giveText();
         String base = passive != null ? passive : kind != Kind.PASSIVE ? "없음" : null;
         if (give == null) return base;
+        if (passive == null) base = null; // 1.1.1: 패시브가 없고 받는 아이템만 있으면 "없음" 없이 "(활 1, 화살 64)"
         return (base != null ? base + " " : "") + "(" + give + ")";
     }
 

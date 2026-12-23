@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 
 /** 메시지 출력 도우미 */
 public final class Msg {
-    public static final String PREFIX = "§6[§eYellowAbility§6]§f ";
+    public static final String PREFIX = ""; // 1.1.1: 채팅 머리말 [YellowAbility] 없앰
     private Msg() {}
 
     public static void send(CommandSender to, String msg) { to.sendMessage(PREFIX + msg); }

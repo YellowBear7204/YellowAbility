@@ -54,7 +54,6 @@ public class AbilityManager {
         register(new Berserker());
         register(new Sniper());
         register(new Quake());
-        register(new PoisonMaster());
         register(new Assassin());
         register(new GuardianAngel());
         register(new Colossus());
@@ -63,7 +62,6 @@ public class AbilityManager {
         register(new Reaper());
         register(new Archer());
         register(new Healer());
-        register(new Grapple());
         register(new Maul());
         register(new WebSpider());
         register(new Absorber());
@@ -81,7 +79,6 @@ public class AbilityManager {
         register(new Swimmer());
         register(new StoneThrower());
         register(new LuckyOne());
-        register(new NightOwl());
         register(new Feather());
         register(new FirstAid());
         register(new Swapper());
@@ -103,10 +100,7 @@ public class AbilityManager {
         register(new Instinct());
         register(new Sunlight());
         register(new Tracker());
-        register(new Swamp());
-        register(new Lifter());
         register(new CloudStep());
-        register(new StoneFence());
         register(new Cleanser());
         register(new WarpArrow());
         register(new BlindArrow());
@@ -288,6 +282,7 @@ public class AbilityManager {
         if (last != null && now - last < 150) return; // 같은 클릭이 두 번 들어오는 것 방지
         lastTrigger.put(p.getUniqueId(), now);
 
+        kr.yellowbear.yellowability.ability.Ability.usedBy(how);
         fire(p, a, () -> a.use(p, target, hit));
         lastTrigger.put(p.getUniqueId(), System.currentTimeMillis()); // 순간이동처럼 오래 걸린 기술 뒤에 같은 클릭이 또 처리되지 않게
     }

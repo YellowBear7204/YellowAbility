@@ -21,7 +21,7 @@ public class Ares extends Ability {
 
     @Override
     public java.util.List<org.bukkit.inventory.ItemStack> giveItems() {
-        return new java.util.ArrayList<>(java.util.List.of(new org.bukkit.inventory.ItemStack(Material.IRON_SWORD, 1)));
+        return new java.util.ArrayList<>(); // 1.1.1: 검 능력은 검을 따로 주지 않음
     }
 
     /** 직접 검으로 때린 근접 타격만 (능력 피해에는 안 붙음) */

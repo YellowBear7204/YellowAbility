@@ -15,7 +15,7 @@ import java.util.*;
 public class BlastArrow extends Ability {
     public BlastArrow() {
         super("blastarrow", "폭발 화살", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
-                "쏜 화살이 맞은 곳에서 터져 주변 3칸 적에게 피해 5 (블록은 안 부서짐)", null);
+                "쏜 화살이 맞은 곳에서 터져 주변 3칸 적에게 피해 5, 주변 3칸 블록은 TNT처럼 부서져 아이템으로 떨어짐 (경기가 끝나면 복원)", null);
     }
 
     @Override
@@ -32,6 +32,7 @@ public class BlastArrow extends Ability {
         at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 1.4f);
         Bukkit.getScheduler().runTask(plugin(), () -> { // 화살 자체의 피해가 들어간 다음에
             if (holds(p)) for (LivingEntity t : enemies(p, at, 3)) hurt(p, t, 5);
+            if (holds(p) && plugin().game().fighting(p)) Blast.blocks(plugin(), at, 3, 4f); // 1.1.1: 블록이 부서지는 폭발
         });
     }
 }

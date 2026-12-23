@@ -15,7 +15,7 @@ import java.util.*;
 public class LastWord extends Ability {
     public LastWord() {
         super("lastword", "자폭", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "죽는 순간 크게 폭발: 주변 6칸 안 적에게 피해 25, 6~12칸 적에게 피해 18, 반경 약 12칸까지 일반 폭발처럼 블록을 부숨 (단단한 블록은 덜 부서지고 흑요석 등은 버팀, 아이템은 안 떨어짐, 경기가 끝나면 복원)", SAME);
+                "죽는 순간 크게 폭발: 주변 6칸 안 적에게 피해 25, 6~12칸 적에게 피해 18, 반경 약 12칸까지 일반 폭발처럼 블록을 부숨 (단단한 블록은 덜 부서지고 흑요석 등은 버팀, 부서진 블록은 아이템으로 떨어짐, 경기가 끝나면 복원)", SAME);
     }
 
     @Override
@@ -36,8 +36,23 @@ public class LastWord extends Ability {
         w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 8f, 0.5f);
         w.playSound(c, Sound.ENTITY_DRAGON_FIREBALL_EXPLODE, 6f, 0.6f);
         w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 4f, 0.8f);
+        // 1.1.1: 두 명 남았을 때는 폭발 결과가 나올 때까지 승패 판정을 미룸 → 둘 다 죽으면 우승자 없음, 상대가 살면 상대 승리
+        var game = plugin().game();
+        boolean duel = game.eliminationOn() && game.isAlive(p) && game.aliveCount() == 2;
+        if (duel) {
+            game.holdWin(p.getUniqueId());
+            org.bukkit.Bukkit.getScheduler().runTaskLater(plugin(), () -> game.releaseWin(p.getUniqueId()), 2L);
+        }
         for (LivingEntity t : enemies(p, R)) hurt(p, t, t.getLocation().distance(p.getLocation()) <= 6 ? 25 : 18); // 처치는 자폭 능력자에게
         blast(c);
+    }
+
+    /** 1.1.1: 블록과 상자 같은 보관함 내용물을 그 자리에 떨어뜨림 */
+    private static void dropOf(org.bukkit.block.Block b) {
+        org.bukkit.Location at = b.getLocation().add(0.5, 0.5, 0.5);
+        if (b.getState() instanceof org.bukkit.block.Container box && !(b.getState() instanceof org.bukkit.block.ShulkerBox))
+            for (ItemStack it : box.getInventory().getContents()) if (it != null && !it.getType().isAir()) b.getWorld().dropItemNaturally(at, it.clone());
+        for (ItemStack it : b.getDrops()) b.getWorld().dropItemNaturally(at, it);
     }
 
     /** 반경, 폭발 세기 (마크 폭발 계산으로 흙·돌 섞인 땅에서 약 12칸) */
@@ -79,6 +94,7 @@ public class LastWord extends Ability {
                     if (!m.isAir()) power -= (m.getBlastResistance() + 0.3f) * 0.3f;
                     if (power > 0 && !m.isAir() && !b.isLiquid() && m.getHardness() >= 0 && done.add(b)) {
                         restore.recordWithNeighbours(b);
+                        dropOf(b); // 1.1.1: TNT처럼 부서진 블록을 아이템으로 (경기 끝에 떨어진 아이템은 치우고 블록은 복원)
                         b.setType(Material.AIR, false);
                     }
                     x += d[0]; y += d[1]; z += d[2];

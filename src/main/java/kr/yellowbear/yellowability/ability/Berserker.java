@@ -18,7 +18,7 @@ public class Berserker extends Ability {
 
     public Berserker() {
         super("berserker", "광전사", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "체력이 70% 이하면 근접 피해 10% 증가, 50% 이하면 20%, 30% 이하면 30% 증가 + 신속 I, 10% 이하면 50% 증가 + 힘 I + 신속 I (가장 높은 단계 하나만)", SAME);
+                "체력이 90% 이하면 근접 피해 10% 증가, 70% 이하면 20%, 50% 이하면 30% 증가 + 신속 I, 30% 이하면 50% 증가 + 힘 I + 신속 II (가장 높은 단계 하나만)", SAME);
     }
 
     @Override
@@ -28,7 +28,7 @@ public class Berserker extends Ability {
     private double ratio(Player p) { return p.getHealth() / maxHealth(p); }
 
     /** 근접 피해 배율 (가장 높은 단계 하나만) */
-    static double multiplier(double r) { return r <= 0.1 ? 1.5 : r <= 0.3 ? 1.3 : r <= 0.5 ? 1.2 : r <= 0.7 ? 1.1 : 1.0; }
+    static double multiplier(double r) { return r <= 0.3 ? 1.5 : r <= 0.5 ? 1.3 : r <= 0.7 ? 1.2 : r <= 0.9 ? 1.1 : 1.0; }
 
     @Override
     public void onAttack(Player p, EntityDamageByEntityEvent e) { e.setDamage(e.getDamage() * multiplier(ratio(p))); }
@@ -41,16 +41,18 @@ public class Berserker extends Ability {
             if (!p.isOnline() || !plugin().abilities().has(p, this)) { reset(p); return; }
             double r = ratio(p);
             boolean on = !p.isDead() && plugin().game().canUseAbility(p);
-            mine(p, PotionEffectType.SPEED, on && r <= 0.3);
-            mine(p, PotionEffectType.STRENGTH, on && r <= 0.1);
+            mine(p, PotionEffectType.SPEED, on && r <= 0.5, on && r <= 0.3 ? 1 : 0); // 1.1.1: 50% 신속 I, 30% 신속 II
+            mine(p, PotionEffectType.STRENGTH, on && r <= 0.3, 0);
         }, 1L, 4L));
     }
 
     /** 이 능력이 거는 짧은 효과(1단계, 0.5초)를 켜거나, 이 능력이 건 것만 끔 */
-    private void mine(Player p, PotionEffectType type, boolean want) {
+    private void mine(Player p, PotionEffectType type, boolean want) { mine(p, type, want, 0); }
+
+    private void mine(Player p, PotionEffectType type, boolean want, int amp) {
         PotionEffect now = p.getPotionEffect(type);
-        boolean ours = now != null && now.getAmplifier() == 0 && now.getDuration() <= 12;
-        if (want) { if (now == null || ours) p.addPotionEffect(new PotionEffect(type, 12, 0, true, false, true)); }
+        boolean ours = now != null && now.getAmplifier() <= 1 && now.getDuration() <= 12;
+        if (want) { if (now == null || ours) p.addPotionEffect(new PotionEffect(type, 12, amp, true, false, true)); }
         else if (ours) p.removePotionEffect(type);
     }
 

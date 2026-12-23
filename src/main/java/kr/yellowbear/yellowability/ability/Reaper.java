@@ -13,7 +13,7 @@ import java.util.*;
 public class Reaper extends Ability {
     public Reaper() {
         super("reaper", "사신", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.HIT, 60, 15,
-                "철괴 타격: 맞은 플레이어와 함께 높이 80칸 위 기반암 결투장(바깥 17×17, 안쪽 빈 공간 15×15, 높이 6칸)에 15초 동안 갇힘. 자신은 힘 I·저항 I, 상대는 실명 I·나약함 I (15초). 끝나면 결투장은 사라지고 살아남은 사람은 원래 위치로 돌아감", null);
+                "철괴 타격: 맞은 플레이어와 함께 높이 80칸 위 기반암 결투장(바깥 10×10, 안쪽 빈 공간 8×8, 높이 6칸)에 15초 동안 갇힘. 자신은 힘 I·저항 I, 상대는 실명 I·나약함 I (15초). 끝나면 결투장은 사라지고 살아남은 사람은 원래 위치로 돌아감", null);
     }
 
     @Override
@@ -36,12 +36,12 @@ public class Reaper extends Ability {
         int y = Math.min(p.getLocation().getBlockY() + 80, w.getMaxHeight() - 9);
         Duel d = new Duel();
         d.reaper = p; d.foe = t; d.reaperFrom = p.getLocation().clone(); d.foeFrom = t.getLocation().clone();
-        d.box = new BoundingBoxHolder(w, cx - 7, y + 1, cz - 7, cx + 7, y + 6, cz + 7); // 안쪽 빈 공간
+        d.box = new BoundingBoxHolder(w, cx - 4, y + 1, cz - 4, cx + 3, y + 6, cz + 3); // 안쪽 빈 공간 8×8 (1.1.1)
         if (!listening) { listening = true; Bukkit.getPluginManager().registerEvents(new Guard(), plugin()); }
         var rm = plugin().restore();
-        for (int x = cx - 8; x <= cx + 8; x++) for (int z = cz - 8; z <= cz + 8; z++) for (int dy = 0; dy <= 7; dy++) {
-            boolean wall = x == cx - 8 || x == cx + 8 || z == cz - 8 || z == cz + 8 || dy == 0 || dy == 7;
-            boolean lamp = !wall && dy == 6 && Math.floorMod(x - cx, 4) == 1 && Math.floorMod(z - cz, 4) == 1;
+        for (int x = cx - 5; x <= cx + 4; x++) for (int z = cz - 5; z <= cz + 4; z++) for (int dy = 0; dy <= 7; dy++) { // 바깥 10×10
+            boolean wall = x == cx - 5 || x == cx + 4 || z == cz - 5 || z == cz + 4 || dy == 0 || dy == 7;
+            boolean lamp = !wall && dy == 6 && Math.floorMod(x - cx, 4) == 2 && Math.floorMod(z - cz, 4) == 2;
             if (!wall && !lamp) continue;
             Block b = w.getBlockAt(x, y + dy, z);
             if (!b.getType().isAir()) continue; // 원래 공기인 곳에만
@@ -53,7 +53,7 @@ public class Reaper extends Ability {
         inDuel.add(p.getUniqueId()); inDuel.add(t.getUniqueId());
         duels.put(p.getUniqueId(), d);
         activate(p, duration());
-        Location rl = new Location(w, cx - 5.5, y + 1, cz + 0.5, -90, 0), tl = new Location(w, cx + 6.5, y + 1, cz + 0.5, 90, 0);
+        Location rl = new Location(w, cx - 3.5, y + 1, cz + 0.5, -90, 0), tl = new Location(w, cx + 3.5, y + 1, cz + 0.5, 90, 0);
         Bukkit.getScheduler().runTask(plugin(), () -> {
             if (d.over) return;
             p.teleport(rl); t.teleport(tl);

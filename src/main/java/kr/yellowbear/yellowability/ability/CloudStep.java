@@ -14,7 +14,7 @@ import java.util.*;
 /** 구름 발판 (C): 높은 곳으로 피하기 */
 public class CloudStep extends Ability {
     public CloudStep() {
-        super("cloudstep", "구름 발판", Grade.C, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, 8,
+        super("cloudstep", "구름 발판", Grade.F, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, 8,
                 "8칸 위에 구름 발판(3×3)을 만들고 그 위로 올라감. 8초 뒤 사라지고 느린 낙하 4초", null);
     }
 

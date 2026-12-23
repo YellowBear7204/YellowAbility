@@ -15,7 +15,7 @@ import java.util.*;
 public class LittleTurret extends Ability {
     public LittleTurret() {
         super("turret", "꼬마 포탑", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 40, 10,
-                "서 있는 곳에 포탑을 10초 동안 세움. 1초마다 12칸 안의 보이는 가장 가까운 적을 쏴서 피해 2", null);
+                "서 있는 곳에 포탑을 10초 동안 세움. 1초마다 12칸 안의 보이는 가장 가까운 적을 쏴서 피해 3", null);
     }
 
     @Override
@@ -47,7 +47,7 @@ public class LittleTurret extends Ability {
             s.teleport(s.getLocation().setDirection(v.clone().setY(0).add(new Vector(0.0001, 0, 0))));
             for (double k = 0.5; k < v.length(); k += 0.6) from.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, from.clone().add(v.clone().normalize().multiply(k)), 1, 0, 0, 0, 0);
             from.getWorld().playSound(from, Sound.BLOCK_DISPENSER_LAUNCH, 1f, 1.4f);
-            sting(p, best, 2);
+            sting(p, best, 3);
             return true;
         });
         return true;

@@ -2,7 +2,7 @@
 # 시간 단위는 모두 초
 
 추첨:
-  확정대기시간: 90       # 이 시간 안에 예/아니오를 안 누르면 자동 확정
+  확정대기시간: 180      # 이 시간 안에 예/아니오를 안 누르면 자동 확정
   확정안내간격: 15       # 확정 안 한 사람이 있을 때 안내를 보내는 간격(초). 0이면 안 보냄
   재추첨횟수: 1
   중복허용: false        # 능력 수보다 인원이 많으면 자동으로 중복 허용
@@ -86,6 +86,7 @@
     - {대기: 180, 비율: 0.20, 축소시간: 60}
 
 자기장사용: true          # false 면 경기장 벽·자기장 축소·최종 장소 모으기 없이 진행 (다음 게임부터). /ya border on|off
+자기장보스바: true        # 화면 위 보스바에 자기장 단계와 남은 초 (대기 노랑, 줄어드는 중 빨강). 채팅 알림은 그대로. /ya border bar on|off
 자기장레벨:
   사용: true             # true: 레벨 수만큼 줄어들고 마지막은 최종 구역 크기까지. false: 위 축소단계 그대로. /ya border level on|off
   레벨: 3                # 줄어드는 횟수 (1~10). /ya border level <1~10>
@@ -121,17 +122,16 @@
   giant: ""        # SS 거인
   hermes: ""       # SS 헤르메스
   assassin: ""     # SS 암살자
-  gravity: ""      # SS 중력장
+  gravity: ""      # SS 화이트홀 (예전 중력장)
   quake: ""        # SS 지진
   stormeye: ""     # SS 폭풍의 눈
-  whirl: ""        # SS 회오리베기
+  whirl: ""        # SS 검사 (예전 회오리베기)
   berserker: ""    # SS 광전사
   wrath: ""        # SS 천벌
   wolves: ""       # S 늑대 친구
   demeter: ""      # S 데메테르
   silence: ""      # S 침묵
   bomber: ""       # S 폭탄마
-  poison: ""       # S 독술사
   homing: ""       # S 따라가는 화살
   ares: ""         # S 아레스
   aphrodite: ""    # S 아프로디테
@@ -143,7 +143,6 @@
   reaper: ""       # S 사신
   spider: ""       # A 거미
   archer: ""       # A 궁수
-  swamp: ""        # A 늪
   firewall: ""     # A 불의 장막
   hunter: ""       # A 사냥꾼의 표식
   swap: ""         # A 자리바꿈
@@ -164,7 +163,6 @@
   mage: ""         # B 마법사
   bees: ""         # B 벌 떼
   firetrail: ""    # B 불 발자국
-  lift: ""         # B 붕 띄우기
   chainarrow: ""   # B 사슬 화살
   landmine: ""     # B 지뢰
   healer: ""       # B 치유사
@@ -175,32 +173,29 @@
   lastword: ""     # B 자폭
   randomcrime: ""  # B 묻지마 범죄
   thorns: ""       # C 가시
-  hook: ""         # C 갈고리
   blindarrow: ""   # C 눈가림 화살
   leap: ""         # C 도약
-  resting: ""      # C 숨쉬기 운동
   dizzy: ""        # C 어질어질
   smoke: ""        # C 연막
   warparrow: ""    # C 이동 화살
   ironwall: ""     # C 철벽
-  cloudstep: ""    # C 구름 발판
   frost: ""        # C 서리
   payback: ""      # C 길동무
   cleanse: ""      # C 정화
   rally: ""        # C 회복 깃발
   arrowguard: ""   # C 화살 막이
   runner: ""       # C 달리기 선수
+  gale: ""         # C 질풍
+  resting: ""      # F 숨쉬기 운동
+  cloudstep: ""    # F 구름 발판
   instinct: ""     # F 위기 본능
   sunlight: ""     # F 광합성
-  fence: ""        # F 돌담
   firstaid: ""     # F 응급처치
-  gale: ""         # F 질풍
   stone: ""        # F 투석
   lucky: ""        # F 행운아
   feather: ""      # F 경량화
   glutton: ""      # F 대식가
   tracker: ""      # F 길잡이
-  owl: ""          # F 올빼미
   swimmer: ""      # F 수영 선수
 
 # 쿨타임·지속시간이 카운트초 이내로 남으면 능력 주인에게 1초마다 알려 줌

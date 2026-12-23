@@ -165,34 +165,50 @@ public class GameManager {
         plugin.restore().start();
         locked = false;
         Msg.all("§a잠시 후 게임을 시작합니다." + (practice ? " §7(혼자 연습 모드: 기록 안 남음)" : ""));
-        Bukkit.broadcastMessage("§6━━━━━ §e참가자 §6━━━━━");
-        int no = 1;
-        for (Player p : players) Bukkit.broadcastMessage("§e" + no++ + ". §f" + p.getName());
-        Bukkit.broadcastMessage("§a총 인원수 " + players.size() + "명");
-        List<String> obs = new ArrayList<>();
-        for (Player p : Bukkit.getOnlinePlayers()) if (excluded.contains(p.getUniqueId())) obs.add(p.getName());
-        if (!obs.isEmpty()) Bukkit.broadcastMessage("§7관전: " + String.join(", ", obs));
-        Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━");
         int no1 = ++matchNo;
-        boolean[] step = new boolean[2]; // {경기장 준비됨, 플러그인 정보까지 나옴}. 경기장 탐색이 늦으면 기다렸다가 이어감
-        Runnable go = () -> {
-            if (state != State.LOADING || no1 != matchNo || !step[0] || !step[1]) return;
-            if (!teamMode) { beginDraw(); return; }
-            makeTeams(players.stream().filter(p -> alive.contains(p.getUniqueId())).toList());
-            later(60, this::beginDraw);
-        };
-        later(40, () -> {
-            Bukkit.broadcastMessage("§6§lYellowAbility");
+        // 1.1.1 시작 안내 순서: 잠시 후 → 1초 → 참가자 명단 → 3초 → 경기장 → 2초 → 플러그인 정보 → 3초 → (팀전: 팀 배정 → 3초) → 능력 초기화 및 추첨 중... → 3초 → 추첨
+        String[] arenaLine = {null}; boolean[] arenaDue = {false};
+        Runnable after = () -> later(40, () -> {
+            if (state != State.LOADING || no1 != matchNo) return;
+            Bukkit.broadcastMessage("§f플러그인: §6§lYellowAbility");
             Bukkit.broadcastMessage("§f플러그인 버전: §e" + plugin.getDescription().getVersion());
             Bukkit.broadcastMessage("§f제작자: §eYellowGomMa");
-            later(40, () -> { step[1] = true; go.run(); });
+            Runnable drawing = () -> {
+                if (state != State.LOADING || no1 != matchNo) return;
+                Msg.all("§e능력 초기화 및 추첨 중...");
+                later(60, () -> { if (state == State.LOADING && no1 == matchNo) beginDraw(); });
+            };
+            later(60, () -> {
+                if (state != State.LOADING || no1 != matchNo) return;
+                if (!teamMode) { drawing.run(); return; }
+                makeTeams(players.stream().filter(p -> alive.contains(p.getUniqueId())).toList());
+                later(60, drawing);
+            });
+        });
+        Runnable showArena = () -> { // 경기장 탐색이 늦으면 준비된 뒤에 이어감
+            if (state != State.LOADING || no1 != matchNo || arenaLine[0] == null || !arenaDue[0]) return;
+            arenaDue[0] = false;
+            Msg.all("§f경기장: §e" + arenaLine[0]);
+            after.run();
+        };
+        later(20, () -> {
+            if (state != State.LOADING || no1 != matchNo) return;
+            Bukkit.broadcastMessage("§6━━━━━ §e참가자 §6━━━━━");
+            int no = 1;
+            for (Player p : players) Bukkit.broadcastMessage("§e" + no++ + ". §f" + p.getName());
+            Bukkit.broadcastMessage("§a총 인원수 " + players.size() + "명");
+            List<String> obs = new ArrayList<>();
+            for (Player p : Bukkit.getOnlinePlayers()) if (excluded.contains(p.getUniqueId())) obs.add(p.getName());
+            if (!obs.isEmpty()) Bukkit.broadcastMessage("§7관전: " + String.join(", ", obs));
+            Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━");
+            later(60, () -> { arenaDue[0] = true; showArena.run(); });
         });
         plugin.arena().prepare(world, desc -> {
             if (state != State.LOADING || no1 != matchNo) return;
-            if (sender instanceof Player) Msg.send(sender, "§7경기장: " + desc); // 시작한 사람만
             plugin.getLogger().info("경기장: " + desc);
-            step[0] = true;
-            go.run();
+            String name = plugin.arena().current();
+            arenaLine[0] = !desc.startsWith("직접") ? "자동" : name != null ? name : "직접 지정";
+            showArena.run();
         });
     }
 
@@ -335,8 +351,8 @@ public class GameManager {
             plugin.abilities().assign(p, pick(null));
             showDraw(p);
         }
-        int wait = plugin.getConfig().getInt("추첨.확정대기시간", 90), every = plugin.getConfig().getInt("추첨.확정안내간격", 15);
-        Msg.all("§e능력 추첨 완료! §f" + wait + "초 안에 확정 또는 재추첨을 골라 주세요.");
+        int wait = plugin.getConfig().getInt("추첨.확정대기시간", 180), every = plugin.getConfig().getInt("추첨.확정안내간격", 15);
+        Msg.all("§e능력 추첨 완료! §f" + wait + "초 안에 확정 또는 재추첨을 골라주세요.");
         if (every > 0) for (int s = every; s < wait; s += every) later(s * 20, this::remind);
         later(wait * 20, this::confirmRest);
     }
@@ -676,6 +692,7 @@ public class GameManager {
         inv.clear();
         boolean kit = plugin.getConfig().getBoolean("기본무장지급", true), level = plugin.getConfig().getBoolean("레벨지급", false);
         if (kit) giveItems(inv, plugin.getConfig().getStringList("기본무장"));
+        if (kit && fixedFood() == 0) inv.addItem(new ItemStack(Material.COOKED_BEEF, 32)); // 1.1.1: 배고픔 고정이 꺼져 있을 때만 스테이크 32
         p.setLevel(level ? Math.max(0, plugin.getConfig().getInt("시작레벨", 51)) : 0); // 경기가 끝나면 원래 레벨로
         p.setExp(0);
         if (level) giveItems(inv, plugin.getConfig().getStringList("레벨지급물품"));
@@ -725,10 +742,10 @@ public class GameManager {
         List<String> rows = new ArrayList<>();
         for (UUID id : participants) {
             Player p = Bukkit.getPlayer(id);
-            if (alive.contains(id) && away.contains(id)) { rows.add("§f" + (rows.size() + 1) + ". " + (teamMode && team.get(id) != null ? TEAM_COLORS[team.get(id)] : ChatColor.WHITE) + names.get(id) + " §7| (접속 끊김)"); continue; }
+            if (alive.contains(id) && away.contains(id)) { rows.add("§f" + (rows.size() + 1) + ". " + (teamMode && team.get(id) != null ? TEAM_COLORS[team.get(id)] : ChatColor.GREEN) + names.get(id) + " §7| (접속 끊김)"); continue; }
             if (p == null || !alive.contains(id) || p.isDead()) continue;
             Location l = p.getLocation();
-            rows.add("§f" + (rows.size() + 1) + ". " + (teamMode ? teamColor(p) : ChatColor.WHITE) + p.getName() + " §7| §fX " + l.getBlockX() + " Y " + l.getBlockY() + " Z " + l.getBlockZ());
+            rows.add("§f" + (rows.size() + 1) + ". " + (teamMode ? teamColor(p) : ChatColor.GREEN) + p.getName() + " §7| §fX " + l.getBlockX() + " Y " + l.getBlockY() + " Z " + l.getBlockZ());
         }
         if (rows.isEmpty()) return;
         // 한 번에 묶어서: 위·아래 줄, 빈 줄, 번호 (살아 있는 사람만)
@@ -973,7 +990,7 @@ public class GameManager {
     /** 강제 종료 */
     public void stop(CommandSender sender) {
         if (!running()) { Msg.send(sender, "§7진행 중인 게임이 없어요."); return; }
-        Msg.all("§c관리자가 게임을 종료했어요. 맵과 플레이어를 되돌립니다.");
+        Msg.all((sender instanceof Player sp ? "§7" + sp.getName() + "§c" : "§c관리자") + "가 게임을 종료했어요. 맵과 플레이어를 되돌립니다."); // 1.1.1: 입력한 플레이어 닉네임(회색), 콘솔은 관리자
         cancelTasks();
         state = State.ENDING;
         cleanup();

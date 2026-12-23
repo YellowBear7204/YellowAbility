@@ -264,6 +264,7 @@ public class MenuGui implements Listener {
         sw(s, p, 11, "자기장 레벨", "border level", ar.levelOn(), true, "켜면 레벨 수만큼 줄어들고 마지막에는 최종 구역 크기까지 줄어요. 끄면 config 축소단계대로.", this::openZone);
         num(s, 12, Material.BLAZE_POWDER, "자기장 레벨 (줄어드는 횟수)", ar.level(), "", 1, 3, 1, v -> run(p, "ya border level " + Math.min(10, v)), () -> openZone(p), "1~10, 기본 3", "§8명령어: /ya border level <1~10>");
         sw(s, p, 13, "최종 크기면 이동 생략", "border skiptp", plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true), true, "최종 인원이 되기 전에 자기장이 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않아요.", this::openZone);
+        sw(s, p, 14, "자기장 보스바", "border bar", ar.barOn(), true, "켜면 화면 위 보스바에 자기장 단계와 줄어들기까지·줄어드는 남은 초가 나와요. 채팅 알림은 그대로. 다음 게임부터.", this::openZone);
         label(s, 18, "최종 장소");
         put(s, 19, Material.BEACON, "§a최종 장소를 여기로", c -> { run(p, "ya final"); openZone(p); }, "서 있는 곳이 마지막 싸움터가 돼요.", "§7지금 자기장 기준: §f" + ar.baseText(p.getWorld()), "§8(최종 장소 → 경기장 중심 → 스폰 순서)", "§8명령어: /ya final");
         int need = plugin.getConfig().getInt("최종구역.발동인원", 2);

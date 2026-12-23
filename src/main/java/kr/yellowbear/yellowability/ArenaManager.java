@@ -308,7 +308,7 @@ public class ArenaManager {
             done.accept("직접 지정한 경기장 (한 변 " + (int) s + ")");
             return;
         }
-        Msg.all("§7맵을 살펴보며 경기장 범위를 찾는 중...");
+        plugin.getLogger().info("맵을 살펴보며 경기장 범위를 찾는 중..."); // 1.1.1: 시작 안내 순서에 맞춰 채팅에는 안 보냄
         autoDetect(w, found -> {
             if (found != null) {
                 center = found.getKey(); size = found.getValue();
@@ -438,6 +438,7 @@ public class ArenaManager {
         final double endSize = last;
         final double fx = tx, fz = tz, sx = center.getX(), sz = center.getZ(), s0 = size;
         final int total = plan.size();
+        startBar(plan, levels);
         for (int idx = 0; idx < total; idx++) {
             double[] ph = plan.get(idx);
             final int no = idx + 1;
@@ -638,6 +639,9 @@ public class ArenaManager {
         return new Location(borderWorld, bx + 0.5, borderWorld.getHighestBlockYAt(bx, bz) + 1, bz + 0.5, look.getYaw(), look.getPitch());
     }
 
+    /** 1.1.1: 이만큼(칸) 이상 밖이면 안쪽으로 이동, 그보다 가까우면 밀치기만 (월드보더 2칸, 직접 만든 자기장 1칸) */
+    static final double FAR_OUT = 2.0, GLASS_OUT = 1.0;
+
     private void tick() {
         if (borderWorld == null) return;
         boolean slow = ++tickN % 10 == 0;
@@ -655,17 +659,14 @@ public class ArenaManager {
             java.util.UUID id = p.getUniqueId();
             if (!guarded(p)) { outCount.remove(id); continue; }
             double d = edge(x, z);
-            if (d < -0.05) { p.teleport(safeAt(x, z, l)); outCount.remove(id); continue; } // 넘어갔으면 바로 가장 가까운 안쪽으로
+            // 1.1.1: 월드보더는 2칸 이상, 직접 만든 자기장(빨간 유리 벽)은 1칸 이상 밖이면 피해 + 가장 가까운 안쪽으로 이동. 그보다 가까우면 이동 없이 피해 + 안쪽으로 밀치기
+            if (d <= -(v != null ? GLASS_OUT : FAR_OUT)) { p.damage(2.0); p.teleport(safeAt(x, z, l)); outCount.remove(id); continue; }
             if (!slow) continue;
             if (d > 0.35) { outCount.remove(id); continue; }
             p.damage(2.0);
             double[] q = safe(x, z, cx, cz, h, v);
-            int n = outCount.merge(id, 1, Integer::sum);
-            if (d < 0 && n >= 2) { // 밀어도 밖이면 가장 가까운 안쪽 안전한 곳으로
-                int bx = (int) Math.floor(q[0]), bz = (int) Math.floor(q[1]);
-                p.teleport(new Location(borderWorld, bx + 0.5, borderWorld.getHighestBlockYAt(bx, bz) + 1, bz + 0.5, l.getYaw(), l.getPitch()));
-                outCount.remove(id);
-            } else {
+            outCount.merge(id, 1, Integer::sum);
+            { // 가까이 밖·경계 바로 안쪽(벽에 닿음): 이동 없이 피해 + 안쪽으로 밀치기
                 org.bukkit.util.Vector push = new org.bukkit.util.Vector(q[0] - x, 0, q[1] - z);
                 if (push.lengthSquared() > 1e-6) p.setVelocity(push.normalize().multiply(0.6).setY(0.25));
             }
@@ -770,7 +771,41 @@ public class ArenaManager {
         shown.put(id, key);
     }
 
-    private void cancelTasks() { tasks.forEach(BukkitTask::cancel); tasks.clear(); }
+    private void cancelTasks() { tasks.forEach(BukkitTask::cancel); tasks.clear(); hideBar(); }
+
+    // ---------- 1.1.1 자기장 보스바: 대기 중 "N초 뒤 줄어듭니다"(노랑), 줄어드는 중 "N초 남음"(빨강). 채팅 알림은 그대로 ----------
+    private org.bukkit.boss.BossBar zoneBar;
+    public boolean barOn() { return plugin.getConfig().getBoolean("자기장보스바", true); }
+
+    private void hideBar() { if (zoneBar != null) { zoneBar.removeAll(); zoneBar.setVisible(false); zoneBar = null; } }
+
+    /** plan: {대기, 목표, 축소}. 매초 지금 단계를 계산해 보스바 갱신. 마지막 단계가 끝나면 "최종 구역 크기"를 5초 보여 주고 없앰 */
+    private void startBar(List<double[]> plan, boolean levels) {
+        hideBar();
+        if (!barOn() || plan.isEmpty()) return;
+        zoneBar = Bukkit.createBossBar("", org.bukkit.boss.BarColor.YELLOW, org.bukkit.boss.BarStyle.SOLID);
+        final int total = plan.size();
+        final long[] sec = {0};
+        BukkitTask[] me = new BukkitTask[1];
+        me[0] = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (zoneBar == null || finalStarted || borderWorld == null) { me[0].cancel(); hideBar(); return; }
+            long t = sec[0]++, at = 0; String title = null; double prog = 0; org.bukkit.boss.BarColor col = org.bukkit.boss.BarColor.YELLOW;
+            for (int i = 0; i < total && title == null; i++) {
+                long w = (long) plan.get(i)[0], sh = (long) plan.get(i)[2]; String st = levels ? (i + 1) + "/" + total + "단계" : (i + 1) + "단계";
+                if (t < at + w) { long left = at + w - t; title = "§e자기장 " + st + " §f· §e" + left + "초 §f뒤 줄어듭니다"; prog = left / (double) Math.max(1, w); }
+                else if (t < at + w + sh) { long left = at + w + sh - t; title = "§c자기장 줄어드는 중 §f· §c" + left + "초 §f남음 §7(" + st + ")"; prog = left / (double) Math.max(1, sh); col = org.bukkit.boss.BarColor.RED; }
+                at += w + sh;
+            }
+            if (title == null) {
+                if (t - at >= 5) { me[0].cancel(); hideBar(); return; }
+                title = "§6자기장: 최종 구역 크기"; prog = 1; col = org.bukkit.boss.BarColor.WHITE;
+            }
+            zoneBar.setTitle(title); zoneBar.setColor(col); zoneBar.setProgress(Math.max(0, Math.min(1, prog)));
+            for (var p : Bukkit.getOnlinePlayers()) if (!zoneBar.getPlayers().contains(p)) zoneBar.addPlayer(p); // 관전자 포함 모두
+            zoneBar.setVisible(true);
+        }, 0L, 20L);
+        tasks.add(me[0]);
+    }
 
     // ---------- 저장 ----------
     private static Number num(Object o, Number def) { return o instanceof Number n ? n : def; }

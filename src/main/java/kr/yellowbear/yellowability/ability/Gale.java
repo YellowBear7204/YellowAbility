@@ -10,7 +10,7 @@ import org.bukkit.util.Vector;
 /** 질풍 (F): 철괴 우클릭으로 돌진 */
 public class Gale extends Ability {
     public Gale() {
-        super("gale", "질풍", Grade.F, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 50,
+        super("gale", "질풍", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 50,
                 "바라보는 방향으로 빠르게 돌진", null);
     }
 

@@ -14,7 +14,7 @@ import java.util.*;
 /** 숨쉬기 운동 (C): 안 맞으면 회복 */
 public class Resting extends Ability {
     public Resting() {
-        super("resting", "숨쉬기 운동", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("resting", "숨쉬기 운동", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "6초 동안 피해를 받지 않으면 2초마다 체력 1 회복", SAME);
     }
 
