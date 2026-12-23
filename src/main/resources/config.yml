@@ -157,6 +157,7 @@
   hephaestus: ""   # A 헤파이스토스
   absorb: ""       # A 흡수
   miner: ""        # A 광부
+  dwarf: ""        # A 소인
   shade: ""        # B 은신
   ram: ""          # B 들이받기
   dionysus: ""     # B 디오니소스
@@ -172,6 +173,7 @@
   disarm: ""       # B 무장 해제
   combo: ""        # B 복서
   lastword: ""     # B 자폭
+  randomcrime: ""  # B 묻지마 범죄
   thorns: ""       # C 가시
   hook: ""         # C 갈고리
   blindarrow: ""   # C 눈가림 화살

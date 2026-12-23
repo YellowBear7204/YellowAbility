@@ -134,6 +134,8 @@ public class AbilityManager {
         register(new Hermes());
         register(new Hephaestus());
         register(new Dionysus());
+        register(new Dwarf()); // 1.1.0
+        register(new RandomCrime()); // 1.1.0
     }
 
     private void register(Ability a) { registry.put(a.id, a); }
