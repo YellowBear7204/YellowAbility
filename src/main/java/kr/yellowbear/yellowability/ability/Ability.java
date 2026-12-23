@@ -367,9 +367,8 @@ public abstract class Ability {
                 "§f능력 설명: " + skill,
                 "§c쿨타임: §f" + cooldownText() + " §7/ §c지속시간: §f" + durationText(),
                 "§6━━━━━━━━━━━━━━━━━"));
-        if (passive != null) l.add(4, "§f패시브: §7" + passive); // 능력 설명 바로 아래
-        String give = giveText();
-        if (give != null) l.add(l.size() - 1, "§f지급: §7" + give);
+        String pl = passiveLine();
+        if (pl != null) l.add(4, "§f패시브: §7" + pl); // 능력 설명 바로 아래
         return l;
     }
 
@@ -383,6 +382,14 @@ public abstract class Ability {
         return l;
     }
 
+    /** 1.0.2: 패시브 칸 글. 패시브 설명(없으면 액티브는 "없음") + 따로 받는 아이템 "(활 1, 화살 64)". 쓸 게 없으면 null */
+    public String passiveLine() {
+        String give = giveText();
+        String base = passive != null ? passive : kind != Kind.PASSIVE ? "없음" : null;
+        if (give == null) return base;
+        return (base != null ? base + " " : "") + "(" + give + ")";
+    }
+
     /** 예: 활 1, 화살 64 */
     public String giveText() {
         List<org.bukkit.inventory.ItemStack> l = giveItems();
@@ -393,6 +400,6 @@ public abstract class Ability {
     }
 
     public static String koName(org.bukkit.Material m) {
-        return switch (m) { case BOW -> "활"; case CROSSBOW -> "쇠뇌"; case ARROW -> "화살"; case TRIDENT -> "삼지창"; case SNOWBALL -> "눈덩이"; case FISHING_ROD -> "낚싯대"; case SHIELD -> "방패"; default -> m.name().toLowerCase(java.util.Locale.ROOT); };
+        return switch (m) { case BOW -> "활"; case CROSSBOW -> "쇠뇌"; case ARROW -> "화살"; case TRIDENT -> "삼지창"; case SNOWBALL -> "눈덩이"; case FISHING_ROD -> "낚싯대"; case SHIELD -> "방패"; case IRON_PICKAXE -> "철 곡괭이"; case IRON_SWORD -> "철 검"; case IRON_AXE -> "철 도끼"; case MACE -> "철퇴"; case DIAMOND -> "다이아몬드"; case COOKED_BEEF -> "스테이크"; case IRON_INGOT -> "철괴"; case GOLD_INGOT -> "금괴"; case WIND_CHARGE -> "돌풍구"; case ENDER_PEARL -> "엔더 진주"; default -> m.name().toLowerCase(java.util.Locale.ROOT); };
     }
 }

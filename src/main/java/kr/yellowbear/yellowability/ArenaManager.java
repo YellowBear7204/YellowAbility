@@ -486,6 +486,10 @@ public class ArenaManager {
     }
 
     /** 자기장 레벨 (줄어드는 횟수) 기능 */
+    /** 1.0.2: 자기장 자체 켜기/끄기 (config 자기장사용). 끄면 경기장 벽·축소·최종 장소 모으기가 모두 없음. 다음 게임부터 */
+    public boolean zoneOn() { return plugin.getConfig().getBoolean("자기장사용", true); }
+    /** 이번 게임에 자기장이 켜져 있는지 */
+    public boolean active() { return borderWorld != null; }
     public boolean levelOn() { return plugin.getConfig().getBoolean("자기장레벨.사용", true); }
     public int level() { return Math.max(1, Math.min(10, plugin.getConfig().getInt("자기장레벨.레벨", 3))); }
     /** 마지막 단계가 끝나 최종 구역 크기까지 다 줄었는지 */

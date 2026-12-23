@@ -240,7 +240,8 @@ public class MenuGui implements Listener {
         put(s, 41, Material.FILLED_MAP, "§f경기장 꼭짓점 목록 (" + vn + "개)", c -> openVertices(p), "찍은 꼭짓점을 보고 지울 수 있어요.");
         put(s, 39, Material.PAPER, "§f시작 위치 목록 (" + spN + "개)", c -> openPoints(p), "저장한 위치를 보고 지울 수 있어요.", "§7채팅으로 보기: /ya startpos list");
         boolean lv = plugin.arena().levelOn();
-        sw(s, p, 21, "자기장 레벨", "border", lv, true, "켜면 레벨 수만큼 줄어들고 마지막에는 최종 구역 크기까지 줄어요. 끄면 config 축소단계대로.", this::openArena);
+        sw(s, p, 12, "자기장", "border", plugin.arena().zoneOn(), true, "끄면 경기장 벽·자기장 축소·최종 장소 모으기 없이 진행해요. 다음 게임부터 적용돼요.", this::openArena);
+        sw(s, p, 21, "자기장 레벨", "border level", lv, true, "켜면 레벨 수만큼 줄어들고 마지막에는 최종 구역 크기까지 줄어요. 끄면 config 축소단계대로.", this::openArena);
         num(s, 23, Material.BLAZE_POWDER, "자기장 레벨 (줄어드는 횟수)", plugin.arena().level(), "", 1, 3, 1, v -> run(p, "ya border level " + Math.min(10, v)), () -> openArena(p), "좌클릭 +1, 우클릭 -1 (1~10, 기본 3)");
         sw(s, p, 29, "최종 크기면 이동 생략", "border skiptp", plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true), true, "최종 인원이 되기 전에 자기장이 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않아요.", this::openArena);
         num(s, 33, Material.TARGET, "최종 구역 한 변", plugin.getConfig().getInt("최종구역.크기", 40), "", 5, 20, 10, v -> run(p, "ya final size " + Math.min(500, v)), () -> openArena(p), "좌클릭 +5, 우클릭 -5, Shift 는 ±20. 10~500, 기본 40.");
@@ -258,7 +259,8 @@ public class MenuGui implements Listener {
             Ability a = all.get(now * PER_PAGE + i);
             List<String> lore = new ArrayList<>(List.of(a.tag() + " " + a.rankText(), "§f능력 사용: §7" + a.usage()));
             lore.addAll(wrap("능력 설명: " + a.skill, "§f"));
-            if (a.passive != null) lore.addAll(wrap("패시브: " + a.passive, "§7"));
+            String pl = a.passiveLine();
+            if (pl != null) lore.addAll(wrap("패시브: " + pl, "§7"));
             lore.add("§c쿨타임: §f" + a.cooldownText() + " §7/ §c지속시간: §f" + a.durationText());
             if (plugin.abilities().isOff(a)) lore.add("§c추첨에서 꺼져 있어요.");
             lore.add(to == null ? "§e클릭: 채팅으로 자세히 보기" : "§e클릭: 이 능력 주기");

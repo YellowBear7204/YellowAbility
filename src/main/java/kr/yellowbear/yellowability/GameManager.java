@@ -479,7 +479,8 @@ public class GameManager {
         cancelTasks();
         state = State.PREP;
         Msg.all("§a게임이 시작되었습니다.");
-        plugin.arena().startBorder(world);
+        if (plugin.arena().zoneOn()) plugin.arena().startBorder(world);
+        else Msg.all("§7자기장이 꺼져 있어요. 경기장 벽과 자기장 없이 진행해요.");
         boolean scatter = plugin.getConfig().getBoolean("시작위치흩어짐", true);
         Map<UUID, Location> teamSpots = startSpots(scatter);
         for (UUID id : participants) {
@@ -710,7 +711,7 @@ public class GameManager {
         startMillis = System.currentTimeMillis();
         Msg.titleAll("§c§l전투 시작!", "§f철괴를 들고 능력을 사용하세요");
         for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.2f);
-        plugin.arena().scheduleShrink();
+        if (plugin.arena().active()) plugin.arena().scheduleShrink();
         tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L));
         long every = Math.max(10, plugin.getConfig().getInt("좌표알림간격", 60)) * 20L; // 무적이 끝나 전투가 시작된 때부터
         tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, this::coords, every, every));
@@ -746,7 +747,7 @@ public class GameManager {
 
     private void checkFinalZone() {
         int need = plugin.getConfig().getInt("최종구역.발동인원", 2);
-        if (need < 2 || practice || plugin.arena().finalStarted() || initialCount <= need) return; // 0: 모으지 않음
+        if (need < 2 || practice || !plugin.arena().active() || plugin.arena().finalStarted() || initialCount <= need) return; // 0: 모으지 않음, 자기장 꺼짐도
         if (alive.size() > need || alive.size() < 2) return;
         // 자기장 레벨: 마지막 단계에서 이미 최종 구역 크기까지 다 줄었으면 모으지 않음 (이미 그 안에 있음)
         if (plugin.arena().levelOn() && plugin.arena().reachedFinal() && plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true)) {
@@ -790,7 +791,7 @@ public class GameManager {
             kills.merge(killer.getUniqueId(), 1, Integer::sum);
         String ab = plugin.abilities().of(p) != null ? plugin.abilities().of(p).name() : "?";
         // 처치 메시지 둘째 줄 (처치자 없는 죽음은 먼저 자연사 줄)
-        if (!quit && (killer == null || killer == p)) Bukkit.broadcastMessage("§c" + p.getName() + "§f님이 자연사하였습니다.");
+        if (!quit && (killer == null || killer == p)) Bukkit.broadcastMessage(deathLine(p));
         abilityLine(p.getName(), plugin.abilities().of(p));
         Bukkit.broadcastMessage("§c" + p.getName() + "§f님이 탈락하였습니다." + (quit ? " (나감)" : "") + " §f(§a남은 인원수: §e" + alive.size() + "명§f)");
         plugin.abilities().clear(p);
@@ -806,11 +807,39 @@ public class GameManager {
     /** 1.0.1: 탈락 시스템 (config 탈락사용). 끄면 죽어도 관전자가 되지 않고 부활, 승패 없이 /ya stop 으로만 끝남 */
     public boolean eliminationOn() { return plugin.getConfig().getBoolean("탈락사용", true); }
 
+    /** 1.0.2: 플레이어와 상관없는 죽음 문구 (마지막 피해 원인별). 그 밖은 자연사 */
+    public static String deathLine(Player p) {
+        var ev = p.getLastDamageCause();
+        String what = "자연사하였습니다.";
+        if (ev != null) switch (ev.getCause()) {
+            case FALL -> what = "낙사하였습니다.";
+            case FIRE, FIRE_TICK -> what = "불타죽었습니다.";
+            case DROWNING -> what = "익사하였습니다.";
+            case SUFFOCATION -> what = "압사하였습니다.";
+            case LIGHTNING -> what = "벼락에 맞아 죽었습니다.";
+            case LAVA -> what = "용암에 빠져 죽었습니다.";
+            default -> { }
+        }
+        // 번개는 원인이 다르게 잡히는 경우가 있어 피해 종류로도 확인
+        if (ev != null && ev.getDamageSource().getDamageType() == org.bukkit.damage.DamageType.LIGHTNING_BOLT) what = "벼락에 맞아 죽었습니다.";
+        // 몬스터(좀비·스켈레톤 화살·크리퍼 폭발 등)에게 죽음
+        if (ev instanceof org.bukkit.event.entity.EntityDamageByEntityEvent be) {
+            org.bukkit.entity.Entity d = be.getDamager();
+            if (d instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof org.bukkit.entity.Entity sh) d = sh;
+            org.bukkit.entity.Entity ce = be.getDamageSource().getCausingEntity();
+            if (ce != null) d = ce;
+            if (d instanceof org.bukkit.entity.Enemy && !(d instanceof Player)) what = "몬스터에게 죽었습니다.";
+        }
+        // 폭발(TNT·크리퍼·엔드 크리스탈·침대 등)은 몬스터보다 먼저 폭사
+        if (ev != null && (ev.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
+                || ev.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_EXPLOSION)) what = "폭사하였습니다.";
+        return "§c" + p.getName() + "§f님이 " + what;
+    }
+
     /** 탈락 끔: 죽었을 때 (처치 수만 세고 탈락시키지 않음) */
     public void down(Player p, Player killer) {
         if (killer != null && killer != p && participants.contains(killer.getUniqueId())) kills.merge(killer.getUniqueId(), 1, Integer::sum);
-        if (killer == null || killer == p) Bukkit.broadcastMessage("§c" + p.getName() + "§f님이 자연사하였습니다.");
-        Bukkit.broadcastMessage("§c" + p.getName() + "§f님이 쓰러졌습니다. §7(탈락 꺼짐: 곧 다시 부활)");
+        if (killer == null || killer == p) Bukkit.broadcastMessage(deathLine(p));
     }
 
     /** 탈락 끔 부활 위치: 평소 리스폰 장소. 자기장이 줄어들었거나 그 장소가 자기장 밖이면 지금 자기장 안 무작위 안전 위치 */
