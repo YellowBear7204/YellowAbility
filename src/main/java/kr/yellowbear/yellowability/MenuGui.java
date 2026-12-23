@@ -44,26 +44,31 @@ public class MenuGui implements Listener {
         GameManager g = plugin.game();
         Screen s = screen("YellowAbility 메뉴");
         Ability mine = plugin.abilities().of(p);
-        put(s, 10, Material.NETHER_STAR, "§e내 능력", c -> say(p, "ya help"), "지금 내 능력 설명을 다시 봐요.", mine == null ? "§7지금은 가진 능력이 없어요." : null);
+        // 1.0.3: 줄마다 주제 (맨 왼쪽 색 유리 = 줄 이름). 모두가 쓰는 버튼은 위, 관리자 설정은 아래
+        label(s, 9, "내 능력");
+        put(s, 10, Material.NETHER_STAR, "§e내 능력" + (mine != null ? " §f: " + mine.name() : ""), c -> say(p, "ya help"), "지금 내 능력 설명을 다시 봐요.", mine == null ? "§7지금은 가진 능력이 없어요." : null, "§8명령어: /ya help · /ya 도움말");
+        if (mine instanceof kr.yellowbear.yellowability.ability.Absorber) put(s, 11, Material.DRAGON_BREATH, "§d흡수한 능력", c -> say(p, "ya absorb"), "처치해서 흡수한 액티브 1개와 패시브 목록을 봐요.", "§8명령어: /ya absorb · /ya 흡수");
         if (g.undecided(p)) {
-            put(s, 12, Material.LIME_CONCRETE, "§a능력 확정", c -> say(p, "ya yes"), "추첨된 능력으로 정해요.");
-            put(s, 13, Material.RED_CONCRETE, "§c재추첨", c -> say(p, "ya no"), "능력을 다시 뽑아요. 결과는 자동으로 확정돼요.", "§7남은 기회 " + g.rerollsLeft(p) + "회");
+            put(s, 12, Material.LIME_CONCRETE, "§a능력 확정", c -> say(p, "ya yes"), "추첨된 능력으로 정해요.", "§8명령어: /ya yes");
+            put(s, 13, Material.RED_CONCRETE, "§c재추첨", c -> say(p, "ya no"), "능력을 다시 뽑아요. 결과는 자동으로 확정돼요.", "§7남은 기회 " + g.rerollsLeft(p) + "회", "§8명령어: /ya no");
         }
         boolean ob = g.isOb(p);
-        if (admin(p)) put(s, 14, ob ? Material.ENDER_EYE : Material.ENDER_PEARL, "§b관전 " + (ob ? "§a[켜짐]" : "§c[꺼짐]"), c -> { run(p, "ya ob"); openMain(p); },
+        if (admin(p)) put(s, 14, ob ? Material.ENDER_EYE : Material.ENDER_PEARL, "§e관전: " + (ob ? "§a[켜짐]" : "§c[꺼짐]"), c -> { run(p, "ya ob"); openMain(p); },
                 ob ? "다음 게임 추첨에서 빠져요." : "다음 게임에 참가해요.", "§e클릭: 바꾸기", "§8명령어: /ya ob · /ya 관전");
-        if (mine instanceof kr.yellowbear.yellowability.ability.Absorber) put(s, 11, Material.DRAGON_BREATH, "§d흡수한 능력", c -> say(p, "ya absorb"), "처치해서 흡수한 액티브 1개와 패시브 목록을 봐요.", "§8명령어: /ya absorb · /ya 흡수");
-        put(s, 16, Material.ENCHANTED_BOOK, "§d능력 목록 (" + plugin.abilities().all().size() + "개)", c -> openAbilities(p, 0, null), "모든 능력을 등급별로 봐요.");
+        label(s, 18, "정보");
         put(s, 19, Material.CLOCK, "§f게임 상태", c -> say(p, "ya status"), "지금 단계와 생존자를 봐요.", "§8명령어: /ya status · /ya 상태");
-        put(s, 21, Material.PAPER, "§f내 기록", c -> say(p, "ya stats"), "우승·처치·참가 횟수를 봐요.", "§8명령어: /ya stats · /ya 기록");
-        put(s, 23, Material.GOLD_INGOT, "§6우승 순위", c -> say(p, "ya top"), "우승을 많이 한 10명을 봐요.", "§8명령어: /ya top · /ya 순위");
-        put(s, 25, Material.BOOK, "§f명령어 도움말", c -> openHelp(p), "쪽을 골라 모든 명령어를 봐요.");
+        put(s, 20, Material.PAPER, "§f내 기록", c -> say(p, "ya stats"), "우승·처치·참가 횟수를 봐요.", "§8명령어: /ya stats · /ya 기록");
+        put(s, 21, Material.GOLD_INGOT, "§f우승 순위", c -> say(p, "ya top"), "우승을 많이 한 10명을 봐요.", "§8명령어: /ya top · /ya 순위");
+        put(s, 22, Material.ENCHANTED_BOOK, "§f능력 목록 (" + plugin.abilities().all().size() + "개)", c -> openAbilities(p, 0, null), "모든 능력을 등급별로 봐요.", "§e클릭: 목록 열기");
+        put(s, 23, Material.BOOK, "§f명령어 도움말", c -> openHelp(p), "쪽을 골라 모든 명령어를 봐요.", "§e클릭: 쪽 고르기");
         if (admin(p)) { // 관리자 설정은 주제별 화면으로
-            put(s, 37, Material.IRON_SWORD, "§a게임 진행", c -> openGame(p), "시작·종료, 팀 인원, 무적 시간, 무장,", "능력 주기, 참가 제외, 티피올");
-            put(s, 38, Material.GOLDEN_SWORD, "§c전투", c -> openCombat(p), "공격 딜레이, 무기 피해, 검 휩쓸기,", "우클릭 방패, 눈덩이·계란 넉백, 내구도 무한");
-            put(s, 39, Material.GRASS_BLOCK, "§2경기장·위치", c -> openArena(p), "경기장, 최종 장소, 시작 위치,", "자기장 레벨, 최종 구역 크기");
-            put(s, 41, Material.COMPASS, "§b표시·알림", c -> openShow(p), "좌표 알림, 탈락자 숨김, 스코어보드, 킬 로그");
-            put(s, 42, Material.SUNFLOWER, "§e월드·기타", c -> openWorld(p), "몹 막기, 배고픔 고정, 인벤토리 세이브,", "시간·날씨 고정, 설정 다시 읽기");
+            label(s, 36, "§c관리자 설정");
+            put(s, 37, Material.IRON_SWORD, "§a게임 진행", c -> openGame(p), "시작·종료, 스킵, 티피올, 탈락·무적·무장 규칙,", "팀 인원·팀 지정, 능력 주기, 참가 제외");
+            put(s, 38, Material.GOLDEN_SWORD, "§a전투", c -> openCombat(p), "Minecraft 1.8 방식, 내구도 무한, 우클릭 방패");
+            put(s, 39, Material.GRASS_BLOCK, "§a경기장·위치", c -> openArena(p), "경기장 범위·꼭짓점·저장, 시작 위치, 스폰");
+            put(s, 40, Material.BLAZE_POWDER, "§a자기장·최종 장소", c -> openZone(p), "자기장 켜기/끄기, 자기장 레벨,", "최종 장소·모이는 인원·최종 구역 크기");
+            put(s, 41, Material.COMPASS, "§a표시·알림", c -> openShow(p), "좌표 알림, 탈락자 숨김, 스코어보드, 킬 로그");
+            put(s, 42, Material.SUNFLOWER, "§a월드·기타", c -> openWorld(p), "몹 막기, 배고픔 고정, 인벤토리 세이브,", "시간·날씨 고정, 설정 다시 읽기");
         }
         put(s, 49, Material.BARRIER, "§f닫기", c -> p.closeInventory());
         show(p, s);
@@ -72,30 +77,36 @@ public class MenuGui implements Listener {
     private void openGame(Player p) {
         GameManager g = plugin.game();
         Screen s = screen("관리자 - 게임 진행");
+        // 1줄: 진행 (상황에 따라 누를 수 없는 버튼은 회색)
+        label(s, 9, "진행");
         String busy = g.running() ? "§c지금 게임 중이라 시작할 수 없어요. (먼저 게임 종료)" : null;
-        put(s, 10, Material.IRON_SWORD, (g.running() ? "§7" : "§a") + "개인전 시작", c -> say(p, "ya start solo"), "모두가 서로 싸우는 게임을 시작해요.", busy, "§8명령어: /ya start solo · /ya 시작 개인");
-        put(s, 11, Material.DIAMOND_SWORD, (g.running() ? "§7" : "§a") + "팀전 시작", c -> say(p, "ya start team"), "3명부터 할 수 있어요.", busy, "§8명령어: /ya start team · /ya 시작 팀");
-        put(s, 12, Material.RED_CONCRETE, "§c게임 종료", c -> confirm(p, "게임 종료", "진행 중인 게임을 멈추고 맵과 플레이어를 되돌려요.", "ya stop", this::openGame), "진행 중인 게임을 멈춰요.", g.running() ? null : "§7지금은 진행 중인 게임이 없어요.", "§7한 번 더 물어봐요.", "§8명령어: /ya stop · /ya 종료");
-        int n = plugin.getConfig().getInt("팀전.팀당최대인원", 2);
-        num(s, 14, Material.LEATHER_CHESTPLATE, "팀당 최대 인원", n, "명", 1, 1, 1, v -> run(p, "ya teamsize " + v), () -> openGame(p), "다음 게임부터 적용돼요.");
-        int tc = plugin.getConfig().getInt("팀전.팀개수", 0);
-        num(s, 13, Material.WHITE_BANNER, "팀 개수 (0 = 자동)", tc, tc == 0 ? " (자동)" : "개", 1, 1, 0, v -> run(p, "ya teamcount " + (v < 2 ? (v > tc ? 2 : 0) : Math.min(v, GameManager.maxTeams()))), () -> openGame(p), "0 은 자동: 인원 ÷ 팀당 최대 인원으로 정하고 혼자인 팀이 없게 고르게 나눠요.");
+        put(s, 10, g.running() ? Material.GRAY_DYE : Material.IRON_SWORD, (g.running() ? "§7" : "§a") + "개인전 시작", c -> say(p, "ya start solo"), "모두가 서로 싸우는 게임을 시작해요.", busy, "§8명령어: /ya start solo · /ya 시작 개인");
+        put(s, 11, g.running() ? Material.GRAY_DYE : Material.DIAMOND_SWORD, (g.running() ? "§7" : "§a") + "팀전 시작", c -> say(p, "ya start team"), "3명부터 할 수 있어요.", busy, "§8명령어: /ya start team · /ya 시작 팀");
+        boolean draw = g.state() == GameManager.State.DRAW, prep = g.state() == GameManager.State.PREP;
+        put(s, 12, draw ? Material.LIME_CONCRETE : Material.GRAY_DYE, (draw ? "§a" : "§7") + "모두 능력 확정 (스킵)", c -> { say(p, "ya skip"); openGame(p); }, "추첨 중에 아직 확정하지 않은 사람의 능력을 모두 바로 확정해요.", draw ? null : "§7지금은 추첨 시간이 아니에요.", "§8명령어: /ya skip · /ya 스킵");
+        put(s, 13, prep ? Material.FEATHER : Material.GRAY_DYE, (prep ? "§a" : "§7") + "무적 스킵", c -> { run(p, "ya safe skip"); openGame(p); }, "남은 무적 시간을 바로 끝내고 전투를 시작해요.", prep ? null : "§7지금은 무적 시간이 아니에요.", "§8명령어: /ya safe skip · /ya 무적 스킵");
+        put(s, 14, Material.ENDER_PEARL, "§a티피올", c -> { if (g.running()) confirm(p, "티피올", "게임 중이에요. 접속한 모두를 내 위치로 옮겨요.", "ya tpall confirm", this::openGame); else say(p, "ya tpall"); }, "접속한 모두(관전자 포함)를 내 위치로 옮겨요.", "§7게임 중이면 한 번 더 물어봐요.", "§8명령어: /ya tpall");
+        put(s, 16, g.running() ? Material.RED_CONCRETE : Material.GRAY_DYE, (g.running() ? "§c" : "§7") + "게임 종료", c -> confirm(p, "게임 종료", "진행 중인 게임을 멈추고 맵과 플레이어를 되돌려요.", "ya stop", this::openGame), "진행 중인 게임을 멈춰요.", g.running() ? null : "§7지금은 진행 중인 게임이 없어요.", "§7한 번 더 물어봐요.", "§8명령어: /ya stop · /ya 종료");
+        // 2줄: 규칙 (다음 게임부터)
+        label(s, 18, "규칙");
+        sw(s, p, 19, "탈락 시스템", "elimination", g.eliminationOn(), true, "끄면 죽어도 관전자가 되지 않고 부활해요 (자기장이 줄었으면 자기장 안 무작위). 인벤세이브가 아니면 능력 아이템만 다시 받아요. 승패 없이 게임 종료로만 끝나요.", this::openGame);
+        sw(s, p, 20, "무적 시간 쓰기", "safe", plugin.getConfig().getBoolean("무적사용", true), true, "끄면 준비 시간 없이 바로 싸워요.", this::openGame);
         int safe = GameManager.safeSeconds(plugin.getConfig());
-        num(s, 15, Material.CLOCK, "무적 시간", safe, "초", 10, 30, 10, v -> run(p, "ya safe " + v), () -> openGame(p), "다음 게임부터 적용돼요.");
-        sw(s, p, 16, "무적 시간 쓰기", "safe", plugin.getConfig().getBoolean("무적사용", true), true, "끄면 준비 시간 없이 바로 싸워요.", this::openGame);
-        sw(s, p, 19, "기본 무장 주기", "kit", plugin.getConfig().getBoolean("기본무장지급", true), true, "시작할 때 무기와 갑옷을 줘요.", this::openGame);
-        sw(s, p, 20, "레벨 주기", "level", plugin.getConfig().getBoolean("레벨지급", false), false, "시작할 때 레벨 " + plugin.getConfig().getInt("시작레벨", 51) + "과 마법 부여 재료를 줘요.", this::openGame);
-        sw(s, p, 22, "나가기 보호", "quitsafe", plugin.getConfig().getBoolean("나가기보호", false), false, "켜면 게임 중에 나가도 탈락하지 않고, 다시 들어오면 그 자리에서 이어서 해요. 꺼져 있어도 무적 시간 중엔 이어서 해요.", this::openGame);
-        sw(s, p, 21, "종료 때 스폰 이동", "endtp", plugin.getConfig().getBoolean("종료이동", true), true, "게임이 끝나면 모두 스폰으로 옮겨요.", this::openGame);
-        put(s, 23, Material.ENDER_PEARL, "§e티피올", c -> { if (g.running()) confirm(p, "티피올", "게임 중이에요. 접속한 모두를 내 위치로 옮겨요.", "ya tpall confirm", this::openGame); else say(p, "ya tpall"); }, "접속한 모두(관전자 포함)를 내 위치로 옮겨요.", "§7게임 중이면 한 번 더 물어봐요.");
-        put(s, 24, g.state() == GameManager.State.DRAW ? Material.LIME_CONCRETE : Material.GRAY_CONCRETE, (g.state() == GameManager.State.DRAW ? "§a" : "§7") + "모두 능력 확정 (스킵)", c -> { say(p, "ya skip"); openGame(p); }, "추첨 중에 아직 확정하지 않은 사람의 능력을 모두 바로 확정해요.", g.state() == GameManager.State.DRAW ? null : "§7지금은 추첨 시간이 아니에요.", "§8명령어: /ya skip · /ya 스킵");
-        boolean prep = g.state() == GameManager.State.PREP;
-        put(s, 25, prep ? Material.FEATHER : Material.GRAY_DYE, (prep ? "§b" : "§7") + "무적 스킵", c -> { run(p, "ya safe skip"); openGame(p); }, "남은 무적 시간을 바로 끝내고 전투를 시작해요.", prep ? null : "§7지금은 무적 시간이 아니에요.", "§8명령어: /ya safe skip · /ya 무적 스킵");
-        sw(s, p, 31, "탈락 시스템", "elimination", g.eliminationOn(), true, "끄면 죽어도 관전자가 되지 않고 부활해요 (자기장이 줄었으면 자기장 안 무작위). 인벤세이브가 아니면 능력 아이템만 다시 받아요. 승패 없이 게임 종료로만 끝나요.", this::openGame);
-        put(s, 32, Material.RED_BANNER, "§e팀 지정", c -> openTeamPick(p, 0), "팀전에서 플레이어의 팀을 미리 정해요. 정하지 않은 사람은 무작위예요.", "§7팀 " + g.presets().size() + "명 지정됨", "§8명령어: /ya team set <닉> <팀> · /ya 팀 설정 <닉> <팀>");
-        put(s, 28, Material.BLAZE_ROD, "§e능력 주기", c -> openPlayers(p, 0, true), "플레이어를 고르고 능력을 골라요. (시험용)");
-        put(s, 29, Material.OAK_SIGN, "§e참가 제외·포함", c -> openPlayers(p, 0, false), "다른 사람을 다음 게임에서 빼거나 넣어요.");
-        put(s, 30, Material.WRITABLE_BOOK, "§e플레이어별 능력", c -> say(p, "ya alist"), "누가 어떤 능력을 가졌는지 채팅으로 봐요.");
+        num(s, 21, Material.CLOCK, "무적 시간", safe, "초", 10, 30, 10, v -> run(p, "ya safe " + v), () -> openGame(p), "다음 게임부터 적용돼요.", "§8명령어: /ya safe <초>");
+        sw(s, p, 22, "기본 무장 주기", "kit", plugin.getConfig().getBoolean("기본무장지급", true), true, "시작할 때 무기와 갑옷을 줘요.", this::openGame);
+        sw(s, p, 23, "레벨 주기", "level", plugin.getConfig().getBoolean("레벨지급", false), false, "시작할 때 레벨 " + plugin.getConfig().getInt("시작레벨", 51) + "과 마법 부여 재료를 줘요.", this::openGame);
+        sw(s, p, 24, "나가기 보호", "quitsafe", plugin.getConfig().getBoolean("나가기보호", false), false, "켜면 게임 중에 나가도 탈락하지 않고, 다시 들어오면 그 자리에서 이어서 해요. 꺼져 있어도 무적 시간 중엔 이어서 해요.", this::openGame);
+        sw(s, p, 25, "종료 때 스폰 이동", "endtp", plugin.getConfig().getBoolean("종료이동", true), true, "게임이 끝나면 모두 스폰으로 옮겨요.", this::openGame);
+        // 3줄: 팀·플레이어
+        label(s, 27, "팀·플레이어");
+        int n = plugin.getConfig().getInt("팀전.팀당최대인원", 2);
+        num(s, 28, Material.LEATHER_CHESTPLATE, "팀당 최대 인원", n, "명", 1, 1, 1, v -> run(p, "ya teamsize " + v), () -> openGame(p), "다음 게임부터 적용돼요.", "§8명령어: /ya teamsize <수>");
+        int tc = plugin.getConfig().getInt("팀전.팀개수", 0);
+        num(s, 29, Material.WHITE_BANNER, "팀 개수 (0 = 자동)", tc, tc == 0 ? " (자동)" : "개", 1, 1, 0, v -> run(p, "ya teamcount " + (v < 2 ? (v > tc ? 2 : 0) : Math.min(v, GameManager.maxTeams()))), () -> openGame(p), "0 은 자동: 인원 ÷ 팀당 최대 인원으로 정하고 혼자인 팀이 없게 고르게 나눠요.", "§8명령어: /ya teamcount <수>");
+        put(s, 30, Material.RED_BANNER, "§a팀 지정", c -> openTeamPick(p, 0), "팀전에서 플레이어의 팀을 미리 정해요. 정하지 않은 사람은 무작위예요.", "§7팀 " + g.presets().size() + "명 지정됨", "§e클릭: 플레이어 고르기", "§8명령어: /ya team set <닉> <팀> · /ya 팀 설정 <닉> <팀>");
+        put(s, 32, Material.BLAZE_ROD, "§a능력 주기", c -> openPlayers(p, 0, true), "플레이어를 고르고 능력을 골라요. (시험용)", "§e클릭: 플레이어 고르기", "§8명령어: /ya give <닉> <능력>");
+        put(s, 33, Material.OAK_SIGN, "§a참가 제외·포함", c -> openPlayers(p, 0, false), "다른 사람을 다음 게임에서 빼거나 넣어요.", "§e클릭: 플레이어 고르기", "§8명령어: /ya ob <닉>");
+        put(s, 34, Material.WRITABLE_BOOK, "§f플레이어별 능력", c -> say(p, "ya alist"), "누가 어떤 능력을 가졌는지 채팅으로 봐요.", "§8명령어: /ya alist");
         nav(s, p, this::openMain);
         show(p, s);
     }
@@ -150,13 +161,13 @@ public class MenuGui implements Listener {
     }
 
     /** 숫자 설정: 좌클릭 +, 우클릭 -, Shift 를 누르면 크게 */
-    private void num(Screen s, int slot, Material m, String name, int now, String unit, int step, int big, int min, Consumer<Integer> set, Runnable again, String why) {
+    private void num(Screen s, int slot, Material m, String name, int now, String unit, int step, int big, int min, Consumer<Integer> set, Runnable again, String... why) {
         put(s, slot, m, "§e" + name + ": §f" + now + unit, c -> {
             int d = c.isShiftClick() ? big : step;
             int v = Math.max(min, c.isRightClick() ? now - d : now + d);
             if (v != now) set.accept(v);
             again.run();
-        }, why, "§f현재: §a" + now + unit, "§e좌클릭 +" + step + ", 우클릭 -" + step, "§eShift 를 누르면 " + big + "씩", "§7가장 작게: " + min + unit);
+        }, lines(why, "§f현재: §a" + now + unit, "§e좌클릭 +" + step + ", 우클릭 -" + step, "§eShift 를 누르면 " + big + "씩", "§7가장 작게: " + min + unit));
     }
 
     /** 누를 때마다 다음 값으로 */
@@ -209,43 +220,59 @@ public class MenuGui implements Listener {
     }
 
     private void openArena(Player p) {
-        Screen s = screen("경기장 설정");
+        Screen s = screen("관리자 - 경기장·위치");
         ArenaManager ar = plugin.arena();
+        // 1줄: 경기장 범위
+        label(s, 9, "경기장 범위");
         List<String> now = new ArrayList<>(List.of(ar.describe(p.getWorld()).split("\n")));
-        now.add("§7누르면 채팅에도 보여 줘요.");
-        put(s, 13, Material.MAP, "§e지금 설정", c -> say(p, "ya arena"), now.toArray(new String[0]));
-        put(s, 19, Material.SPYGLASS, "§a자동 탐색", c -> confirm(p, "자동 탐색", "직접 정한 경기장 설정을 지우고 건축물 구역을 찾아요.", "ya arena auto", this::openArena), "건축물이 모인 구역을 찾아요.", "§c직접 정한 설정은 지워져요.");
-        put(s, 20, Material.LODESTONE, "§a여기를 중심으로", c -> { run(p, "ya arena center"); openArena(p); }, "서 있는 곳이 경기장 중심이 돼요.");
+        now.add("§e클릭: 채팅에도 보여 주기");
+        now.add("§8명령어: /ya arena");
+        put(s, 10, Material.MAP, "§f지금 설정", c -> say(p, "ya arena"), now.toArray(new String[0]));
+        put(s, 11, Material.SPYGLASS, "§a자동 탐색", c -> confirm(p, "자동 탐색", "직접 정한 경기장 설정을 지우고 건축물 구역을 찾아요.", "ya arena auto", this::openArena), "건축물이 모인 구역을 찾아요.", "§c직접 정한 설정은 지워져요. (한 번 더 물어봐요)", "§8명령어: /ya arena auto");
+        put(s, 12, Material.LODESTONE, "§a여기를 중심으로", c -> { run(p, "ya arena center"); openArena(p); }, "서 있는 곳이 경기장 중심이 돼요.", "§8명령어: /ya arena center");
         int size = ar.wantedSize();
-        num(s, 22, Material.STRUCTURE_VOID, "한 변 길이", size, "칸", 10, 50, 10, v -> run(p, "ya arena size " + v), () -> openArena(p), "경기장 한 변의 길이예요.");
-        put(s, 24, Material.RED_BANNER, "§a모서리 1", c -> { run(p, "ya arena pos1"); openArena(p); }, "서 있는 곳을 첫 번째 모서리로 정해요.");
-        put(s, 25, Material.BLUE_BANNER, "§a모서리 2", c -> { run(p, "ya arena pos2"); openArena(p); }, "서 있는 곳을 두 번째 모서리로 정해요.", "§7둘 다 정하면 경기장이 돼요.");
-        int need = plugin.getConfig().getInt("최종구역.발동인원", 2);
-        put(s, 28, Material.PLAYER_HEAD, "§e최종 장소로 모이는 인원: " + (need < 2 ? "끔" : need + "명"), c -> {
-            run(p, "ya final count " + (!c.isRightClick() ? Math.max(2, need + 1) : need <= 2 ? 0 : need - 1));
-            openArena(p);
-        }, "생존자가 이 수 이하가 되면 모여요.", "§f현재: §a" + (need < 2 ? "끔" : need + "명"), "§e좌클릭 +1, 우클릭 -1", "§82명에서 더 줄이면 꺼져요.");
-        put(s, 30, Material.BEACON, "§a최종 장소를 여기로", c -> { run(p, "ya final"); openArena(p); }, "서 있는 곳이 마지막 싸움터가 돼요.", "§7지금 자기장 기준: §f" + plugin.arena().baseText(p.getWorld()), "§8(최종 장소 → 경기장 중심 → 스폰 순서)");
-        put(s, 31, Material.TNT, "§c경기장 설정 초기화", c -> confirm(p, "경기장 설정 초기화", "직접 정한 경기장을 지우고 자동 탐색으로 돌아가요.", "ya arena reset", this::openArena), "직접 정한 경기장을 지워요.");
+        num(s, 13, Material.STRUCTURE_VOID, "한 변 길이", size, "칸", 10, 50, 10, v -> run(p, "ya arena size " + v), () -> openArena(p), "경기장 한 변의 길이예요.", "§8명령어: /ya arena size <칸>");
+        put(s, 14, Material.RED_BANNER, "§a모서리 1", c -> { run(p, "ya arena pos1"); openArena(p); }, "서 있는 곳을 첫 번째 모서리로 정해요.", "§8명령어: /ya arena pos1");
+        put(s, 15, Material.BLUE_BANNER, "§a모서리 2", c -> { run(p, "ya arena pos2"); openArena(p); }, "서 있는 곳을 두 번째 모서리로 정해요.", "§7둘 다 정하면 경기장이 돼요.", "§8명령어: /ya arena pos2");
+        put(s, 16, Material.TNT, "§c경기장 설정 초기화", c -> confirm(p, "경기장 설정 초기화", "직접 정한 경기장을 지우고 자동 탐색으로 돌아가요.", "ya arena reset", this::openArena), "직접 정한 경기장을 지워요.", "§7한 번 더 물어봐요.", "§8명령어: /ya arena reset");
+        // 2줄: 꼭짓점·저장
+        label(s, 18, "꼭짓점·저장");
+        int vn = ar.vertexList().size();
+        put(s, 19, Material.YELLOW_BANNER, "§a지금 위치를 꼭짓점 " + (vn + 1) + "로", c -> { run(p, "ya arena pos" + (vn + 1)); openArena(p); }, "서 있는 곳을 다음 꼭짓점으로 찍어요.", "§72개면 사각형, 4개 이상이면 다각형 (가로·세로 변만)", "§8명령어: /ya arena pos<번호>");
+        put(s, 20, Material.FILLED_MAP, "§f경기장 꼭짓점 목록 (" + vn + "개)", c -> openVertices(p), "찍은 꼭짓점을 보고 지울 수 있어요.", "§e클릭: 목록 열기");
+        String cur = ar.current();
+        put(s, 21, Material.MAP, "§f저장한 경기장 (" + ar.savedNames().size() + "개)", c -> openSaved(p), "§f지금 쓰는 경기장: §e" + (cur != null ? cur : "저장 안 한 설정"), "누르면 불러오고, Shift+누르면 지워요.", "지금 꼭짓점을 이름으로 저장할 수도 있어요.", "§e클릭: 목록 열기");
+        // 3줄: 시작 위치·스폰
+        label(s, 27, "시작 위치·스폰");
         String sp = plugin.getConfig().getString("시작위치방식", "random");
         List<String> spEn = List.of("random", "spawn", "points"), spKo = List.of("무작위", "스폰", "지정");
         int spI = Math.max(0, spEn.indexOf(sp)), spN = plugin.getConfig().getStringList("시작위치목록").size();
-        put(s, 37, Material.COMPASS, "§e시작 위치: " + spKo.get(spI), c -> { run(p, "ya startpos " + spEn.get((spI + 1) % 3)); openArena(p); }, "누르면 무작위 → 스폰 → 지정 순서로 바뀌어요.", "§7지정: 저장한 위치에 한 사람(팀)씩, 남으면 무작위");
-        put(s, 38, Material.LIME_BANNER, "§a지금 위치를 시작 위치로 추가", c -> { run(p, "ya startpos add"); openArena(p); }, "서 있는 곳과 바라보는 방향을 저장해요.", "§7저장한 위치 " + spN + "개");
-        int vn = plugin.arena().vertexList().size();
-        put(s, 40, Material.YELLOW_BANNER, "§a지금 위치를 꼭짓점 " + (vn + 1) + "로", c -> { run(p, "ya arena pos" + (vn + 1)); openArena(p); }, "서 있는 곳을 다음 꼭짓점으로 찍어요.", "§72개면 사각형, 4개 이상이면 다각형 (가로·세로 변만)");
-        String cur = plugin.arena().current();
-        put(s, 42, Material.MAP, "§f저장한 경기장 (" + plugin.arena().savedNames().size() + "개)", c -> openSaved(p), "§f지금 쓰는 경기장: §e" + (cur != null ? cur : "저장 안 한 설정"), "누르면 불러오고, Shift+누르면 지워요.", "지금 꼭짓점을 이름으로 저장할 수도 있어요.");
-        put(s, 43, Material.RED_BED, "§a여기를 스폰으로", c -> { run(p, "ya setspawn"); openArena(p); }, "지금 서 있는 자리 그대로(방향 빼고) 월드 스폰으로 정해요.", "처음 접속·리스폰·종료 이동·최종 구역 기본값이 여기를 써요.");
-        put(s, 41, Material.FILLED_MAP, "§f경기장 꼭짓점 목록 (" + vn + "개)", c -> openVertices(p), "찍은 꼭짓점을 보고 지울 수 있어요.");
-        put(s, 39, Material.PAPER, "§f시작 위치 목록 (" + spN + "개)", c -> openPoints(p), "저장한 위치를 보고 지울 수 있어요.", "§7채팅으로 보기: /ya startpos list");
-        boolean lv = plugin.arena().levelOn();
-        sw(s, p, 12, "자기장", "border", plugin.arena().zoneOn(), true, "끄면 경기장 벽·자기장 축소·최종 장소 모으기 없이 진행해요. 다음 게임부터 적용돼요.", this::openArena);
-        sw(s, p, 21, "자기장 레벨", "border level", lv, true, "켜면 레벨 수만큼 줄어들고 마지막에는 최종 구역 크기까지 줄어요. 끄면 config 축소단계대로.", this::openArena);
-        num(s, 23, Material.BLAZE_POWDER, "자기장 레벨 (줄어드는 횟수)", plugin.arena().level(), "", 1, 3, 1, v -> run(p, "ya border level " + Math.min(10, v)), () -> openArena(p), "좌클릭 +1, 우클릭 -1 (1~10, 기본 3)");
-        sw(s, p, 29, "최종 크기면 이동 생략", "border skiptp", plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true), true, "최종 인원이 되기 전에 자기장이 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않아요.", this::openArena);
-        num(s, 33, Material.TARGET, "최종 구역 한 변", plugin.getConfig().getInt("최종구역.크기", 40), "", 5, 20, 10, v -> run(p, "ya final size " + Math.min(500, v)), () -> openArena(p), "좌클릭 +5, 우클릭 -5, Shift 는 ±20. 10~500, 기본 40.");
-        put(s, 32, Material.TNT, "§c최종 장소 초기화", c -> confirm(p, "최종 장소 초기화", "최종 장소를 월드 스폰으로 되돌려요.", "ya final reset", this::openArena), "월드 스폰으로 되돌려요.");
+        put(s, 28, Material.COMPASS, "§e시작 위치: §a" + spKo.get(spI), c -> { run(p, "ya startpos " + spEn.get((spI + 1) % 3)); openArena(p); }, "누르면 무작위 → 스폰 → 지정 순서로 바뀌어요.", "§7지정: 저장한 위치에 한 사람(팀)씩, 남으면 무작위", "§e클릭: 바꾸기", "§8명령어: /ya startpos random|spawn|points");
+        put(s, 29, Material.LIME_BANNER, "§a지금 위치를 시작 위치로 추가", c -> { run(p, "ya startpos add"); openArena(p); }, "서 있는 곳과 바라보는 방향을 저장해요.", "§7저장한 위치 " + spN + "개", "§8명령어: /ya startpos add [이름]");
+        put(s, 30, Material.PAPER, "§f시작 위치 목록 (" + spN + "개)", c -> openPoints(p), "저장한 위치를 보고 지울 수 있어요.", "§e클릭: 목록 열기", "§8명령어: /ya startpos list");
+        put(s, 32, Material.RED_BED, "§a여기를 스폰으로", c -> { run(p, "ya setspawn"); openArena(p); }, "지금 서 있는 자리 그대로(방향 빼고) 월드 스폰으로 정해요.", "처음 접속·리스폰·종료 이동·최종 구역 기본값이 여기를 써요.", "§8명령어: /ya setspawn");
+        nav(s, p, this::openMain);
+        show(p, s);
+    }
+
+    /** 1.0.3: 자기장·최종 장소는 따로 한 화면 */
+    private void openZone(Player p) {
+        Screen s = screen("관리자 - 자기장·최종 장소");
+        ArenaManager ar = plugin.arena();
+        label(s, 9, "자기장");
+        sw(s, p, 10, "자기장", "border", ar.zoneOn(), true, "끄면 경기장 벽·자기장 축소·최종 장소 모으기 없이 진행해요. 다음 게임부터 적용돼요.", this::openZone);
+        sw(s, p, 11, "자기장 레벨", "border level", ar.levelOn(), true, "켜면 레벨 수만큼 줄어들고 마지막에는 최종 구역 크기까지 줄어요. 끄면 config 축소단계대로.", this::openZone);
+        num(s, 12, Material.BLAZE_POWDER, "자기장 레벨 (줄어드는 횟수)", ar.level(), "", 1, 3, 1, v -> run(p, "ya border level " + Math.min(10, v)), () -> openZone(p), "1~10, 기본 3", "§8명령어: /ya border level <1~10>");
+        sw(s, p, 13, "최종 크기면 이동 생략", "border skiptp", plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true), true, "최종 인원이 되기 전에 자기장이 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않아요.", this::openZone);
+        label(s, 18, "최종 장소");
+        put(s, 19, Material.BEACON, "§a최종 장소를 여기로", c -> { run(p, "ya final"); openZone(p); }, "서 있는 곳이 마지막 싸움터가 돼요.", "§7지금 자기장 기준: §f" + ar.baseText(p.getWorld()), "§8(최종 장소 → 경기장 중심 → 스폰 순서)", "§8명령어: /ya final");
+        int need = plugin.getConfig().getInt("최종구역.발동인원", 2);
+        put(s, 20, Material.PLAYER_HEAD, "§e최종 장소로 모이는 인원: " + (need < 2 ? "§c끔" : "§a" + need + "명"), c -> {
+            run(p, "ya final count " + (!c.isRightClick() ? Math.max(2, need + 1) : need <= 2 ? 0 : need - 1));
+            openZone(p);
+        }, "생존자가 이 수 이하가 되면 모여요.", "§f현재: §a" + (need < 2 ? "끔" : need + "명"), "§e좌클릭 +1, 우클릭 -1", "§72명에서 더 줄이면 꺼져요.", "§8명령어: /ya final count <수>");
+        num(s, 21, Material.TARGET, "최종 구역 한 변", plugin.getConfig().getInt("최종구역.크기", 40), "칸", 5, 20, 10, v -> run(p, "ya final size " + Math.min(500, v)), () -> openZone(p), "10~500, 기본 40.", "§8명령어: /ya final size <칸>");
+        put(s, 23, Material.TNT, "§c최종 장소 초기화", c -> confirm(p, "최종 장소 초기화", "최종 장소를 월드 스폰으로 되돌려요.", "ya final reset", this::openZone), "월드 스폰으로 되돌려요.", "§7한 번 더 물어봐요.", "§8명령어: /ya final reset");
         nav(s, p, this::openMain);
         show(p, s);
     }
@@ -335,6 +362,20 @@ public class MenuGui implements Listener {
     }
 
     // ---------- 도우미 ----------
+    /** 1.0.3: 줄 이름표 (누를 수 없음). 노란 유리, 관리자 줄은 빨간 유리 */
+    private void label(Screen s, int slot, String name) {
+        boolean red = name.startsWith("§c");
+        put(s, slot, red ? Material.RED_STAINED_GLASS_PANE : Material.YELLOW_STAINED_GLASS_PANE, (red ? "§c" : "§6") + "▶ " + name.replaceAll("§.", ""), null, "§7이 줄: " + name.replaceAll("§.", ""));
+    }
+
+    /** 설명(why) 다음에 고정 줄을 붙임. 설명 중 §8명령어 줄은 맨 끝으로 */
+    private static String[] lines(String[] why, String... more) {
+        List<String> l = new ArrayList<>(), c = new ArrayList<>();
+        for (String w : why) (w != null && w.startsWith("§8명령어") ? c : l).add(w);
+        l.addAll(List.of(more)); l.addAll(c);
+        return l.toArray(new String[0]);
+    }
+
     private static int pages(int n) { return Math.max(1, (n + PER_PAGE - 1) / PER_PAGE); }
 
     /** 관전자 이동: 살아 있는 참가자 머리, 누르면 그 자리로 (관전자 그대로). 45명씩 */

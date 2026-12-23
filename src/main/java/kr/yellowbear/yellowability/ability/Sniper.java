@@ -14,7 +14,7 @@ import org.bukkit.util.Vector;
 public class Sniper extends Ability {
     public Sniper() {
         super("sniper", "저격수", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
-                "활을 끝까지 당겨 쏘면 화살이 떨어지지 않고 아주 빠르게 날아가 피해 16, 머리를 맞히면 헤드샷 피해 20. 덜 당기면 일반 화살", "활 피해 20% 증가");
+                "활을 끝까지 당겨 쏘면 화살이 떨어지지 않고 아주 빠르게 날아가 피해 13, 머리를 맞히면 헤드샷 피해 17. 덜 당기면 일반 화살", "활 피해 20% 증가");
     }
 
     @Override
@@ -45,8 +45,8 @@ public class Sniper extends Ability {
     public void onShotDamage(Player p, Projectile proj, EntityDamageByEntityEvent e) {
         if (proj.hasMetadata("ya_snipe")) {
             boolean head = e.getEntity() instanceof org.bukkit.entity.LivingEntity t && proj.getLocation().getY() >= t.getEyeLocation().getY() - 0.3; // 눈높이 조금 아래부터 머리 (웅크리기·수영도 실제 눈높이로)
-            e.setDamage(head ? 20 : 16);
-            if (head) { p.sendMessage("§c헤드샷! §f" + e.getEntity().getName() + " §7(20)"); p.playSound(p.getLocation(), Sound.ENTITY_ARROW_HIT_PLAYER, 1f, 1.6f); }
+            e.setDamage(head ? 17 : 13);
+            if (head) { p.sendMessage("§c헤드샷! §f" + e.getEntity().getName() + " §7(17)"); p.playSound(p.getLocation(), Sound.ENTITY_ARROW_HIT_PLAYER, 1f, 1.6f); }
         }
         else if (proj instanceof AbstractArrow) e.setDamage(e.getDamage() * 1.2);
     }

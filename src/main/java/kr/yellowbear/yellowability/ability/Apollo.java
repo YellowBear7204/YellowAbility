@@ -15,7 +15,7 @@ import java.util.*;
 public class Apollo extends Ability {
     public Apollo() {
         super("apollo", "아폴론", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0, org.bukkit.Material.BOW,
-                "활로 쏘는 모든 화살이 태양 화살: 맞은 적에게 추가 피해 6 + 불 5초. 낮에 하늘이 보이는 곳에 있으면 재생 I", SAME);
+                "활로 쏘는 모든 화살이 태양 화살: 맞은 적에게 추가 피해 3 + 불 5초. 낮에 하늘이 보이는 곳에 있으면 재생 I", SAME);
     }
 
     @Override
@@ -48,7 +48,7 @@ public class Apollo extends Ability {
         at.getWorld().playSound(at, Sound.ITEM_FIRECHARGE_USE, 1.2f, 0.7f);
         Bukkit.getScheduler().runTask(plugin(), () -> { // 화살 자체의 피해가 들어간 다음에
             if (!holds(p)) return;
-            if (e.getHitEntity() instanceof LivingEntity t && hurt(p, t, 6)) t.setFireTicks(Math.max(t.getFireTicks(), 100));
+            if (e.getHitEntity() instanceof LivingEntity t && hurt(p, t, 3)) t.setFireTicks(Math.max(t.getFireTicks(), 100));
         });
     }
 

@@ -864,10 +864,7 @@ public class GameManager {
         p.setGameMode(GameMode.SURVIVAL);
         attackDelay(p);
         if (plugin.getConfig().getBoolean("인벤세이브", false)) return;
-        giveAbilityItems(p); // 활·곡괭이·철퇴 등 능력이 기본으로 주는 아이템
-        var a = plugin.abilities().of(p);
-        if (a != null && a.kind != kr.yellowbear.yellowability.ability.Kind.PASSIVE && a.giveItems().isEmpty() && a.item != null && !p.getInventory().contains(a.item))
-            p.getInventory().addItem(new ItemStack(a.item, 1)); // 철괴·금괴로 쓰는 능력: 쓸 수 있게 1개
+        giveAbilityItems(p); // 1.0.3: 철괴·금괴가 아닌 아이템으로 쓰는 능력(활·곡괭이·철퇴 등)만. 철괴·금괴 능력은 따로 주지 않음
     }
 
     /** 길동무처럼 "곧 한 명 더 죽을" 때 우승 판정을 잠시 미룸 (1:1에서 처치자가 먼저 우승 처리되지 않게) */
@@ -912,11 +909,15 @@ public class GameManager {
             String title = t != null ? TEAM_COLORS[t] + gameTeamNames[t] + "팀 우승!" : "§6" + who + " 우승!";
             Msg.titleAll("§l" + title, "§f축하합니다!");
             Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━━━━━━━━━");
-            Bukkit.broadcastMessage("  §e§l축하합니다! §f" + (t != null ? TEAM_COLORS[t] + gameTeamNames[t] + "팀 §f(" + who + ")" : "§e" + who) + "§f 최후의 승리!");
+            // 1.0.3: 개인전 "축하합니다! N님! 최후의 승리! 능력: 능력(등급 Rank)" + "N님 전적: N 킬 · N 어시스트". 팀전은 팀 줄 다음에 팀원마다 두 줄
+            if (t != null) Bukkit.broadcastMessage("  §e§l축하합니다! " + TEAM_COLORS[t] + "§l" + gameTeamNames[t] + "팀§e! 최후의 승리!");
             for (UUID w : winners) {
                 Player p = Bukkit.getPlayer(w);
                 Ability a = p != null ? plugin.abilities().of(p) : null;
-                Bukkit.broadcastMessage("  §e" + names.get(w) + " · 능력 " + (a != null ? a.name() : "?") + " · 처치 " + kills.getOrDefault(w, 0) + " · 어시스트 " + assists.getOrDefault(w, 0));
+                String ab = a != null ? "능력: §b" + a.name() + "§e(" + a.rankText() + "§e)" : "능력: §7?";
+                if (t == null) Bukkit.broadcastMessage("  §e§l축하합니다! §a" + names.get(w) + "§e님! 최후의 승리! " + ab);
+                else Bukkit.broadcastMessage("  §a" + names.get(w) + "§e님! " + ab);
+                Bukkit.broadcastMessage("  §a" + names.get(w) + "§e님 전적: " + kills.getOrDefault(w, 0) + " 킬 · " + assists.getOrDefault(w, 0) + " 어시스트");
             }
             Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━━━━━━━━━");
             for (UUID w : winners) {

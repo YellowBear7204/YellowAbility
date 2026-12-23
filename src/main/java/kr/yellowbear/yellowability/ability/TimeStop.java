@@ -12,7 +12,7 @@ import java.util.List;
 public class TimeStop extends Ability {
     public TimeStop() {
         super("timestop", "시간 정지", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 90, 3,
-                "모든 적 플레이어를 3초 동안 완전히 멈춰 세움 (무방비 상태, 맞아도 밀리지 않음). 몹은 주변 10칸만", null);
+                "모든 적 플레이어를 3초 동안 완전히 멈춰 세움 (무방비 상태, 맞아도 밀리지 않음). 몹은 주변 10칸만. 쓰면 모두에게 \"(닉네임)님이 시간을 멈췄습니다.\" 알림", null);
     }
 
     @Override
@@ -21,6 +21,7 @@ public class TimeStop extends Ability {
         all.removeIf(t -> t instanceof Player);
         for (Player q : Bukkit.getOnlinePlayers()) if (hostile(p, q)) all.add(q);
         TimeLock.lock(p, all, duration() * 20);
+        Bukkit.broadcastMessage("§a" + p.getName() + "§f님이 시간을 멈췄습니다."); // 1.0.3: 전체 알림
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BELL_RESONATE, 1.5f, 0.5f);
         return true;
     }
