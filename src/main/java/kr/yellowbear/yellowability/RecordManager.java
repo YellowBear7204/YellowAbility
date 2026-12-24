@@ -63,6 +63,12 @@ public class RecordManager {
     /** 예전 능력사용.<이름> → 능력횟수.<id> (한 번만). 지금 없는 능력(예: 마법사)은 옮기지 않음 */
     private void migrate(String id) {
         String base = "플레이어." + id + ".";
+        // 1.3.0: 옛 id(star·timestop) 로 쌓인 횟수·최근 경기를 새 id 로 옮김
+        for (Map.Entry<String, String> r : kr.yellowbear.yellowability.AbilityManager.RENAMED.entrySet()) {
+            String oc = base + "능력횟수." + r.getKey(), orr = base + "능력최근." + r.getKey();
+            if (data.contains(oc)) { data.set(base + "능력횟수." + r.getValue(), data.getInt(base + "능력횟수." + r.getValue()) + data.getInt(oc)); data.set(oc, null); }
+            if (data.contains(orr)) { data.set(base + "능력최근." + r.getValue(), Math.max(data.getInt(base + "능력최근." + r.getValue()), data.getInt(orr))); data.set(orr, null); }
+        }
         if (data.getBoolean(base + "능력이전")) return;
         ConfigurationSection old = data.getConfigurationSection(base + "능력사용");
         if (old != null) for (String n : old.getKeys(false)) {

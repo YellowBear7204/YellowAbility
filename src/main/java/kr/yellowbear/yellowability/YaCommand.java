@@ -320,7 +320,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 onOff(s, args, "배고픔 고정", "배고픔고정사용", now, "배고픔이 " + Math.min(20, plugin.getConfig().getInt("배고픔고정", 19)) + "에서 줄지 않아요.", "배고픔이 원래 마크처럼 줄어요.", false);
                 plugin.game().keepFood();
             }
-            case "reload" -> { plugin.reloadConfig(); Msg.send(s, "§aconfig.yml 을 다시 읽었어요."); }
+            case "reload" -> { plugin.reloadConfig(); plugin.abilities().migrateIds(); Msg.send(s, "§aconfig.yml 을 다시 읽었어요."); }
             default -> {}
         }
     }

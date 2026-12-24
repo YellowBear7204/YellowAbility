@@ -41,6 +41,7 @@ public class AbilityManager {
         this.plugin = plugin;
         counts = new Countdown(plugin);
         registerAll();
+        migrateIds(); // 1.3.0
     }
 
     /** 새 능력은 여기에 한 줄 추가 */
@@ -141,12 +142,37 @@ public class AbilityManager {
         register(new NightVampire()); // 1.2.0
         register(new MasterYi()); // 1.2.0
         register(new Yasuo()); // 1.2.0
+        register(new kr.yellowbear.yellowability.ability.Jax()); // 1.3.0
+        register(new kr.yellowbear.yellowability.ability.Shotgun()); // 1.3.0
+        register(new kr.yellowbear.yellowability.ability.Summoner()); // 1.3.0
+        register(new kr.yellowbear.yellowability.ability.Flash()); // 1.3.0
     }
 
     private void register(Ability a) { registry.put(a.id, a); }
 
     /** 이름이 바뀐 능력의 옛 id·이름 (설정 파일 호환) */
-    private static final Map<String, String> OLD = Map.of("earthfist", "uppercut", "대지주먹", "uppercut", "메테오", "star", "시간정지", "timestop"); // 1.2.1: 메테오 → 운석, 시간 정지 → 크로노스
+    private static final Map<String, String> OLD = Map.of("earthfist", "uppercut", "대지주먹", "uppercut", "메테오", "meteorite", "시간정지", "chronos", "star", "meteorite", "timestop", "chronos"); // 1.3.0: 영어 id star → meteorite, timestop → chronos
+    /** 1.3.0: id 가 바뀐 능력 (옛 id → 새 id). 설정·기록에 남은 옛 id 를 옮길 때 씀 */
+    public static final Map<String, String> RENAMED = Map.of("star", "meteorite", "timestop", "chronos");
+
+    /** 1.3.0: config 의 능력끄기·능력표시이름에 남은 옛 id 를 새 id 로 옮김 */
+    public void migrateIds() {
+        var c = plugin.getConfig();
+        boolean changed = false;
+        List<String> off = c.getStringList("능력끄기"), now = new ArrayList<>();
+        for (String s : off) { String n = RENAMED.getOrDefault(s.toLowerCase(Locale.ROOT), s); if (!now.contains(n)) now.add(n); }
+        if (!now.equals(off)) { c.set("능력끄기", now); changed = true; }
+        for (Map.Entry<String, String> e : RENAMED.entrySet()) {
+            String from = "능력표시이름." + e.getKey(), to = "능력표시이름." + e.getValue();
+            if (!c.contains(from, true)) continue;
+            String v = c.getString(from, "");
+            c.set(from, null);
+            if (v != null && !v.isBlank() && c.getString(to, "").isBlank()) c.set(to, v);
+            else if (!c.contains(to, true)) c.set(to, "");
+            changed = true;
+        }
+        if (changed) plugin.saveConfig();
+    } // 1.2.1: 메테오 → 운석, 시간 정지 → 크로노스
 
     public Collection<Ability> all() { return registry.values(); }
 

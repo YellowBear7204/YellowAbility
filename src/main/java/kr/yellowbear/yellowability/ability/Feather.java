@@ -6,10 +6,10 @@ import org.bukkit.potion.PotionEffectType;
 
 import java.util.Map;
 
-/** 경량화 (F): 몸이 가벼움 */
+/** 경량화 (F): 몸이 가벼움 (1.3.0: 낙하 피해 감소 30% → 15%) */
 public class Feather extends Ability {
     public Feather() {
-        super("feather", "경량화", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0, "점프 강화 I·신속 I 상시, 낙하 피해 30% 감소", SAME);
+        super("feather", "경량화", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0, "점프 강화 I·신속 I 상시, 낙하 피해 15% 감소", SAME);
     }
 
     @Override
@@ -17,6 +17,6 @@ public class Feather extends Ability {
 
     @Override
     public void onDamaged(Player p, EntityDamageEvent e) {
-        if (e.getCause() == EntityDamageEvent.DamageCause.FALL) e.setDamage(e.getDamage() * 0.7);
+        if (e.getCause() == EntityDamageEvent.DamageCause.FALL) e.setDamage(e.getDamage() * 0.85); // 1.3.0: 30% → 15% 감소
     }
 }

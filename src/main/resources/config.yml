@@ -106,13 +106,13 @@
 능력표시이름:
   zeus: ""         # GOD 제우스
   lastbell: ""     # GOD 종말의 종소리
-  timestop: ""     # GOD 크로노스
+  chronos: ""      # GOD 크로노스 (1.2.1까지 id timestop)
   judge: ""        # GOD 심판자
   sniper: ""       # L 저격수
   dimension: ""    # SS 차원 도약
   poseidon: ""     # L 포세이돈
   blackhole: ""    # L 블랙홀
-  star: ""         # L 운석
+  meteorite: ""    # L 운석 (1.2.1까지 id star)
   phoenix: ""      # L 불사조
   athena: ""       # SS 아테나
   hera: ""         # L 헤라

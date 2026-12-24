@@ -11,7 +11,7 @@ import java.util.List;
 /** 크로노스 (GOD, 1.2.1 전 이름 시간 정지): 모든 적 플레이어(거리 무관)와 주변 몹을 잠시 멈춰 세움 */
 public class TimeStop extends Ability {
     public TimeStop() {
-        super("timestop", "크로노스", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 90, 3,
+        super("chronos", "크로노스", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 90, 3,
                 "모든 적 플레이어를 3초 동안 완전히 멈춰 세움 (무방비 상태, 맞아도 밀리지 않음). 몹은 주변 10칸만. 쓰면 모두에게 \"(닉네임)님이 시간을 멈췄습니다.\" 알림", null);
     }
 

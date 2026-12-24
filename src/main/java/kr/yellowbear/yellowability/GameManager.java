@@ -696,7 +696,7 @@ public class GameManager {
         var list = a.giveItems();
         for (int i = 0; i < list.size(); i++) {
             ItemStack it = list.get(i);
-            boolean tool = i == 0 && it.getAmount() == 1; // 첫 칸은 도구 (검이면 어떤 검이든 있으면 됨)
+            boolean tool = i == 0 && it.getAmount() == 1 && a.usesItem(it.getType()); // 1.3.0: 발동 아이템일 때만 (소환술사 표지판은 철괴와 따로 셈) // 첫 칸은 도구 (검이면 어떤 검이든 있으면 됨)
             int have = 0;
             boolean bound = BoundItems.bound(it); // 1.2.1: 묶인 아이템은 같은 묶인 아이템만 셈 (보통 다이아는 따로)
             for (ItemStack x : p.getInventory().getContents()) if (x != null && (bound ? BoundItems.bound(x) && x.getType() == it.getType() : x.getType() == it.getType() || tool && a.usesItem(x.getType()))) have += x.getAmount();
