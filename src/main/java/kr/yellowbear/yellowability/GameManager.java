@@ -130,8 +130,15 @@ public class GameManager {
 
     /** 경기 참가자가 피해를 받지 않는 단계(추첨·준비·종료) */
     public boolean invincible(Player p) {
+        if (state == State.BATTLE) { Long u = finalSafe.get(p.getUniqueId()); if (u != null && u > System.currentTimeMillis()) return true; } // 1.2.1: 최종 장소 이동 뒤 3초
         return isParticipant(p) && (state == State.LOADING || state == State.DRAW || state == State.PREP || state == State.ENDING);
     }
+
+    /** 1.2.1: 최종 장소로 옮긴 사람의 무적 끝 시각 */
+    private final Map<UUID, Long> finalSafe = new HashMap<>();
+    /** 1.2.1: 최종 장소 이동 10초 기다리는 중 */
+    private boolean finalPending;
+    public static final int FINAL_WAIT = 10, FINAL_SAFE = 3;
 
     // ===================== 시작 =====================
 
@@ -159,14 +166,14 @@ public class GameManager {
             snapshots.get(p.getUniqueId()).keep(plugin.guard(), p.getUniqueId());
         }
         plugin.guard().save();
-        initialCount = players.size(); finalSkipSaid = false;
+        initialCount = players.size(); finalSkipSaid = false; finalPending = false; finalSafe.clear();
         state = State.LOADING;
         plugin.rules().deathText(false); // 1.0.1: 게임 중에는 플러그인 처치 문구만
         plugin.restore().start();
         locked = false;
         Msg.all("§a잠시 후 게임을 시작합니다." + (practice ? " §7(혼자 연습 모드: 기록 안 남음)" : ""));
         int no1 = ++matchNo;
-        // 1.1.1 시작 안내 순서: 잠시 후 → 1초 → 참가자 명단 → 3초 → 경기장 → 2초 → 플러그인 정보 → 3초 → (팀전: 팀 배정 → 3초) → 능력 초기화 및 추첨 중... → 3초 → 추첨
+        // 1.2.1 시작 안내 순서 (3초 간격은 모두 2초로): 잠시 후 → 1초 → 참가자 명단 → 2초 → 경기장 → 2초 → 플러그인 정보 → 2초 → 총·활성화된 능력 개수 → 2초 → (팀전: 팀 배정 → 2초) → 능력 초기화 및 추첨 중... → 2초 → 추첨
         String[] arenaLine = {null}; boolean[] arenaDue = {false};
         Runnable after = () -> later(40, () -> {
             if (state != State.LOADING || no1 != matchNo) return;
@@ -176,13 +183,18 @@ public class GameManager {
             Runnable drawing = () -> {
                 if (state != State.LOADING || no1 != matchNo) return;
                 Msg.all("§e능력 초기화 및 추첨 중...");
-                later(60, () -> { if (state == State.LOADING && no1 == matchNo) beginDraw(); });
+                later(40, () -> { if (state == State.LOADING && no1 == matchNo) beginDraw(); });
             };
-            later(60, () -> {
+            later(40, () -> { // 1.2.1: 제작자 2초 뒤 능력 개수 (활성화 = 금지 뺀 수)
                 if (state != State.LOADING || no1 != matchNo) return;
-                if (!teamMode) { drawing.run(); return; }
-                makeTeams(players.stream().filter(p -> alive.contains(p.getUniqueId())).toList());
-                later(60, drawing);
+                Bukkit.broadcastMessage("§f총 능력 개수: §e" + plugin.abilities().all().size() + "개");
+                Bukkit.broadcastMessage("§f활성화된 능력 개수: §e" + plugin.abilities().enabled().size() + "개");
+                later(40, () -> {
+                    if (state != State.LOADING || no1 != matchNo) return;
+                    if (!teamMode) { drawing.run(); return; }
+                    makeTeams(players.stream().filter(p -> alive.contains(p.getUniqueId())).toList());
+                    later(40, drawing);
+                });
             });
         });
         Runnable showArena = () -> { // 경기장 탐색이 늦으면 준비된 뒤에 이어감
@@ -201,7 +213,7 @@ public class GameManager {
             for (Player p : Bukkit.getOnlinePlayers()) if (excluded.contains(p.getUniqueId())) obs.add(p.getName());
             if (!obs.isEmpty()) Bukkit.broadcastMessage("§7관전: " + String.join(", ", obs));
             Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━");
-            later(60, () -> { arenaDue[0] = true; showArena.run(); });
+            later(40, () -> { arenaDue[0] = true; showArena.run(); });
         });
         plugin.arena().prepare(world, desc -> {
             if (state != State.LOADING || no1 != matchNo) return;
@@ -351,13 +363,19 @@ public class GameManager {
             plugin.abilities().assign(p, pick(null));
             showDraw(p);
         }
-        int wait = plugin.getConfig().getInt("추첨.확정대기시간", 180), every = plugin.getConfig().getInt("추첨.확정안내간격", 15);
+        int wait = confirmWait(plugin), every = plugin.getConfig().getInt("추첨.확정안내간격", 1) == 0 ? 0 : remindEvery(wait); // 1.2.1: 안내 간격 = 대기 시간 ÷ 6 (내림, 최소 5초), 확정안내간격 0 이면 안 보냄
         Msg.all(chooseLine(wait)); // 1.2.0 문구
         if (every > 0) for (int s = every; s < wait; s += every) { final int left = wait - s; later(s * 20, () -> remind(left)); }
         later(wait * 20, this::confirmRest);
     }
 
-    /** 아직 확정 안 한 사람이 있으면 확정안내간격마다 알림 */
+    /** 1.2.1: 능력 확정 대기 시간 범위 */
+    public static final int CONFIRM_MIN = 30, CONFIRM_MAX = 600;
+    public static int confirmWait(YellowAbility pl) { return Math.max(CONFIRM_MIN, Math.min(CONFIRM_MAX, pl.getConfig().getInt("추첨.확정대기시간", 180))); }
+    /** 1.2.1: 안내 간격 = 대기 시간 ÷ 6 (내림), 최소 5초 */
+    public static int remindEvery(int wait) { return Math.max(5, wait / 6); }
+
+    /** 아직 확정 안 한 사람이 있으면 (대기 시간 ÷ 6)초마다 알림 */
     private void remind(int left) {
         if (state != State.DRAW || locked) return;
         Msg.all(chooseLine(left)); // 1.2.0: 그때 남은 초
@@ -387,8 +405,12 @@ public class GameManager {
     }
 
     /** 무작위 능력 하나 (가능하면 다른 사람과 겹치지 않게, except 는 제외) */
+    /** 1.2.1 시험용(콘솔 /ya drawtest <n>): 추첨을 n 번 돌린 능력별 횟수 */
+    public Map<Ability, Integer> drawTest(int n) { Map<Ability, Integer> m = new LinkedHashMap<>(); for (int i = 0; i < n; i++) m.merge(pick(null), 1, Integer::sum); return m; }
+
     private Ability pick(Ability except) {
-        List<Ability> pool = new ArrayList<>(plugin.abilities().enabled());
+        List<Ability> pool = new ArrayList<>(plugin.abilities().enabled()); // 1.2.1: 금지한 능력은 추첨·재추첨에 안 나옴
+        if (pool.isEmpty()) pool = new ArrayList<>(plugin.abilities().all()); // 모두 금지할 수는 없지만 혹시 config 로 다 넣었을 때
         if (except != null && pool.size() > 1) pool.remove(except);
         if (!plugin.getConfig().getBoolean("추첨.중복허용")) {
             List<Ability> free = new ArrayList<>(pool);
@@ -472,18 +494,18 @@ public class GameManager {
         if (state != State.DRAW || locked || !waiting().isEmpty()) return;
         locked = true;
         cancelTasks();
-        later(60, () -> {
+        later(40, () -> { // 1.2.1: 3초 → 2초
             Msg.all("§a모든 플레이어가 능력을 확정했습니다.");
             Msg.all("§f잠시 후 게임이 시작됩니다.");
         });
         for (int i = 0; i < 5; i++) {
             int s = 5 - i;
-            later(120 + i * 20, () -> {
+            later(80 + i * 20, () -> { // 1.2.1: 확정 알림 2초 뒤부터 5초 세기 (1초 간격 그대로)
                 Msg.all("§e" + s + "초 전");
                 for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
             });
         }
-        later(220, this::beginPrep);
+        later(180, this::beginPrep);
     }
 
     // ===================== 준비 =====================
@@ -676,10 +698,12 @@ public class GameManager {
             ItemStack it = list.get(i);
             boolean tool = i == 0 && it.getAmount() == 1; // 첫 칸은 도구 (검이면 어떤 검이든 있으면 됨)
             int have = 0;
-            for (ItemStack x : p.getInventory().getContents()) if (x != null && (x.getType() == it.getType() || tool && a.usesItem(x.getType()))) have += x.getAmount();
+            boolean bound = BoundItems.bound(it); // 1.2.1: 묶인 아이템은 같은 묶인 아이템만 셈 (보통 다이아는 따로)
+            for (ItemStack x : p.getInventory().getContents()) if (x != null && (bound ? BoundItems.bound(x) && x.getType() == it.getType() : x.getType() == it.getType() || tool && a.usesItem(x.getType()))) have += x.getAmount();
             int need = it.getAmount() - have;
             if (need <= 0) continue;
-            p.getInventory().addItem(new ItemStack(it.getType(), need));
+            ItemStack add = bound ? it.clone() : new ItemStack(it.getType()); add.setAmount(need);
+            p.getInventory().addItem(add);
             got.append(got.length() > 0 ? ", " : "").append(kr.yellowbear.yellowability.ability.Ability.koName(it.getType())).append(" ").append(need).append("개");
         }
         return got.toString();
@@ -775,8 +799,24 @@ public class GameManager {
             if (!finalSkipSaid) { finalSkipSaid = true; Msg.all("§6최종 인원 " + alive.size() + "명! §7자기장이 이미 최종 구역 크기라 이동하지 않아요."); }
             return;
         }
+        if (finalPending) return;
+        // 1.2.1: 바로 옮기지 않고 10초 뒤 이동, 5초부터 카운트, 옮긴 뒤 3초 무적
+        finalPending = true;
+        int no = matchNo;
+        Msg.all("§6" + FINAL_WAIT + "초 뒤 최종 장소로 이동됩니다.");
+        for (int s = 5; s >= 1; s--) { final int left = s; later((FINAL_WAIT - s) * 20, () -> {
+            if (no != matchNo || !running() || plugin.arena().finalStarted()) return;
+            Msg.all("§e" + left + "초 전");
+            for (Player q : Bukkit.getOnlinePlayers()) q.playSound(q.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
+        }); }
+        later(FINAL_WAIT * 20, () -> { finalPending = false; if (no == matchNo && running() && state == State.BATTLE && alive.size() >= 2 && !plugin.arena().finalStarted()) moveToFinal(); });
+    }
+
+    /** 1.2.1: 지금 살아 있는 사람을 최종 장소로 (기다리는 사이 죽은 사람은 빠짐) */
+    private void moveToFinal() {
         Location at = plugin.arena().finalPoint(world);
         Msg.titleAll("§6§l최종 구역!", "§f생존자 " + alive.size() + "명을 최종 장소로 모읍니다");
+        long until = System.currentTimeMillis() + FINAL_SAFE * 1000L;
         int i = 0;
         for (UUID id : alive) {
             Player p = Bukkit.getPlayer(id);
@@ -786,7 +826,10 @@ public class GameManager {
             l.setY(standY(l, at.getBlockY()));
             l.setDirection(at.toVector().subtract(l.toVector()));
             p.teleport(l);
+            finalSafe.put(id, until);
+            p.setFireTicks(0);
         }
+        Msg.all("§a최종 장소로 이동했습니다. §f" + FINAL_SAFE + "초 동안 무적이에요.");
         plugin.arena().startFinal(at);
     }
 
@@ -1010,6 +1053,7 @@ public class GameManager {
 
     private void cleanup(boolean now) {
         cancelTasks();
+        finalPending = false; finalSafe.clear();
         plugin.rules().deathText(true); // 1.0.1: 게임이 끝나면 마크 기본 사망 문구 다시 보임
         plugin.arena().restoreBorder();
         clearEntities();

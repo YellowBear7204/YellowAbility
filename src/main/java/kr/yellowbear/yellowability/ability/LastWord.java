@@ -15,7 +15,7 @@ import java.util.*;
 public class LastWord extends Ability {
     public LastWord() {
         super("lastword", "자폭", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "죽는 순간 크게 폭발: 가까울수록 세게: 한가운데 피해 25에서 멀어질수록 1칸마다 2.5씩 줄어 8칸에서 피해 5 (8칸 밖은 피해 없음), 반경 약 8칸까지 일반 폭발처럼 블록을 부숨 (단단한 블록은 덜 부서지고 흑요석 등은 버팀, 부서진 블록은 아이템으로 떨어짐, 경기가 끝나면 복원)", SAME);
+                "죽는 순간 크게 폭발: 가까울수록 세게: 한가운데 피해 25에서 멀어질수록 1칸마다 2.5씩 줄어 8칸에서 피해 5 (8칸 밖은 피해 없음), 블록이 부서져 구덩이(반지름 8칸, 가운데 깊이 5칸, 가장자리로 갈수록 얕음)가 생김 (기반암은 남음, 부서진 블록은 아이템으로 떨어짐, 경기가 끝나면 복원)", SAME);
     }
 
     @Override
@@ -44,7 +44,7 @@ public class LastWord extends Ability {
             org.bukkit.Bukkit.getScheduler().runTaskLater(plugin(), () -> game.releaseWin(p.getUniqueId()), 2L);
         }
         for (LivingEntity t : enemies(p, R)) hurt(p, t, damageAt(t.getLocation().distance(p.getLocation()))); // 처치는 자폭 능력자에게
-        blast(c);
+        MeteorFire.crater(p.getLocation(), R, DEPTH, 1, LastWord::dropOf); // 1.2.1: 운석처럼 그릇 모양 구덩이 (반지름 8칸, 가운데 깊이 5칸), 부서진 블록은 아이템으로
     }
 
     /** 1.1.1: 블록과 상자 같은 보관함 내용물을 그 자리에 떨어뜨림 */
@@ -55,56 +55,10 @@ public class LastWord extends Ability {
         for (ItemStack it : b.getDrops()) b.getWorld().dropItemNaturally(at, it);
     }
 
-    /** 반경, 폭발 세기 (마크 폭발 계산으로 흙·돌 섞인 땅에서 약 8칸). 1.2.0: 12칸 → 8칸 (세기도 같은 비율 18 → 12) */
+    /** 피해·구덩이 반경 8칸. 1.2.1: 구덩이 가운데 깊이 5칸 (운석과 같은 그릇 모양) */
     private static final int R = 8;
-    private static final float POWER = 12f;
+    private static final int DEPTH = 5;
     /** 1.2.0: 거리에 따라 줄어드는 피해. 0칸 MAX_DAMAGE → R 칸 MIN_DAMAGE (직선), R 밖은 0 */
     static final double MAX_DAMAGE = 25, MIN_DAMAGE = 5;
     static double damageAt(double d) { return d > R ? 0 : MAX_DAMAGE - (MAX_DAMAGE - MIN_DAMAGE) * d / R; }
-    private static final int RAYS_PER_TICK = 1500;
-    private static double[][] rays;
-
-    /** 마크 폭발과 같은 방식: 사방으로 광선을 쏴서, 블록 폭발 저항만큼 힘이 줄며 힘이 남은 블록을 부숨. 폭발 피해·넉백·드롭 없음 */
-    private void blast(org.bukkit.Location c) {
-        if (rays == null) { // 정육면체 겉면 32x32 격자 방향 (마크는 16x16, 범위가 커서 촘촘하게)
-            java.util.List<double[]> l = new java.util.ArrayList<>();
-            int n = 32;
-            for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) for (int z = 0; z < n; z++) {
-                if (x != 0 && x != n - 1 && y != 0 && y != n - 1 && z != 0 && z != n - 1) continue;
-                double dx = x / (n - 1.0) * 2 - 1, dy = y / (n - 1.0) * 2 - 1, dz = z / (n - 1.0) * 2 - 1, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                l.add(new double[]{dx / len * 0.3, dy / len * 0.3, dz / len * 0.3});
-            }
-            rays = l.toArray(new double[0][]);
-        }
-        org.bukkit.World w = c.getWorld();
-        int minY = w.getMinHeight(), maxY = w.getMaxHeight();
-        var restore = plugin().restore();
-        java.util.Random rnd = new java.util.Random();
-        java.util.Set<org.bukkit.block.Block> done = new java.util.HashSet<>();
-        int[] at = {0};
-        org.bukkit.Bukkit.getScheduler().runTaskTimer(plugin(), task -> {
-            int end = Math.min(rays.length, at[0] + RAYS_PER_TICK);
-            for (; at[0] < end; at[0]++) {
-                double[] d = rays[at[0]];
-                float power = POWER * (0.7f + rnd.nextFloat() * 0.6f);
-                double x = c.getX(), y = c.getY(), z = c.getZ();
-                while (power > 0) {
-                    if (y < minY || y >= maxY) break;
-                    double dx = x - c.getX(), dy = y - c.getY(), dz = z - c.getZ();
-                    if (dx * dx + dy * dy + dz * dz > R * R) break;
-                    org.bukkit.block.Block b = w.getBlockAt((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
-                    Material m = b.getType();
-                    if (!m.isAir()) power -= (m.getBlastResistance() + 0.3f) * 0.3f;
-                    if (power > 0 && !m.isAir() && !b.isLiquid() && m.getHardness() >= 0 && done.add(b)) {
-                        restore.recordWithNeighbours(b);
-                        dropOf(b); // 1.1.1: TNT처럼 부서진 블록을 아이템으로 (경기 끝에 떨어진 아이템은 치우고 블록은 복원)
-                        b.setType(Material.AIR, false);
-                    }
-                    x += d[0]; y += d[1]; z += d[2];
-                    power -= 0.22500001f;
-                }
-            }
-            if (at[0] >= rays.length) task.cancel();
-        }, 1L, 1L);
-    }
 }

@@ -1,20 +1,28 @@
 package kr.yellowbear.yellowability;
 
+import kr.yellowbear.yellowability.ability.Ability;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-/** 기록.yml : 플레이어별 우승·처치·참가 수와 경기 기록 */
+/**
+ * 기록.yml : 플레이어별 우승·처치·어시스트·참가 수, 능력별 경기 수와 경기 기록.
+ * 1.2.1: 능력별 경기 수는 id 로 (능력횟수.<id>, 능력최근.<id> = 몇 번째 경기에서 마지막으로 썼는지).
+ * 예전 능력사용.<이름> 은 읽을 때 한 번 id 로 옮기고 (능력이전: true) 원래 값은 그대로 둠.
+ */
 public class RecordManager {
+    private final YellowAbility plugin;
     private final File file;
-    private final YamlConfiguration data;
+    private YamlConfiguration data;
 
     public RecordManager(YellowAbility plugin) {
+        this.plugin = plugin;
         file = new File(plugin.getDataFolder(), "기록.yml");
         data = YamlConfiguration.loadConfiguration(file);
     }
@@ -27,15 +35,21 @@ public class RecordManager {
 
     public void saveMatch(String mode, Map<UUID, String> names, Map<UUID, Integer> kills,
                           Map<UUID, String> abilities, Collection<UUID> winners, long seconds) {
+        int no = data.getInt("경기번호") + 1;
+        data.set("경기번호", no);
         for (Map.Entry<UUID, String> e : names.entrySet()) {
             String base = "플레이어." + e.getKey() + ".";
+            migrate(e.getKey().toString());
             data.set(base + "이름", e.getValue());
             data.set(base + "참가", data.getInt(base + "참가") + 1);
             data.set(base + "처치", data.getInt(base + "처치") + kills.getOrDefault(e.getKey(), 0));
             if (winners.contains(e.getKey())) data.set(base + "우승", data.getInt(base + "우승") + 1);
             String ab = abilities.get(e.getKey());
-            if (ab != null) ab = ab.replace('.', '·'); // 점이 있으면 yml 에서 칸이 나뉨
-            if (ab != null) data.set(base + "능력사용." + ab, data.getInt(base + "능력사용." + ab) + 1);
+            Ability a = ab == null ? null : plugin.abilities().find(org.bukkit.ChatColor.stripColor(ab));
+            if (a != null) {
+                data.set(base + "능력횟수." + a.id, data.getInt(base + "능력횟수." + a.id) + 1);
+                data.set(base + "능력최근." + a.id, no);
+            }
         }
         List<String> win = new ArrayList<>();
         for (UUID w : winners) win.add(names.getOrDefault(w, "?") + "(" + abilities.getOrDefault(w, "?") + ")");
@@ -46,23 +60,53 @@ public class RecordManager {
         save();
     }
 
-    public void show(CommandSender to, String name) {
-        ConfigurationSection s = data.getConfigurationSection("플레이어");
-        if (s != null) for (String id : s.getKeys(false)) {
-            if (!name.equalsIgnoreCase(s.getString(id + ".이름"))) continue;
-            String fav = "-";
-            ConfigurationSection u = s.getConfigurationSection(id + ".능력사용");
-            if (u != null) fav = u.getKeys(false).stream().max(Comparator.comparingInt(u::getInt)).orElse("-");
-            Msg.send(to, "§e" + name + "§f 기록: 우승 " + s.getInt(id + ".우승") + " / 처치 " + s.getInt(id + ".처치")
-                    + " / 참가 " + s.getInt(id + ".참가") + " / 많이 쓴 능력 " + fav);
-            return;
+    /** 예전 능력사용.<이름> → 능력횟수.<id> (한 번만). 지금 없는 능력(예: 마법사)은 옮기지 않음 */
+    private void migrate(String id) {
+        String base = "플레이어." + id + ".";
+        if (data.getBoolean(base + "능력이전")) return;
+        ConfigurationSection old = data.getConfigurationSection(base + "능력사용");
+        if (old != null) for (String n : old.getKeys(false)) {
+            Ability a = plugin.abilities().find(n.replace('·', '.'));
+            if (a == null) a = plugin.abilities().find(n);
+            if (a == null) continue;
+            data.set(base + "능력횟수." + a.id, data.getInt(base + "능력횟수." + a.id) + old.getInt(n));
         }
-        Msg.send(to, "§7" + name + "의 기록이 없어요.");
+        if (data.isConfigurationSection("플레이어." + id)) data.set(base + "능력이전", true);
+    }
+
+    private String idOf(String name) {
+        ConfigurationSection s = data.getConfigurationSection("플레이어");
+        if (s != null) for (String id : s.getKeys(false)) if (name.equalsIgnoreCase(s.getString(id + ".이름"))) return id;
+        return null;
+    }
+
+    /** 가장 많이 경기를 치른 능력 (같으면 최근에 쓴 것) */
+    private Ability favorite(String id) {
+        migrate(id);
+        ConfigurationSection u = data.getConfigurationSection("플레이어." + id + ".능력횟수");
+        if (u == null) return null;
+        String best = null; int n = 0, last = -1;
+        for (String k : u.getKeys(false)) {
+            int c = u.getInt(k), r = data.getInt("플레이어." + id + ".능력최근." + k);
+            if (c > n || (c == n && r > last)) { best = k; n = c; last = r; }
+        }
+        return best == null ? null : plugin.abilities().find(best);
+    }
+
+    /** 1.2.1: "참가 N / 우승 N / 킬 N / 어시스트 N / 많이 쓴 능력: 이름 (등급 Rank)" */
+    public void show(CommandSender to, String name) {
+        String id = idOf(name);
+        if (id == null) { Msg.send(to, "§7" + name + "의 기록이 없어요."); return; }
+        String b = "플레이어." + id + ".";
+        Ability fav = favorite(id);
+        String favText = fav == null ? "§7없음" : "§b" + org.bukkit.ChatColor.stripColor(fav.name()) + " §f(" + fav.rankText() + "§f)";
+        Msg.send(to, "§e" + data.getString(b + "이름") + "§f 기록: 참가 " + data.getInt(b + "참가") + " / 우승 " + data.getInt(b + "우승")
+                + " / 킬 " + data.getInt(b + "처치") + " / 어시스트 " + data.getInt(b + "어시스트") + " / 많이 쓴 능력: " + favText);
     }
 
     public void top(CommandSender to) {
         ConfigurationSection s = data.getConfigurationSection("플레이어");
-        if (s == null) { Msg.send(to, "§7아직 기록이 없어요."); return; }
+        if (s == null || s.getKeys(false).isEmpty()) { Msg.send(to, "§7아직 기록이 없어요."); return; }
         List<String> ids = new ArrayList<>(s.getKeys(false));
         ids.sort((a, b) -> s.getInt(b + ".우승") != s.getInt(a + ".우승")
                 ? s.getInt(b + ".우승") - s.getInt(a + ".우승") : s.getInt(b + ".처치") - s.getInt(a + ".처치"));
@@ -72,6 +116,68 @@ public class RecordManager {
             to.sendMessage("§e" + (i + 1) + ". §f" + s.getString(id + ".이름") + " §7- 우승 " + s.getInt(id + ".우승")
                     + ", 처치 " + s.getInt(id + ".처치"));
         }
+    }
+
+    /** 1.2.1: 킬 순위 (킬 많은 순, 같으면 어시스트 많은 순) 상위 10명 + 내 순위 */
+    public void killTop(CommandSender to) {
+        ConfigurationSection s = data.getConfigurationSection("플레이어");
+        if (s == null || s.getKeys(false).isEmpty()) { Msg.send(to, "§7아직 기록이 없어요."); return; }
+        List<String> ids = new ArrayList<>(s.getKeys(false));
+        ids.sort((a, b) -> s.getInt(b + ".처치") != s.getInt(a + ".처치")
+                ? s.getInt(b + ".처치") - s.getInt(a + ".처치") : s.getInt(b + ".어시스트") - s.getInt(a + ".어시스트"));
+        Msg.send(to, "§6=== 킬 순위 ===");
+        for (int i = 0; i < Math.min(10, ids.size()); i++) to.sendMessage(killLine(s, ids.get(i), i + 1));
+        int me = ids.indexOf(idOf(to.getName()));
+        if (me >= 0) to.sendMessage("§a내 순위: " + killLine(s, ids.get(me), me + 1));
+        else if (to instanceof org.bukkit.entity.Player) to.sendMessage("§7내 순위: 기록 없음");
+    }
+
+    private static String killLine(ConfigurationSection s, String id, int rank) {
+        return "§e" + rank + "위 §f" + s.getString(id + ".이름") + " §7— §f킬 " + s.getInt(id + ".처치") + " §7· §f어시스트 " + s.getInt(id + ".어시스트");
+    }
+
+    /** 이름으로 찾은 플레이어 기록이 있는지 (정확한 이름 돌려줌, 없으면 null) */
+    public String recordName(String name) { String id = idOf(name); return id == null ? null : data.getString("플레이어." + id + ".이름"); }
+
+    /** 기록이 있는 플레이어 이름들 */
+    public List<String> names() {
+        ConfigurationSection s = data.getConfigurationSection("플레이어");
+        List<String> l = new ArrayList<>();
+        if (s != null) for (String id : s.getKeys(false)) { String n = s.getString(id + ".이름"); if (n != null) l.add(n); }
+        l.sort(String.CASE_INSENSITIVE_ORDER);
+        return l;
+    }
+
+    /** 1.2.1: 초기화 전 기록.yml 을 backups/기록_날짜시간.yml 로 복사. 돌려준 값 = 백업 파일 이름 (실패하면 null) */
+    private String backup() {
+        save();
+        if (!file.exists()) return "(기록 파일 없음)";
+        File dir = new File(plugin.getDataFolder(), "backups");
+        dir.mkdirs();
+        File to = new File(dir, "기록_" + new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date()) + ".yml");
+        for (int i = 2; to.exists(); i++) to = new File(dir, to.getName().replace(".yml", "") + "_" + i + ".yml");
+        try { Files.copy(file.toPath(), to.toPath()); return "backups/" + to.getName(); }
+        catch (IOException e) { plugin.getLogger().warning("기록 백업 실패: " + e.getMessage()); return null; }
+    }
+
+    /** 한 사람 기록 지우기 (우승·킬 순위에서도 빠짐). 돌려준 값 = 백업 파일, 기록이 없으면 "" */
+    public String resetPlayer(String name) {
+        String id = idOf(name);
+        if (id == null) return "";
+        String b = backup();
+        if (b == null) return null;
+        data.set("플레이어." + id, null);
+        save();
+        return b;
+    }
+
+    /** 모든 기록(플레이어 기록·경기 기록) 지우기. 돌려준 값 = 백업 파일 */
+    public String resetAll() {
+        String b = backup();
+        if (b == null) return null;
+        data = new YamlConfiguration();
+        save();
+        return b;
     }
 
     private void save() {

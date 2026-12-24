@@ -34,6 +34,7 @@ public final class YellowAbility extends JavaPlugin {
 
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(new GameListener(this), this);
+        pm.registerEvents(new BoundItems(this), this); // 1.2.1 도박사 다이아 같은 묶인 능력 아이템
         pm.registerEvents(new AbilityListener(this), this);
         pm.registerEvents(new RestoreListener(this), this);
         mobs = new MobControl(this);

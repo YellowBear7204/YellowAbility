@@ -17,7 +17,7 @@ import java.util.Random;
 public class Gambler extends Ability {
     public Gambler() {
         super("gambler", "도박사", Grade.B, Kind.PASSIVE, Effect.INSTANT, null, 0, 0,
-                "다이아몬드를 들고 적 플레이어를 때리면 40% 확률로 상대 즉사, 60% 확률로 자신 사망 (다이아몬드 1개 지급, 쓰지 않음)", SAME);
+                "다이아몬드를 들고 적 플레이어를 때리면 40% 확률로 상대 즉사, 60% 확률로 자신 사망 (다이아몬드 1개 지급, 쓰지 않음, 버리거나 상자에 넣을 수 없고 죽어도 떨어지지 않음)", SAME);
     }
 
     private final Random rnd = new Random();
@@ -29,7 +29,7 @@ public class Gambler extends Ability {
     public String itemName() { return "다이아몬드"; }
 
     @Override
-    public List<ItemStack> giveItems() { return new ArrayList<>(List.of(new ItemStack(Material.DIAMOND, 1))); }
+    public List<ItemStack> giveItems() { return new ArrayList<>(List.of(kr.yellowbear.yellowability.BoundItems.bind(new ItemStack(Material.DIAMOND, 1)))); } // 1.2.1: 버릴 수 없고 죽어도 안 떨어짐
 
     /** 직접 근접 타격만 (같은 팀·무적 시간은 여기까지 오지 않음) */
     @Override

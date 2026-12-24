@@ -88,6 +88,8 @@ public class SideBoard {
                 "§f킬: " + g.killsOf(p.getUniqueId()), "§f어시스트: " + g.assistsOf(p.getUniqueId()), "", "§a남은 인원수: §e" + g.aliveCount() + "명")); // 1.0.1
         String addr = address();
         if (addr != null && !addr.isBlank()) { l.add(""); l.add("§f" + org.bukkit.ChatColor.translateAlternateColorCodes('&', addr)); }
+        org.bukkit.Location at = p.getLocation(); // 1.2.1: 맨 아래 줄에 내 좌표 (관전자도 자기 위치)
+        l.add(""); l.add("§f좌표: X " + at.getBlockX() + " Y " + at.getBlockY() + " Z " + at.getBlockZ());
         return l;
     }
 

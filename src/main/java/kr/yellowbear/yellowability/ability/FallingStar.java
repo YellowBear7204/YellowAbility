@@ -11,13 +11,13 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 
-/** 메테오 (L): 하늘에서 큰 한 방 */
+/** 운석 (L): 하늘에서 큰 한 방 */
 public class FallingStar extends Ability {
     /** 이 거리(칸) 안이 더 아픈 자리 (폭발 18), 밖은 폭발 13 */
     static final double CORE = 3;
     public FallingStar() {
-        super("star", "메테오", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 70, 0,
-                "바라보는 곳(최대 50칸)에 1초 뒤 메테오가 떨어져 큰 폭발로 블록이 부서져 구덩이(반지름 10칸, 깊이 5칸)가 생기고, 떨어진 곳 3칸 안 적은 폭발 피해 18 + 피해 5, 10칸 안 나머지 적은 폭발 피해 13 + 피해 5, 모두 불 4초, 파인 구덩이 안에 번지지 않는 불을 남김 (부서진 블록은 경기가 끝나면 되돌아옴)", null);
+        super("star", "운석", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 70, 0,
+                "바라보는 곳(최대 50칸)에 1초 뒤 운석이 떨어져 큰 폭발로 블록이 부서져 구덩이(반지름 10칸, 깊이 5칸)가 생기고, 떨어진 곳 3칸 안 적은 폭발 피해 18 + 피해 5, 10칸 안 나머지 적은 폭발 피해 13 + 피해 5, 모두 불 4초, 파인 구덩이 안에 번지지 않는 불을 남김 (부서진 블록은 경기가 끝나면 되돌아옴)", null);
     }
 
     @Override

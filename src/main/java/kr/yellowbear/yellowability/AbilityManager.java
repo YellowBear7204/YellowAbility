@@ -146,7 +146,7 @@ public class AbilityManager {
     private void register(Ability a) { registry.put(a.id, a); }
 
     /** 이름이 바뀐 능력의 옛 id·이름 (설정 파일 호환) */
-    private static final Map<String, String> OLD = Map.of("earthfist", "uppercut", "대지주먹", "uppercut");
+    private static final Map<String, String> OLD = Map.of("earthfist", "uppercut", "대지주먹", "uppercut", "메테오", "star", "시간정지", "timestop"); // 1.2.1: 메테오 → 운석, 시간 정지 → 크로노스
 
     public Collection<Ability> all() { return registry.values(); }
 
@@ -162,6 +162,22 @@ public class AbilityManager {
         for (String s : plugin.getConfig().getStringList("능력끄기")) if (find(s) == a) return true;
         return false;
     }
+
+    /** 1.2.1: 금지 목록 (능력끄기, id 로 정리해 저장) */
+    public List<Ability> banned() { List<Ability> l = new ArrayList<>(); for (Ability b : byGrade()) if (isOff(b)) l.add(b); return l; }
+
+    /** 1.2.1: 금지·허용. 돌려준 값 false = 이미 그 상태 */
+    public boolean setBanned(Ability a, boolean ban) {
+        if (isOff(a) == ban) return false;
+        List<String> ids = new ArrayList<>();
+        for (Ability b : banned()) if (b != a) ids.add(b.id);
+        if (ban) ids.add(a.id);
+        plugin.getConfig().set("능력끄기", ids); plugin.saveConfig();
+        return true;
+    }
+
+    /** 1.2.1: 모두 허용. 돌려준 값 = 허용한 수 */
+    public int unbanAll() { int n = banned().size(); plugin.getConfig().set("능력끄기", new ArrayList<String>()); plugin.saveConfig(); return n; }
 
     /** 설정의 능력끄기 목록을 뺀, 추첨에 쓰는 능력 */
     public List<Ability> enabled() {

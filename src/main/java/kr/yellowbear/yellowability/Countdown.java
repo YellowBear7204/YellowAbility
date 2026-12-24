@@ -50,19 +50,19 @@ public class Countdown {
                 if (left <= 0) { c.endDone = true; say.add("§b지속 끝"); }
                 else if (left <= from && left != c.last) { c.last = left; tick = true; say.add("§b지속 " + left + "초 남음"); }
             }
-            boolean quiet = c.ability.cooldown <= QUIET_COOL; // 1.2.0: 쿨타임 3초 이하 능력은 쿨타임 채팅을 안 보냄 (액션바·스코어보드는 그대로)
+            boolean quiet = c.ability.cooldown <= QUIET_COOL; // 1.2.1: 쿨타임 3초 이하 능력은 채팅은 그대로, "다시 사용 가능" 소리만 안 냄
             if (!c.coolDone) {
                 int left = (int) Math.ceil((c.ready - now) / 1000.0);
                 if (left <= 0) {
                     c.coolDone = true;
                     if (p != null) {
                         String m = "§a" + c.ability.name() + " 다시 사용 가능";
-                        if (on && !bar && !quiet) p.sendMessage(m);
+                        if (on && !bar) p.sendMessage(m);
                         Msg.bar(p, m);
-                        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 1.6f);
+                        if (!quiet) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 1.6f); // 1.2.1: 쿨타임 3초 이하(검사·심판자)는 다시 사용 가능 소리 없음
                         if (bar) say.clear();
                     }
-                } else if (left <= from && left != c.cool) { c.cool = left; if (!(quiet && !bar)) { tick = true; say.add("§e쿨타임 " + left + "초 전"); } }
+                } else if (left <= from && left != c.cool) { c.cool = left; { tick = true; say.add("§e쿨타임 " + left + "초 전"); } }
             }
             if (on && p != null && !say.isEmpty()) {
                 if (bar) Msg.bar(p, String.join(" §7/ ", say)); else say.forEach(p::sendMessage);
