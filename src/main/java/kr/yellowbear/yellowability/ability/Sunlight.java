@@ -15,13 +15,13 @@ import java.util.*;
 public class Sunlight extends Ability {
     public Sunlight() {
         super("sunlight", "광합성", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "낮에 하늘이 보이는 곳에 있으면 4초마다 체력 1 회복", SAME);
+                "낮에 하늘이 보이는 곳에 있으면 4초마다 체력 1 회복 (밤 = 마크 시간 12300~23850, 비가 오면 꺼짐)", SAME);
     }
 
     @Override
     public void onSecond(Player p, long sec) {
         long time = p.getWorld().getTime();
-        if (sec % 4 != 0 || time >= 12300 && time <= 23850 || p.getWorld().hasStorm()) return;
+        if (sec % 4 != 0 || night(time) || p.getWorld().hasStorm()) return;
         if (p.getEyeLocation().getBlock().getLightFromSky() < 15 || p.getHealth() >= maxHealth(p)) return;
         heal(p, 1);
         p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, p.getLocation().add(0, 2, 0), 3, 0.3, 0.2, 0.3, 0);

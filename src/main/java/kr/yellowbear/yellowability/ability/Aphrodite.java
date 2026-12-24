@@ -11,10 +11,10 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 
-/** 아프로디테 (S): 매혹 */
+/** 아프로디테 (SS): 매혹 */
 public class Aphrodite extends Ability {
     public Aphrodite() {
-        super("aphrodite", "아프로디테", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 30, 4,
+        super("aphrodite", "아프로디테", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 30, 4,
                 "바라보는 적(최대 15칸)을 4초 동안 매혹: 공격과 능력을 못 쓰고 나에게 천천히 끌려옴", "공격받으면 20% 확률로 공격자에게 나약함 I 3초");
     }
 

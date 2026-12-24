@@ -42,10 +42,13 @@ public class RestoreManager {
         original.clear();
         treeSeen.clear();
         tracking = true;
-        saver = Bukkit.getScheduler().runTaskTimer(plugin, this::saveFile, 1200L, 1200L);
+        savedSize = 0;
+        // 1.3.1: 1분 → 10초마다, 바뀐 것이 있을 때만 저장 (서버가 갑자기 꺼져도 복원 빠짐이 적게)
+        saver = Bukkit.getScheduler().runTaskTimer(plugin, () -> { if (original.size() != savedSize) { savedSize = original.size(); saveFile(); } }, 200L, 200L);
     }
 
     public boolean tracking() { return tracking; }
+    private int savedSize;
 
     /** 바뀌기 직전의 블록을 기억 (처음 한 번만) */
     public void record(Block b) {
@@ -130,10 +133,11 @@ public class RestoreManager {
         YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
         ConfigurationSection s = y.getConfigurationSection("블록");
         int count = 0;
+        YamlConfiguration keep = new YamlConfiguration(); // 1.3.1: 아직 안 불러온 월드의 블록은 지우지 않고 남겨 둠
         if (s != null) for (String k : s.getKeys(false)) {
             String[] p = k.split(";");
             World w = Bukkit.getWorld(p[0]);
-            if (w == null) continue;
+            if (w == null) { keep.set("블록." + k, s.getConfigurationSection(k)); continue; }
             Block b = w.getBlockAt(Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]));
             b.setBlockData(Bukkit.createBlockData(s.getString(k + ".data")), false);
             List<?> items = s.getList(k + ".items");
@@ -152,7 +156,10 @@ public class RestoreManager {
             }
             count++;
         }
-        file.delete();
+        if (keep.getConfigurationSection("블록") != null) {
+            try { keep.save(file); } catch (IOException ex) { plugin.getLogger().warning("복원대기.yml 저장 실패"); }
+            plugin.getLogger().warning("아직 불러오지 않은 월드의 블록은 복원대기.yml 에 남겨 뒀어요. 그 월드를 불러온 뒤 서버를 다시 켜면 복원돼요.");
+        } else file.delete();
         plugin.getLogger().info("지난 경기에서 못 끝낸 맵 복원 완료: 블록 " + count + "개");
     }
 

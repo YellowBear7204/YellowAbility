@@ -15,7 +15,7 @@ import java.util.*;
 public class LastWord extends Ability {
     public LastWord() {
         super("lastword", "자폭", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "죽는 순간 크게 폭발: 가까울수록 세게: 한가운데 피해 25에서 멀어질수록 1칸마다 2.5씩 줄어 8칸에서 피해 5 (8칸 밖은 피해 없음), 블록이 부서져 구덩이(반지름 8칸, 가운데 깊이 5칸, 가장자리로 갈수록 얕음)가 생김 (기반암은 남음, 부서진 블록은 아이템으로 떨어짐, 경기가 끝나면 복원)", SAME);
+                "죽는 순간 크게 폭발: 가까울수록 세게: 한가운데 피해 30에서 멀어질수록 고르게 줄어 8칸에서 피해 15 (8칸 밖은 피해 없음), 블록이 부서져 구덩이(반지름 8칸, 가운데 깊이 5칸, 가장자리로 갈수록 얕음)가 생김 (기반암은 남음, 부서진 블록은 아이템으로 떨어짐, 경기가 끝나면 복원)", SAME);
     }
 
     @Override
@@ -59,6 +59,6 @@ public class LastWord extends Ability {
     private static final int R = 8;
     private static final int DEPTH = 5;
     /** 1.2.0: 거리에 따라 줄어드는 피해. 0칸 MAX_DAMAGE → R 칸 MIN_DAMAGE (직선), R 밖은 0 */
-    static final double MAX_DAMAGE = 25, MIN_DAMAGE = 5;
+    static final double MAX_DAMAGE = 30, MIN_DAMAGE = 15; // 1.3.1
     static double damageAt(double d) { return d > R ? 0 : MAX_DAMAGE - (MAX_DAMAGE - MIN_DAMAGE) * d / R; }
 }

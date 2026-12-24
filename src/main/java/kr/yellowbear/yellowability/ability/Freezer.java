@@ -23,6 +23,9 @@ public final class Freezer {
     /** 얼음으로 꽁꽁 (빙결): 시간 정지처럼 자리에 고정, 고개 돌리기·능력은 됨. 얼음 소리·파티클 */
     private static final Map<UUID, org.bukkit.Location> ICE = new HashMap<>(); // 얼린 상대 → 고정 자리
     private static final Map<UUID, Boolean> GRAV = new HashMap<>();
+    public static final String ICE_TAG = "ya_ice";
+    /** 1.3.1: 지금 얼어 있는지 */
+    public static boolean iced(UUID id) { return ICE.containsKey(id); }
     private static org.bukkit.scheduler.BukkitTask iceTask;
     private static int iceTick;
     private static boolean selfTp; // 붙잡으려고 스스로 옮기는 중
@@ -32,6 +35,7 @@ public final class Freezer {
         for (LivingEntity t : targets) {
             ICE.put(t.getUniqueId(), t.getLocation());
             GRAV.putIfAbsent(t.getUniqueId(), t.hasGravity());
+            if (t instanceof Player && GRAV.get(t.getUniqueId())) t.addScoreboardTag(ICE_TAG); // 1.3.1: 나가거나 서버가 꺼져도 접속할 때 중력을 되돌리게
             t.setGravity(false);
             t.setVelocity(new Vector());
             t.getWorld().playSound(t.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.8f);
@@ -65,6 +69,7 @@ public final class Freezer {
         Boolean g = GRAV.remove(id);
         if (e instanceof LivingEntity t && t.isValid()) {
             t.setGravity(g == null || g);
+            t.removeScoreboardTag(ICE_TAG);
             t.setFallDistance(0);
             t.getWorld().playSound(t.getLocation(), org.bukkit.Sound.BLOCK_GLASS_BREAK, 1f, 1.2f);
             t.getWorld().spawnParticle(Particle.BLOCK, t.getLocation().add(0, 1, 0), 30, 0.4, 0.8, 0.4, 0, org.bukkit.Material.ICE.createBlockData());

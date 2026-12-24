@@ -15,7 +15,7 @@ import java.util.*;
 public class Cleanser extends Ability {
     public Cleanser() {
         super("cleanse", "정화", Grade.C, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 25, 4,
-                "불과 나쁜 효과를 모두 없애고 체력 3 회복. 4초 동안 나쁜 효과에 걸리지 않음", null);
+                "불과 나쁜 효과 10가지(구속·나약함·독·시듦·실명·어둠·멀미·공중 부양·채굴 피로·허기)를 없애고 체력 3 회복. 4초 동안 이 효과들에 걸리지 않음 (빙결·크로노스 정지·데메테르 덩굴은 못 풂)", null);
     }
 
     private static final Set<PotionEffectType> BAD = Set.of(PotionEffectType.SLOWNESS, PotionEffectType.WEAKNESS, PotionEffectType.POISON, PotionEffectType.WITHER, PotionEffectType.BLINDNESS,

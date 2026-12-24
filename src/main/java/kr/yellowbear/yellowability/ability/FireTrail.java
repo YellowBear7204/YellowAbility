@@ -39,6 +39,7 @@ public class FireTrail extends Ability {
         repeat(p, 2, duration() * 10, i -> {
             Block b = p.getLocation().getBlock();
             if (b.getType() == Material.AIR && b.getRelative(0, -1, 0).getType().isSolid() && !FIRES.containsKey(b)) {
+                plugin().restore().record(b); // 1.3.1: 서버가 갑자기 꺼져도 불이 남지 않게
                 b.setType(Material.FIRE, false);
                 FIRES.put(b, p.getUniqueId());
                 Bukkit.getScheduler().runTaskLater(plugin(), () -> out(b), 60L); // 3초 뒤 꺼짐

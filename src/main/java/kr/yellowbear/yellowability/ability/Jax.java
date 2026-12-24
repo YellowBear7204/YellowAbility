@@ -24,7 +24,7 @@ public class Jax extends Ability {
     }
 
     @Override
-    public String usage() { return "타격 시"; }
+    public String usage() { return "근접 타격 (자동)"; }
 
     @Override
     public void onAttack(Player p, EntityDamageByEntityEvent e) {

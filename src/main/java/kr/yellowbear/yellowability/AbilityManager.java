@@ -236,10 +236,19 @@ public class AbilityManager {
         Ability old = assigned.put(p.getUniqueId(), a);
         if (old != null) old.cleanup(p);
         if (!plugin.game().drawing()) a.onGain(p); // 추첨 중에는 몸 크기 등으로 능력이 드러나지 않게, 준비 단계에서 적용
-        readyAt.remove(p.getUniqueId());
+        readyAt.remove(p.getUniqueId()); activeUntil.remove(p.getUniqueId()); // 1.3.1: 지난 능력의 지속시간이 남아 보이던 것
         silenced.remove(p.getUniqueId());
         pacified.remove(p.getUniqueId());
         counts.stop(p.getUniqueId());
+    }
+
+    /** 1.3.1: 접속이 끊긴 채 탈락한 사람의 능력을 지움 (다시 들어와 관전할 때 능력 효과가 붙지 않게) */
+    public void clearOffline(UUID id) {
+        Ability old = assigned.remove(id);
+        if (old != null) { lost.put(id, old); old.forget(id); }
+        readyAt.remove(id); activeUntil.remove(id);
+        silenced.remove(id); pacified.remove(id);
+        counts.stop(id);
     }
 
     /** 방금 능력을 잃은 플레이어의 원래 능력 (탈락 직후 흡수용) */
@@ -250,7 +259,7 @@ public class AbilityManager {
         Ability old = assigned.remove(p.getUniqueId());
         if (old != null) lost.put(p.getUniqueId(), old);
         if (old != null) old.cleanup(p);
-        readyAt.remove(p.getUniqueId());
+        readyAt.remove(p.getUniqueId()); activeUntil.remove(p.getUniqueId());
         silenced.remove(p.getUniqueId());
         pacified.remove(p.getUniqueId());
         counts.stop(p.getUniqueId());

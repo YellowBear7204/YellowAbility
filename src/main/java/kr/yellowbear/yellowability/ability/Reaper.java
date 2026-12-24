@@ -9,11 +9,11 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.*;
 
-/** 사신 (S) 1.3.7: 철괴 타격 → 맞은 플레이어와 함께 80칸 위 기반암 상자(바깥 17×17, 안 15×15×6)에 15초. 처치 패시브는 없앰 */
+/** 사신 (L) 1.3.7: 철괴 타격 → 맞은 플레이어와 함께 80칸 위 기반암 상자(바깥 17×17, 안 15×15×6)에 15초. 처치 패시브는 없앰 */
 public class Reaper extends Ability {
     public Reaper() {
-        super("reaper", "사신", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.HIT, 60, 15,
-                "철괴 타격: 맞은 플레이어와 함께 높이 80칸 위 기반암 결투장(바깥 10×10, 안쪽 빈 공간 8×8, 높이 6칸)에 15초 동안 갇힘. 자신은 힘 I·저항 I, 상대는 실명 I·나약함 I (15초). 끝나면 결투장은 사라지고 살아남은 사람은 원래 위치로 돌아감", null);
+        super("reaper", "사신", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.HIT, 60, 15,
+                "맞은 플레이어와 함께 높이 80칸 위 기반암 결투장(바깥 10×10, 안쪽 빈 공간 8×8, 높이 6칸)에 15초 동안 갇힘. 자신은 힘 I·저항 I, 상대는 실명 I·나약함 I (15초). 끝나면 결투장은 사라지고 살아남은 사람은 원래 위치로 돌아감", null);
     }
 
     @Override
@@ -118,6 +118,9 @@ public class Reaper extends Ability {
             }
         }
     }
+
+    /** 1.3.1: 최종 장소로 옮기기 직전에 모든 결투를 끝냄 (결투장이 최종 이동을 막지 않게) */
+    public void endAll() { for (Duel d : new ArrayList<>(duels.values())) finish(d); }
 
     /** 능력 회수·경기 끝·서버 꺼짐: 결투장 정리 */
     @Override

@@ -11,10 +11,10 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 
-/** 이동 화살 (C): 화살 있는 곳으로 */
+/** 이동 화살 (B): 화살 있는 곳으로 */
 public class WarpArrow extends Ability {
     public WarpArrow() {
-        super("warparrow", "이동 화살", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 5, 0,
+        super("warparrow", "이동 화살", Grade.B, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 5, 0,
                 "쏜 화살이 떨어진 곳으로 순간이동 (적을 맞히면 그 적이 있는 곳으로)", "낙하 피해 50% 감소");
     }
 

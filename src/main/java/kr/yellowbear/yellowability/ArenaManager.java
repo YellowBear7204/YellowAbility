@@ -667,10 +667,11 @@ public class ArenaManager {
             if (!guarded(p)) { outCount.remove(id); continue; }
             double d = edge(x, z);
             // 1.1.1: 월드보더는 2칸 이상, 직접 만든 자기장(빨간 유리 벽)은 1칸 이상 밖이면 피해 + 가장 가까운 안쪽으로 이동. 그보다 가까우면 이동 없이 피해 + 안쪽으로 밀치기
-            if (d <= -(v != null ? GLASS_OUT : FAR_OUT)) { p.damage(2.0); p.teleport(safeAt(x, z, l)); outCount.remove(id); continue; }
+            double hurt = plugin.getConfig().getDouble("경기장.자기장피해", 2.0); // 1.3.1: 설정으로 (기본 2)
+            if (d <= -(v != null ? GLASS_OUT : FAR_OUT)) { if (hurt > 0) p.damage(hurt); p.teleport(safeAt(x, z, l)); outCount.remove(id); continue; }
             if (!slow) continue;
             if (d > 0.35) { outCount.remove(id); continue; }
-            p.damage(2.0);
+            if (hurt > 0) p.damage(hurt);
             double[] q = safe(x, z, cx, cz, h, v);
             outCount.merge(id, 1, Integer::sum);
             { // 가까이 밖·경계 바로 안쪽(벽에 닿음): 이동 없이 피해 + 안쪽으로 밀치기

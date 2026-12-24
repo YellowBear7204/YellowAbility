@@ -15,7 +15,7 @@ import java.util.*;
 public class Whirlwind extends Ability {
     public Whirlwind() {
         super("whirl", "검사", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 1, org.bukkit.Material.IRON_SWORD,
-                "검 좌클릭: 앞쪽 5칸을 부채꼴(90도)로 베어 닿은 적 모두에게 들고 있는 그 검의 피해 + 밀쳐 냄", null);
+                "앞쪽 5칸을 부채꼴(90도)로 베어 닿은 적 모두에게 들고 있는 그 검의 피해 + 밀쳐 냄", null);
     }
 
     /** 나무~네더라이트 모든 검 */

@@ -15,7 +15,7 @@ import java.util.*;
 public class Apollo extends Ability {
     public Apollo() {
         super("apollo", "아폴론", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0, org.bukkit.Material.BOW,
-                "활로 쏘는 모든 화살이 태양 화살: 맞은 적에게 추가 피해 3 + 불 5초. 낮에 하늘이 보이는 곳에 있으면 재생 I", SAME);
+                "활로 쏘는 모든 화살이 태양 화살: 맞은 적에게 추가 피해 3 + 불 5초. 낮에 하늘이 보이는 곳에 있으면 재생 I (밤 = 마크 시간 12300~23850, 비가 오면 꺼짐)", SAME);
     }
 
     @Override
@@ -55,7 +55,7 @@ public class Apollo extends Ability {
     @Override
     public void onSecond(Player p, long sec) {
         long time = p.getWorld().getTime();
-        if (time >= 12300 && time <= 23850 || p.getWorld().hasStorm() || p.getEyeLocation().getBlock().getLightFromSky() < 15) return;
+        if (night(time) || p.getWorld().hasStorm() || p.getEyeLocation().getBlock().getLightFromSky() < 15) return;
         var now = p.getPotionEffect(PotionEffectType.REGENERATION);
         if (now == null || now.getDuration() < 5) buff(p, PotionEffectType.REGENERATION, 5.2, 1); // 매초 새로 걸면 회복이 너무 자주 되므로 끝날 때만
     }

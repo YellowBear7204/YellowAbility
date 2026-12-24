@@ -75,6 +75,7 @@ public final class MeteorFire implements Listener {
                 if (b.getType().isAir() && b.getRelative(0, -1, 0).getType().isSolid()) { top = b; break; }
             }
             if (top == null || !center.getWorld().getWorldBorder().isInside(top.getLocation())) continue;
+            kr.yellowbear.yellowability.YellowAbility.get().restore().record(top); // 1.3.1
             top.setType(Material.FIRE, false);
             mine.add(top);
         }

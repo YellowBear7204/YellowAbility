@@ -37,10 +37,15 @@ public class Maul extends Ability {
     private final java.util.Map<java.util.UUID, Long> launched = new java.util.HashMap<>();
 
     /** 1초 동안 걷기·점프 불가 (밀려나는 것은 그대로, 능력·공격은 가능) */
+    private final java.util.Map<java.util.UUID, Long> stunEnd = new java.util.HashMap<>();
+
     private void stun(LivingEntity target) {
+        long end = System.currentTimeMillis() + 1000;
+        stunEnd.put(target.getUniqueId(), end); // 1.3.1: 1초 안에 다시 기절시키면 앞 기절의 해제가 뒤 기절을 일찍 풀던 것
         Attrs.add(target, org.bukkit.attribute.Attribute.GENERIC_MOVEMENT_SPEED, "mace_stun", -1, org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1);
         Attrs.add(target, org.bukkit.attribute.Attribute.GENERIC_JUMP_STRENGTH, "mace_stun", -1, org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1);
         Bukkit.getScheduler().runTaskLater(plugin(), () -> {
+            if (!stunEnd.remove(target.getUniqueId(), end)) return; // 그 뒤에 다시 기절함
             Attrs.remove(target, org.bukkit.attribute.Attribute.GENERIC_MOVEMENT_SPEED, "mace_stun");
             Attrs.remove(target, org.bukkit.attribute.Attribute.GENERIC_JUMP_STRENGTH, "mace_stun");
         }, 20L);
@@ -107,4 +112,8 @@ public class Maul extends Ability {
         Long until = launched.remove(p.getUniqueId());
         if (until != null && until > System.currentTimeMillis()) e.setCancelled(true);
     }
+
+    /** 1.3.1: 다음 판으로 떠오르기 쿨타임·높이가 넘어가지 않게 */
+    @Override
+    public void reset(Player p) { java.util.UUID u = p.getUniqueId(); launched.remove(u); liftReady.remove(u); height.remove(u); }
 }

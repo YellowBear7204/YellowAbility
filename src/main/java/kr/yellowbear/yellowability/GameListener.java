@@ -49,6 +49,17 @@ public class GameListener implements Listener {
     private record Hit(UUID by, long at) {}
     private static final Map<UUID, Hit> LAST = new HashMap<>(); // 맞은 사람 → 마지막으로 때린 플레이어
     private static final Map<UUID, Map<UUID, Long>> HITS = new HashMap<>(); // 맞은 사람 → 때린 사람마다 마지막 때 (어시스트)
+    /** 1.3.1: 경기 시작 때 지난 타격 기록을 비움 (로비에서 때린 것이 처치·어시스트로 잡히지 않게) */
+    public static void clearHits() { LAST.clear(); HITS.clear(); }
+
+    /** 1.3.1: 채팅(다른 스레드)에서 읽는 팀 정보. 메인 스레드에서 0.5초마다 새로 만들어 바꿔 끼움 (참가자 → 팀 색, 탈락자는 "") */
+    private static volatile Map<UUID, String> CHAT_TEAM = Map.of();
+    public void refreshChat() {
+        if (!game().running() || !game().teamMode()) { if (!CHAT_TEAM.isEmpty()) CHAT_TEAM = Map.of(); return; }
+        Map<UUID, String> m = new HashMap<>();
+        for (Player p : Bukkit.getOnlinePlayers()) if (game().isParticipant(p)) m.put(p.getUniqueId(), game().isAlive(p) ? game().teamColor(p).toString() : "");
+        CHAT_TEAM = Map.copyOf(m);
+    }
 
     /** 마지막 10초 안에 피해를 준 사람 중 처치자·같은 팀이 아닌 사람 */
     private List<Player> assisters(Player v, Player k) {
@@ -219,20 +230,24 @@ public class GameListener implements Listener {
             e.getRecipients().removeIf(q -> q.getGameMode() != GameMode.SPECTATOR); // 콘솔 기록은 그대로 남음
             return;
         }
-        String c = game().running() && game().teamMode() && game().isParticipant(p) && game().isAlive(p) ? game().teamColor(p).toString() : "";
+        String c = CHAT_TEAM.getOrDefault(p.getUniqueId(), "");
         e.setFormat(c + "%1$s§f: %2$s");
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onChat(AsyncPlayerChatEvent e) {
         String m = e.getMessage();
-        if (!m.startsWith("!") || m.length() < 2 || !game().teamMode() || !game().isParticipant(e.getPlayer())) return;
+        if (!m.startsWith("!") || m.length() < 2 || !CHAT_TEAM.containsKey(e.getPlayer().getUniqueId())) return;
         e.setCancelled(true);
         Player p = e.getPlayer();
-        String line = game().teamColor(p) + "[팀] §f" + p.getName() + ": " + m.substring(1).trim();
-        for (UUID id : game().teammates(p)) {
-            Player q = Bukkit.getPlayer(id);
-            if (q != null) q.sendMessage(line);
-        }
+        String text = m.substring(1).trim();
+        Bukkit.getScheduler().runTask(plugin, () -> { // 1.3.1: 팀 정보는 메인 스레드에서 읽음
+            if (!game().teamMode() || !game().isParticipant(p)) return;
+            String line = game().teamColor(p) + "[팀] §f" + p.getName() + ": " + text;
+            for (UUID id : game().teammates(p)) {
+                Player q = Bukkit.getPlayer(id);
+                if (q != null) q.sendMessage(line);
+            }
+        });
     }
 }

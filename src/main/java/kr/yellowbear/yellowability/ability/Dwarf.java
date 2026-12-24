@@ -10,13 +10,14 @@ public class Dwarf extends Ability {
     /** 바꾸기 쉬운 수치 */
     static final double SCALE = 0.5;          // 몸 크기 배율
     static final double HEALTH = -6;          // 최대 체력 변화 (20 - 6 = 14, 하트 7칸)
-    static final double MELEE = 0.85;         // 주는 근접 피해 배율 (15% 감소)
+    static final double MELEE = 0.7;          // 주는 근접 피해 배율 (30% 감소, 1.3.1)
+    static final double GIANT_BONUS = 1.3;    // 1.3.1: 최대 체력이 20을 넘는 적에게는 기본 피해 +30%
     static final double KNOCKBACK_TAKEN = 1.5; // 받는 넉백 배율 (1.5 = 50% 더 멀리)
     static final double SPEED = 0.5;          // 이동 속도 증가 비율
 
     public Dwarf() {
         super("dwarf", "소인", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "몸 크기 0.5배, 최대 체력 -6(총 하트 7칸), 근접 피해 15% 감소, 받는 넉백 50% 증가, 이동 속도 50% 증가", SAME);
+                "몸 크기 0.5배, 최대 체력 -6(총 하트 7칸), 근접 피해 30% 감소(최대 체력이 20보다 많은 적에게는 오히려 30% 증가), 받는 넉백 50% 증가, 이동 속도 50% 증가", SAME);
     }
 
     @Override
@@ -41,7 +42,10 @@ public class Dwarf extends Ability {
     }
 
     @Override
-    public void onAttack(Player p, EntityDamageByEntityEvent e) { e.setDamage(e.getDamage() * MELEE); }
+    public void onAttack(Player p, EntityDamageByEntityEvent e) {
+        boolean big = e.getEntity() instanceof org.bukkit.entity.LivingEntity t && t.getAttribute(Attribute.GENERIC_MAX_HEALTH) != null && t.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue() > 20.0001;
+        e.setDamage(e.getDamage() * (big ? GIANT_BONUS : MELEE));
+    }
 
     @Override
     public void reset(Player p) {

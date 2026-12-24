@@ -11,11 +11,11 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 
-/** 운명의 끈 (S): 피해를 나눠 받게 함 */
+/** 운명의 끈 (C): 피해를 나눠 받게 함 */
 public class FateBond extends Ability {
     public FateBond() {
-        super("bond", "운명의 끈", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 45, 6,
-                "바라보는 적(최대 15칸)과 6초 동안 이어져, 내가 받은 피해의 40%를 그 적도 받음 (기술 피해 제외)", null);
+        super("bond", "운명의 끈", Grade.C, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 45, 6,
+                "바라보는 적(최대 15칸)과 6초 동안 이어져, 내가 실제로 받은 피해의 40%를 그 적도 받음. 그 피해도 적의 갑옷에 다시 줄어서, 철 갑옷 적에게는 실제로 약 16%만 들어감 (기술 피해 제외)", null);
     }
 
     private final Map<UUID, LivingEntity> tied = new HashMap<>();

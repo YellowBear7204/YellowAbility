@@ -79,6 +79,14 @@ public class RestoreListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTntPrime(TNTPrimeEvent e) { if (on()) r.record(e.getBlock()); }
 
+    /** 1.3.1: 경기 중에는 엔더 상자를 못 염 (경기장 상자 아이템을 넣어 두면 복원 뒤 복사되던 것) */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onEnder(InventoryOpenEvent e) {
+        if (!on() || e.getInventory().getType() != org.bukkit.event.inventory.InventoryType.ENDER_CHEST) return;
+        e.setCancelled(true);
+        kr.yellowbear.yellowability.Msg.bar((org.bukkit.entity.Player) e.getPlayer(), "§c경기 중에는 엔더 상자를 열 수 없어요");
+    }
+
     /** 상자 등을 열면 내용물을 꺼내기 전 상태로 기억 */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent e) {

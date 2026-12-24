@@ -204,7 +204,12 @@ public class AbilityListener implements Listener {
         if (!pr.hasMetadata("ya_skill") || !(pr.getShooter() instanceof Player p)) return;
         String id = pr.getMetadata("ya_skill").get(0).asString();
         Ability a = usable(p);
-        if (a == null || !a.id.equals(id)) return;
+        if (a == null) return;
+        if (!a.id.equals(id)) { // 1.3.1: 흡수가 가져온 능력의 화살도 맞았을 때 효과가 나가게
+            Ability f = plugin.abilities().find(id);
+            if (f == null || !plugin.abilities().has(p, f)) return;
+            a = f;
+        }
         pr.removeMetadata("ya_skill", plugin); // 한 번만
         a.onLand(p, pr, e);
     }

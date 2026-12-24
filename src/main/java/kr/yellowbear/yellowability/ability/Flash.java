@@ -12,14 +12,14 @@ import org.bukkit.potion.PotionEffectType;
 
 import java.util.Map;
 
-/** 플래시 (SS, 1.3.0): 항상 빠르고, 쓰면 3초 동안 아주 빠름 */
+/** 플래시 (A, 1.3.0): 항상 빠르고, 쓰면 3초 동안 아주 빠름 */
 public class Flash extends Ability {
     static final double PASSIVE = 0.25; // 패시브 이동 속도 증가 비율
     static final double BURST = 5.0;    // 기술 이동 속도 증가 비율 (500%)
 
     public Flash() {
-        super("flash", "플래시", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 90, 3,
-                "철괴로 능력을 사용하면 3초 동안 이동 속도 500% 증가", "이동 속도 25% 증가, 신속 II 상시");
+        super("flash", "플래시", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 90, 3,
+                "3초 동안 이동 속도 500% 증가", "이동 속도 25% 증가, 신속 II 상시");
     }
 
     @Override

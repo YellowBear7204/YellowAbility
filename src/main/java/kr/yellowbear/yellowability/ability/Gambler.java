@@ -20,6 +20,9 @@ public class Gambler extends Ability {
                 "다이아몬드를 들고 적 플레이어를 때리면 40% 확률로 상대 즉사, 60% 확률로 자신 사망 (다이아몬드 1개 지급, 쓰지 않음, 버리거나 상자에 넣을 수 없고 죽어도 떨어지지 않음)", SAME);
     }
 
+    @Override
+    public String usage() { return "다이아몬드 타격 (자동)"; } // 1.3.1
+
     private final Random rnd = new Random();
 
     @Override

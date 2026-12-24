@@ -12,6 +12,7 @@ public final class YellowAbility extends JavaPlugin {
     private ArenaManager arena;
     private RestoreManager restore;
     private RecordManager records;
+    private RulePresets presets; // 1.3.1
     private CrashGuard guard;
     private MobControl mobs;
     private MenuGui menu;
@@ -29,11 +30,14 @@ public final class YellowAbility extends JavaPlugin {
         guard = new CrashGuard(this);
         arena = new ArenaManager(this);
         records = new RecordManager(this);
+        presets = new RulePresets(this);
         abilities = new AbilityManager(this);
         game = new GameManager(this);
 
         var pm = Bukkit.getPluginManager();
-        pm.registerEvents(new GameListener(this), this);
+        GameListener gl = new GameListener(this);
+        pm.registerEvents(gl, this);
+        getServer().getScheduler().runTaskTimer(this, gl::refreshChat, 10L, 10L); // 1.3.1: 채팅용 팀 정보
         pm.registerEvents(new BoundItems(this), this); // 1.2.1 도박사 다이아 같은 묶인 능력 아이템
         pm.registerEvents(new AbilityListener(this), this);
         pm.registerEvents(new RestoreListener(this), this);
@@ -94,6 +98,7 @@ public final class YellowAbility extends JavaPlugin {
     public ArenaManager arena() { return arena; }
     public RestoreManager restore() { return restore; }
     public RecordManager records() { return records; }
+    public RulePresets presets() { return presets; }
     public CrashGuard guard() { return guard; }
     public MobControl mobs() { return mobs; }
 }

@@ -318,6 +318,9 @@ public abstract class Ability {
         if (l != null) l.forEach(BukkitTask::cancel);
     }
 
+    /** 1.3.1: 모든 능력이 같이 쓰는 밤 기준 (마크 시간 12300~23850) */
+    public static boolean night(long time) { long t = time % 24000; return t >= 12300 && t <= 23850; }
+
     /** 능력마다 더 정리할 것 */
     public void reset(Player p) {}
 

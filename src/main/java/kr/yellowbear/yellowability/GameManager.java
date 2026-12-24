@@ -123,6 +123,7 @@ public class GameManager {
         if (target instanceof Player t) {
             if (!isParticipant(t)) return false;
             if (state != State.BATTLE || !isAlive(t) || !isAlive(attacker)) return false;
+            if (invincible(t)) return false; // 1.3.1: 최종 장소 이동 뒤 무적 중엔 피해 없는 기술도 안 걸림
             return !allies(attacker, t);
         }
         return true;
@@ -160,6 +161,7 @@ public class GameManager {
         practice = players.size() == 1;
         participants.clear(); alive.clear(); confirmed.clear(); rerolls.clear(); team.clear();
         kills.clear(); assists.clear(); names.clear(); snapshots.clear(); extraSpectators.clear();
+        GameListener.clearHits(); // 1.3.1
         for (Player p : players) {
             participants.add(p.getUniqueId()); alive.add(p.getUniqueId()); names.put(p.getUniqueId(), p.getName());
             snapshots.put(p.getUniqueId(), new PlayerSnapshot(p));
@@ -250,7 +252,7 @@ public class GameManager {
         return n;
     }
 
-    public void presetTeam(org.bukkit.command.CommandSender by, Player t, String raw) {
+    public void presetTeam(org.bukkit.command.CommandSender by, org.bukkit.OfflinePlayer t, String raw) {
         String name = cleanTeam(raw);
         if (name.isEmpty() || name.length() > 16) { Msg.send(by, "§c팀 이름은 1~16글자로 넣어 주세요."); return; }
         Map<UUID, String> m = presets();
@@ -263,7 +265,7 @@ public class GameManager {
         Msg.send(by, "§a" + t.getName() + "님을 §e" + name + "§a팀으로 정했어요. §7(팀전에서 적용, 지정 안 한 사람은 무작위" + (running() ? ", 지금 게임은 그대로" : "") + ")");
     }
 
-    public void unpresetTeam(org.bukkit.command.CommandSender by, Player t) {
+    public void unpresetTeam(org.bukkit.command.CommandSender by, org.bukkit.OfflinePlayer t) {
         if (!presets().containsKey(t.getUniqueId())) { Msg.send(by, "§7" + t.getName() + "님은 지정한 팀이 없어요."); return; }
         plugin.getConfig().set(PRESET + "." + t.getUniqueId(), null); plugin.saveConfig();
         Msg.send(by, "§a" + t.getName() + "님의 팀 지정을 지웠어요. §7(무작위)");
@@ -816,6 +818,7 @@ public class GameManager {
     private void moveToFinal() {
         Location at = plugin.arena().finalPoint(world);
         Msg.titleAll("§6§l최종 구역!", "§f생존자 " + alive.size() + "명을 최종 장소로 모읍니다");
+        if (plugin.abilities().find("reaper") instanceof kr.yellowbear.yellowability.ability.Reaper r) r.endAll(); // 1.3.1
         long until = System.currentTimeMillis() + FINAL_SAFE * 1000L;
         int i = 0;
         for (UUID id : alive) {
@@ -931,6 +934,76 @@ public class GameManager {
         giveAbilityItems(p); // 1.0.3: 철괴·금괴가 아닌 아이템으로 쓰는 능력(활·곡괭이·철퇴 등)만. 철괴·금괴 능력은 따로 주지 않음
     }
 
+    /** 1.3.1: 게임 중 탈락자 목록 (접속 중인 사람만) */
+    public List<Player> eliminatedOnline() { List<Player> l = new ArrayList<>(); for (UUID id : participants) { Player q = Bukkit.getPlayer(id); if (q != null && !alive.contains(id)) l.add(q); } return l; }
+    /** 1.3.1: 게임 중 참가하지 않은 접속자 목록 */
+    public List<Player> outsidersOnline() { List<Player> l = new ArrayList<>(); for (Player q : Bukkit.getOnlinePlayers()) if (!participants.contains(q.getUniqueId())) l.add(q); return l; }
+
+    /** 1.3.1: 자기장 안 안전한 곳 (자기장이 꺼져 있으면 무작위 위치) */
+    private Location safeInside() { Location l = plugin.arena().zoneOn() ? reviveSpot(null) : null; return l != null ? l : randomSpot(); }
+
+    /** 1.3.1 무장 다시 주기: 기본 무장이 켜져 있으면 무장 + 능력 아이템, 꺼져 있으면 능력 아이템만 */
+    private void rearm(Player p) {
+        if (plugin.getConfig().getBoolean("기본무장지급", true)) giveKit(p); else giveAbilityItems(p);
+    }
+
+    /** 1.3.1 /ya revive <닉>: 탈락한 사람을 같은 능력으로 다시 살림 (무적 없음) */
+    public void revive(CommandSender by, Player p) {
+        if (state != State.PREP && state != State.BATTLE) { Msg.send(by, "§c게임(준비·전투) 중에만 부활시킬 수 있어요."); return; }
+        UUID id = p.getUniqueId();
+        if (!participants.contains(id)) { Msg.send(by, "§c" + p.getName() + "님은 이번 게임 참가자가 아니에요. §7(/ya join " + p.getName() + " 으로 중간 참가)"); return; }
+        if (alive.contains(id)) { Msg.send(by, "§c" + p.getName() + "님은 아직 살아 있어요."); return; }
+        Ability a = plugin.abilities().lastOf(p);
+        if (a == null && lastAbility.containsKey(id)) a = plugin.abilities().find(org.bukkit.ChatColor.stripColor(lastAbility.get(id)));
+        if (a == null) { Msg.send(by, "§c" + p.getName() + "님의 능력을 찾지 못했어요."); return; }
+        if (p.isDead()) p.spigot().respawn();
+        alive.add(id); away.remove(id); extraSpectators.remove(id);
+        plugin.abilities().assign(p, a);
+        plugin.abilities().refresh(p);
+        resetBody(p);
+        p.setGameMode(GameMode.SURVIVAL);
+        rearm(p);
+        plugin.axes().apply(p);
+        attackDelay(p);
+        if (fixedFood() > 0) p.setFoodLevel(fixedFood());
+        p.teleport(safeInside());
+        Msg.all("§a" + p.getName() + "§f님이 부활했어요! §7(능력: " + a.name() + ", 남은 인원수 " + alive.size() + "명)");
+    }
+
+    /** 1.3.1 /ya join <닉>: 참가하지 않은 접속자를 게임 중에 넣음 (무작위 능력 자동 확정, 팀전이면 가장 적은 팀, 3초 무적) */
+    public void join(CommandSender by, Player p) {
+        if (state != State.PREP && state != State.BATTLE) { Msg.send(by, "§c게임(준비·전투) 중에만 중간 참가시킬 수 있어요."); return; }
+        UUID id = p.getUniqueId();
+        if (participants.contains(id)) { Msg.send(by, "§c" + p.getName() + "님은 이미 이번 게임 참가자예요." + (alive.contains(id) ? "" : " §7(/ya revive " + p.getName() + " 로 부활)")); return; }
+        Ability a = pick(null);
+        if (a == null) { Msg.send(by, "§c줄 수 있는 능력이 없어요."); return; }
+        excluded.remove(id); extraSpectators.remove(id);
+        participants.add(id); alive.add(id); confirmed.add(id); names.put(id, p.getName());
+        snapshots.put(id, new PlayerSnapshot(p)); snapshots.get(id).keep(plugin.guard(), id); plugin.guard().save();
+        if (teamMode) {
+            Map<Integer, Integer> size = new TreeMap<>();
+            for (Integer t : team.values()) size.putIfAbsent(t, 0);
+            for (UUID q : alive) if (team.get(q) != null) size.merge(team.get(q), 1, Integer::sum);
+            int best = size.isEmpty() ? 0 : Collections.min(size.entrySet(), Map.Entry.comparingByValue()).getKey();
+            team.put(id, best);
+            Team t = Bukkit.getScoreboardManager().getMainScoreboard().getTeam("ya_" + best);
+            if (t != null) t.addEntry(p.getName());
+        }
+        if (p.isDead()) p.spigot().respawn();
+        plugin.abilities().assign(p, a);
+        plugin.abilities().refresh(p);
+        resetBody(p);
+        p.setGameMode(GameMode.SURVIVAL);
+        giveKit(p);
+        plugin.axes().apply(p);
+        attackDelay(p);
+        if (fixedFood() > 0) p.setFoodLevel(fixedFood());
+        p.teleport(safeInside());
+        if (state == State.BATTLE) finalSafe.put(id, System.currentTimeMillis() + FINAL_SAFE * 1000L);
+        Msg.send(p, "§a게임에 중간 참가했어요! §f능력: §b" + a.name() + "§f(" + a.rankText() + "§f) §7(/ya help 로 설명)");
+        Msg.all("§a" + p.getName() + "§f님이 게임에 중간 참가했어요!" + (teamMode ? " " + TEAM_COLORS[team.get(id)] + gameTeamNames[team.get(id)] + "팀" : "") + " §7(" + FINAL_SAFE + "초 무적, 남은 인원수 " + alive.size() + "명)");
+    }
+
     /** 길동무처럼 "곧 한 명 더 죽을" 때 우승 판정을 잠시 미룸 (1:1에서 처치자가 먼저 우승 처리되지 않게) */
     private final Set<UUID> winHold = new HashSet<>();
     public void holdWin(UUID why) { winHold.add(why); }
@@ -945,6 +1018,7 @@ public class GameManager {
             if (on.size() == 1 && all.size() > 1) for (UUID id : new ArrayList<>(away)) {
                 if (!alive.contains(id) || on.contains(teamMode ? team.get(id) : id)) continue;
                 away.remove(id); alive.remove(id);
+                plugin.abilities().clearOffline(id); // 1.3.1
                 abilityLine(names.get(id), lastAbility.containsKey(id) ? plugin.abilities().find(lastAbility.get(id)) : null);
                 Bukkit.broadcastMessage("§c" + names.get(id) + "§f님이 탈락하였습니다. (접속 끊김) §f(§a남은 인원수: §e" + alive.size() + "명§f)");
             }
@@ -1149,8 +1223,14 @@ public class GameManager {
     }
 
     public void onJoin(Player p) {
+        if (p.getScoreboardTags().contains(kr.yellowbear.yellowability.ability.Freezer.ICE_TAG) && !kr.yellowbear.yellowability.ability.Freezer.iced(p.getUniqueId())) { // 1.3.1: 빙결 무중력이 남은 채 나갔던 사람
+            p.removeScoreboardTag(kr.yellowbear.yellowability.ability.Freezer.ICE_TAG);
+            p.setGravity(true);
+        }
         if (away.remove(p.getUniqueId()) && running() && isAlive(p)) { // 나갔던 자리·인벤토리·능력·쿨타임 그대로
             p.setGameMode(GameMode.SURVIVAL);
+            p.setFlying(false); p.setAllowFlight(false); // 1.3.1: 헤르메스 비행 중 나갔다 오면 비행이 남던 것
+            for (Player q : Bukkit.getOnlinePlayers()) if (q != p) { q.showPlayer(plugin, p); p.showPlayer(plugin, q); } // 1.3.1: 허수아비 숨김이 남던 것
             Msg.all("§a" + p.getName() + " 다시 접속 §7- 이어서 게임해요.");
             return;
         }

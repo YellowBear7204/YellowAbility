@@ -17,7 +17,7 @@ public class Phoenix extends Ability {
     public Phoenix() {
         super("phoenix", "불사조", Grade.L, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "죽을 피해를 받으면 경기마다 한 번 체력 10으로 되살아나고, 온몸이 불길에 휩싸이며 불꽃이 주변 5칸으로 퍼져 닿은 적에게 피해 8 + 불 5초",
-                "재생 I, 낙하 피해와 불 피해(불·불붙음·용암)를 받지 않음. 길동무의 능력에 당하지 않는다.");
+                "재생 I, 낙하 피해와 불 피해(불·불붙음·용암)를 받지 않음. 길동무의 능력에 당하지 않음");
     }
 
     private final Set<UUID> used = new HashSet<>();

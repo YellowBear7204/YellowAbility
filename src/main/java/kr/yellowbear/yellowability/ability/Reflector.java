@@ -9,11 +9,11 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 
-/** 반사 (S): 받은 피해를 돌려줌 */
+/** 반사 (C): 받은 피해를 돌려줌 */
 public class Reflector extends Ability {
     public Reflector() {
-        super("reflect", "반사", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "받은 근접·투사체 피해를 40% 확률로 20~60%(무작위) 공격자에게 돌려줌", SAME);
+        super("reflect", "반사", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+                "받은 근접·투사체 피해(갑옷으로 줄어든 뒤)를 40% 확률로 20~60%(무작위) 공격자에게 돌려줌. 돌려준 피해도 상대 갑옷에 다시 줄어서, 철 갑옷 상대에게는 실제로 약 8~24%만 들어감", SAME);
     }
 
     @Override

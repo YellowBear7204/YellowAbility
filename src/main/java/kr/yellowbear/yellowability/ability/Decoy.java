@@ -39,7 +39,7 @@ public class Decoy extends Ability {
         for (Player q : p.getWorld().getPlayers()) if (q != p && !plugin().game().allies(p, q)) q.hidePlayer(plugin(), p);
         p.getWorld().spawnParticle(Particle.POOF, at.clone().add(0, 1, 0), 25, 0.4, 0.7, 0.4, 0.05);
         p.getWorld().playSound(at, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1f, 1f);
-        repeat(p, 40, 2, i -> { if (i == 1) show(p); return i == 0; });
+        Bukkit.getScheduler().runTaskLater(plugin(), () -> show(p), 40L); // 1.3.1: 나가거나 죽어도 2초 뒤 반드시 다시 보이게
         return true;
     }
 

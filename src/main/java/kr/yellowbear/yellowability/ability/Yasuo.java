@@ -96,12 +96,13 @@ public class Yasuo extends Ability {
                 if (hold.isEmpty()) return false;
                 LivingEntity anchor = hold.containsKey(farthest) ? farthest : hold.keySet().iterator().next();
                 me[0] = behind(anchor);
+                p.teleport(me[0]); // 1.3.1: 그 적의 등을 바라보게 (뒤 pin 은 지금 시선을 유지)
                 p.getWorld().playSound(me[0], Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.4f);
             }
             if (i < RISE_TICKS + HOLD_TICKS) { // 공중에 멈춤 (자신 포함)
-                hold.entrySet().removeIf(en -> !en.getKey().isValid() || en.getKey().isDead());
+                hold.entrySet().removeIf(en -> !en.getKey().isValid() || en.getKey().isDead() || (en.getKey() instanceof Player q && (q.getGameMode() == org.bukkit.GameMode.SPECTATOR || !hostile(p, q)))); // 1.3.1: 죽어 관전자가 된 사람은 놓아줌
                 for (var en : hold.entrySet()) { pin(en.getKey(), en.getValue()); }
-                pin(p, me[0]);
+                if (i < RISE_TICKS + 6) { p.teleport(me[0]); p.setVelocity(new Vector()); p.setFallDistance(0); } else pin(p, me[0]); // 1.3.1: 처음 0.3초는 그 적의 등을 보게 고정 (Spigot 에서 예전 시선으로 돌아가지 않게)
                 if (i % 5 == 0) for (Location l : hold.values()) l.getWorld().spawnParticle(Particle.CLOUD, l.clone().add(0, 1, 0), 3, 0.3, 0.3, 0.3, 0.01);
                 return true;
             }
@@ -109,7 +110,7 @@ public class Yasuo extends Ability {
             long until = System.currentTimeMillis() + 4000;
             p.getWorld().playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.5f);
             for (LivingEntity t : hold.keySet()) {
-                if (!t.isValid() || t.isDead()) continue;
+                if (!t.isValid() || t.isDead() || (t instanceof Player q && q.getGameMode() == org.bukkit.GameMode.SPECTATOR)) continue;
                 SLAMMED.put(t.getUniqueId(), until);
                 hurt(p, t, SLAM);
                 t.setFallDistance(0);

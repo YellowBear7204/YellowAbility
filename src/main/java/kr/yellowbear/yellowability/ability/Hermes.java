@@ -11,10 +11,10 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 
-/** 헤르메스 (SS): 7초 동안 비행 (1.3.7: 순간이동 → 비행) */
+/** 헤르메스 (S): 7초 동안 비행 (1.3.7: 순간이동 → 비행) */
 public class Hermes extends Ability {
     public Hermes() {
-        super("hermes", "헤르메스", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 55, 7,
+        super("hermes", "헤르메스", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 55, 7,
                 "7초 동안 하늘을 날 수 있음 (끝나면 비행 해제)", "신속 I 항상 적용, 낙하 피해를 받지 않음");
     }
 

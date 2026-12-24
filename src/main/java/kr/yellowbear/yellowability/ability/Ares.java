@@ -4,10 +4,10 @@ import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.entity.*;
 
-/** 아레스 (S): 1.3.7 패시브로 바꿈. 검으로 때리면 피해 +4, 다른 플레이어 처치 시 체력 4 회복 */
+/** 아레스 (L): 1.3.7 패시브로 바꿈. 검으로 때리면 피해 +4, 다른 플레이어 처치 시 체력 4 회복 */
 public class Ares extends Ability {
     public Ares() {
-        super("ares", "아레스", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0, Material.IRON_SWORD,
+        super("ares", "아레스", Grade.L, Kind.PASSIVE, Effect.AUTO, null, 0, Material.IRON_SWORD,
                 "검으로 때리면 피해 +4, 다른 플레이어를 처치하면 체력 4 회복", SAME);
     }
 

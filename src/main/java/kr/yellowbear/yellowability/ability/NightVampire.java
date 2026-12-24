@@ -16,18 +16,17 @@ import java.util.UUID;
  */
 public class NightVampire extends Ability {
     /** 마크 시간: 0 이상 DAY_END 미만이 낮, 나머지(밤)는 신속·힘 */
-    static final long DAY_END = 13000;
+    static final long DAY_END = 12300;
     /** 효과 길이(틱)와 다시 보는 간격(틱). 짧게 걸고 계속 갱신해서 조건이 바뀌면 바로 꺼짐 */
     static final int EFFECT_TICKS = 12, CHECK_TICKS = 4;
 
     public NightVampire() {
-        super("vampnight", "뱀파이어", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "낮에 하늘이 보이는 곳에 있으면, 나약함 1을 받지만, 밤이 되면 신속1, 힘1을 받는다. (건물 안에 있으면 나약함1 제거)", SAME);
+        super("vampnight", "뱀파이어", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+                "낮에 하늘이 보이는 곳에 있으면 나약함 I을 받지만, 밤에는 신속 I·힘 I을 받음 (건물 안에 있으면 나약함 I 없음, 밤 = 마크 시간 12300~23850)", SAME);
     }
 
     private final Map<UUID, BukkitTask> watch = new HashMap<>();
 
-    static boolean night(long time) { return time % 24000 >= DAY_END; }
 
     /** 머리 위로 하늘이 보이는지 (머리보다 높은 블록이 없음) */
     static boolean underSky(Player p) {

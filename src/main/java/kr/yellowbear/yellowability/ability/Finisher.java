@@ -11,10 +11,10 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 
-/** 마무리 일격 (S): 잃은 체력 비례 피해 */
+/** 마무리 일격 (A): 잃은 체력 비례 피해 */
 public class Finisher extends Ability {
     public Finisher() {
-        super("finisher", "마무리 일격", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.HIT, 15, 0,
+        super("finisher", "마무리 일격", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.HIT, 15, 0,
                 "철괴로 때린 상대에게, 그 상대가 잃은 체력의 40%만큼 추가 피해 (최대 8)", null);
     }
 

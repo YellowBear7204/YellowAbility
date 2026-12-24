@@ -18,14 +18,14 @@ import java.util.Random;
 public class Shotgun extends Ability {
     static final int PELLETS = 10;        // 나가는 화살 수 (쏜 화살 포함)
     static final double SPREAD = 7;       // 퍼지는 각도 (도, 가운데에서 최대)
-    static final double PELLET_DAMAGE = 1.5; // 한 발 피해 (10발 다 맞으면 15)
+    static final double PELLET_DAMAGE = 3; // 한 발 피해 (10발 다 맞으면 30, 1.3.1: 1.5 → 3)
     static final String TAG = "ya_pellet";
 
     private final Random rnd = new Random();
 
     public Shotgun() {
         super("shotgun", "산탄총", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
-                "활을 끝까지 당겨 쏘면 화살 10발이 산탄처럼 퍼져 나감 (한 발 피해 1.5, 동시에 여러 발 맞을 수 있음, 화살은 1개만 쓰고 추가 화살은 주울 수 없음). 덜 당기면 보통 화살", null);
+                "활을 끝까지 당겨 쏘면 화살 10발이 산탄처럼 퍼져 나감 (한 발 피해 3, 동시에 여러 발 맞을 수 있음, 화살은 1개만 쓰고 추가 화살은 주울 수 없음). 덜 당기면 보통 화살", null);
     }
 
     @Override

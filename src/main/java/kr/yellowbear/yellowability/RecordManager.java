@@ -49,6 +49,11 @@ public class RecordManager {
             if (a != null) {
                 data.set(base + "능력횟수." + a.id, data.getInt(base + "능력횟수." + a.id) + 1);
                 data.set(base + "능력최근." + a.id, no);
+                // 1.3.1: 능력별 우승·킬 (이번 버전부터 쌓임)
+                String s = "능력통계." + a.id + ".";
+                data.set(s + "판", data.getInt(s + "판") + 1);
+                data.set(s + "처치", data.getInt(s + "처치") + kills.getOrDefault(e.getKey(), 0));
+                if (winners.contains(e.getKey())) data.set(s + "우승", data.getInt(s + "우승") + 1);
             }
         }
         List<String> win = new ArrayList<>();
@@ -164,6 +169,42 @@ public class RecordManager {
         for (int i = 2; to.exists(); i++) to = new File(dir, to.getName().replace(".yml", "") + "_" + i + ".yml");
         try { Files.copy(file.toPath(), to.toPath()); return "backups/" + to.getName(); }
         catch (IOException e) { plugin.getLogger().warning("기록 백업 실패: " + e.getMessage()); return null; }
+    }
+
+    /** 1.3.1 능력 통계 한 줄: 능력, 판 수(예전 기록 포함), 우승, 우승률(%), 평균 킬 */
+    public record AbilityStat(Ability ability, int games, int wins, double rate, double avgKills) {}
+
+    /** 1.3.1: 능력별 통계. 판 수 = 모든 플레이어의 '능력횟수' 합(예전 기록 포함). 우승·킬은 1.3.1부터 쌓인 값 (평균 킬은 1.3.1 판 수로 나눔). 우승률 높은 순 */
+    public List<AbilityStat> abilityStats() {
+        Map<String, Integer> games = new HashMap<>();
+        ConfigurationSection s = data.getConfigurationSection("플레이어");
+        if (s != null) for (String id : s.getKeys(false)) {
+            ConfigurationSection u = s.getConfigurationSection(id + ".능력횟수");
+            if (u != null) for (String k : u.getKeys(false)) games.merge(k, u.getInt(k), Integer::sum);
+        }
+        List<AbilityStat> l = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : games.entrySet()) {
+            Ability a = plugin.abilities().find(e.getKey());
+            if (a == null || e.getValue() <= 0) continue;
+            String b = "능력통계." + a.id + ".";
+            int g = e.getValue(), w = data.getInt(b + "우승"), newG = data.getInt(b + "판");
+            l.add(new AbilityStat(a, g, w, 100.0 * w / g, newG > 0 ? (double) data.getInt(b + "처치") / newG : 0));
+        }
+        l.sort((x, y) -> x.rate() != y.rate() ? Double.compare(y.rate(), x.rate()) : Integer.compare(y.games(), x.games()));
+        return l;
+    }
+
+    /** /ya stats ability [쪽]: 10개씩 */
+    public void showAbilityStats(CommandSender to, int page) {
+        List<AbilityStat> l = abilityStats();
+        if (l.isEmpty()) { Msg.send(to, "§7아직 능력 기록이 없어요."); return; }
+        int pages = (l.size() + 9) / 10; page = Math.max(1, Math.min(pages, page));
+        Msg.send(to, "§6능력 통계 §7(" + page + "/" + pages + "쪽, 우승률 순. 우승·킬은 1.3.1부터 쌓여요)");
+        for (int i = (page - 1) * 10; i < Math.min(l.size(), page * 10); i++) {
+            AbilityStat a = l.get(i);
+            to.sendMessage("§e" + (i + 1) + ". §b" + a.ability().name() + "§7(" + a.ability().rankText() + "§7) §f" + a.games() + "판 · 우승 " + a.wins() + " · 우승률 " + String.format("%.1f", a.rate()) + "% · 평균 킬 " + String.format("%.2f", a.avgKills()));
+        }
+        if (page < pages) Msg.send(to, "§7다음 쪽: /ya stats ability " + (page + 1));
     }
 
     /** 한 사람 기록 지우기 (우승·킬 순위에서도 빠짐). 돌려준 값 = 백업 파일, 기록이 없으면 "" */

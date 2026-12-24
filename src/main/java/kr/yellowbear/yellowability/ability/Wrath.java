@@ -5,11 +5,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 
-/** 천벌 (SS): 경기장 안 모든 적에게 번개 */
+/** 천벌 (S): 경기장 안 모든 적에게 번개 */
 public class Wrath extends Ability {
     public Wrath() {
-        super("wrath", "천벌", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 150, 0,
-                "경기장 안 모든 적에게 번개를 떨어뜨려 피해 10", "자기장 피해 50% 감소");
+        super("wrath", "천벌", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 150, 0,
+                "같은 월드에 있는 모든 적(경기장 밖 포함)에게 번개를 떨어뜨려 피해 10", "자기장 피해 50% 감소");
     }
 
     @Override

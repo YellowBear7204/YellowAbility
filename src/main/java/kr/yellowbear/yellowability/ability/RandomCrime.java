@@ -22,7 +22,7 @@ public class RandomCrime extends Ability {
     static final int STEAL = 55, HIT = 30, TNT = 14, KILL = 1;
     static final double DAMAGE = 8;
     static final int TNT_FUSE = 40;      // 틱 (2초)
-    static final double NAUSEA_SEC = 5;
+    static final double NAUSEA_SEC = 15; // 1.3.1
     static final Random rnd = new Random();
     /** 시험용 숨은 설정 '시험용묻지마굴림'(0~99)이 있으면 확률 굴림 대신 씀 (config.yml 에는 없음) */
     static int roll() { int f = kr.yellowbear.yellowability.YellowAbility.get().getConfig().getInt("시험용묻지마굴림", -1); return f >= 0 && f < 100 ? f : rnd.nextInt(100); }
@@ -31,7 +31,7 @@ public class RandomCrime extends Ability {
 
     public RandomCrime() {
         super("randomcrime", "묻지마 범죄", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 70, 0,
-                "사용하면 자신은 5초 동안 멀미, 살아 있는 다른 플레이어(같은 팀 제외) 중 무작위 한 명에게 묻지마 범죄: 아이템 뺏기 55%, 피해 8 30%, 불붙은 TNT 14%, 즉사 1%", null);
+                "사용하면 자신은 15초 동안 멀미, 살아 있는 다른 플레이어(같은 팀 제외) 중 무작위 한 명에게 묻지마 범죄: 아이템 뺏기 55%, 피해 8 30%, 불붙은 TNT 14%, 즉사 1%", null);
     }
 
     @Override
@@ -40,7 +40,7 @@ public class RandomCrime extends Ability {
         for (Player q : plugin().game().alivePlayers()) if (q != p && hostile(p, q)) l.add(q);
         if (l.isEmpty()) return fail(p, "묻지마 범죄를 일으킬 상대가 없어요");
         Player t = l.get(rnd.nextInt(l.size()));
-        effect(p, PotionEffectType.NAUSEA, NAUSEA_SEC, 1);
+        buff(p, PotionEffectType.NAUSEA, NAUSEA_SEC, 1); // 1.3.1: 능력이 바뀌거나 게임이 끝나면 멀미도 같이 없어짐
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WITCH_CELEBRATE, 1f, 0.8f);
         int o = outcome(roll());
         Msg.send(t, "§c누군가에게 묻지마 범죄를 당했습니다!");

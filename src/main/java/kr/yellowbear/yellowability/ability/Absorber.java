@@ -114,5 +114,18 @@ public class Absorber extends Ability {
     }
 
     @Override
-    public void forget(UUID u) { super.forget(u); act.remove(u); pas.remove(u); }
+    public void forget(UUID u) {
+        super.forget(u);
+        // 1.3.1: 접속 중이면 바로 뒤 reset 에서 흡수한 능력까지 정리한 다음 목록을 지움 (여기서 먼저 지우면 흡수한 능력이 정리되지 않았음)
+        Player p = org.bukkit.Bukkit.getPlayer(u);
+        if (p == null || !p.isOnline()) { for (Ability a : allOf(u)) a.forget(u); act.remove(u); pas.remove(u); }
+    }
+
+    private List<Ability> allOf(UUID u) {
+        List<Ability> l = new ArrayList<>();
+        Ability a = act.get(u);
+        if (a != null) l.add(a);
+        l.addAll(pas.getOrDefault(u, List.of()));
+        return l;
+    }
 }
