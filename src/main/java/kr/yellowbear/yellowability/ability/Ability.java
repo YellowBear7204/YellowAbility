@@ -207,6 +207,13 @@ public abstract class Ability {
         return true;
     }
 
+    /** 1.4.1: 기술로 적을 밀거나 띄우거나 끌어당김. 무통증(넉백 저항 100%)인 적 플레이어는 움직이지 않음 */
+    protected static boolean shove(Player p, org.bukkit.entity.Entity t, org.bukkit.util.Vector v) {
+        if (t != p && Painless.immune(t)) return false;
+        t.setVelocity(v);
+        return true;
+    }
+
     /** 밀치지 않는 기술 피해 (구역·포탑처럼 여러 번 조금씩 주는 것) */
     protected boolean sting(Player p, LivingEntity t, double damage) {
         Attrs.add(t, Attribute.GENERIC_KNOCKBACK_RESISTANCE, "sting", 1, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER);
@@ -380,17 +387,29 @@ public abstract class Ability {
         return hasGold() ? d + "(" + itemName() + ") / " + (goldDuration() > 0 ? goldDuration() + "초" : "없음") + "(금괴)" : d; // 1.3.2: 예) 없음(철괴) / 10초(금괴)
     }
 
+    /** 1.4.1: 능력 설명을 줄로 나눔 (설명 안의 줄바꿈 = 다음 기술). 첫 줄에 first, 다음 줄은 앞 줄 끝 색을 이어 씀 */
+    public List<String> skillLines(String first, String color) {
+        List<String> out = new ArrayList<>();
+        String prev = first;
+        for (String part : skill.split("\n")) {
+            String line = out.isEmpty() ? first + part : color + org.bukkit.ChatColor.getLastColors(prev).replace(color, "") + part;
+            out.add(line); prev = line;
+        }
+        return out;
+    }
+
     /** 능력 정보 블록 (/ya help, 재추첨 결과, /ya info) */
     public List<String> describe(String title) {
         List<String> l = new ArrayList<>(List.of(
                 "§6━━━━━ §e" + title + " §6━━━━━",
                 "§f능력: §b" + name() + " " + tag() + " " + rankText(),
                 "§f능력 사용: §7" + usage(),
-                "§f능력 설명: " + skill,
                 "§c쿨타임: §f" + cooldownText() + " §7/ §c지속시간: §f" + durationText(),
                 "§6━━━━━━━━━━━━━━━━━"));
+        List<String> sk = skillLines("§f능력 설명: ", "§f"); // 1.4.1: 기술이 여러 개면 기술마다 새 줄
+        l.addAll(3, sk);
         String pl = passiveLine();
-        if (pl != null) l.add(4, "§f패시브: §7" + pl); // 능력 설명 바로 아래
+        if (pl != null) { String[] ps = pl.split("\n"); for (int k = 0; k < ps.length; k++) l.add(3 + sk.size() + k, (k == 0 ? "§f패시브: §7" : "§7") + ps[k]); } // 능력 설명 바로 아래, 1.4.1: 여러 줄이면 줄마다
         return l;
     }
 

@@ -28,7 +28,7 @@ public class Summoner extends Ability {
 
     public Summoner() {
         super("summoner", "소환술사", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 90, 0,
-                "표지판에 적의 이름을 적어 두고 능력을 쓰면, 표지판에 이름이 적힌 플레이어가 표지판 위치로 이동됨 (아군도 가능, 자기 자신·탈락한 사람은 안 됨, 자기가 마지막으로 설치한 표지판 기준)", null);
+                "표지판에 이름을 적은 플레이어를 표지판으로 불러옴\n- 내가 마지막으로 설치한 표지판 기준\n- 아군도 가능, 나·탈락한 사람은 안 됨\n- 무적인 사람은 불러올 수 없음", null);
     }
 
     /** 1.3.0: 표지판 1개 (이미 참나무 표지판이 있으면 안 줌) */

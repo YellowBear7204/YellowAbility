@@ -18,7 +18,7 @@ public class FirstAid extends Ability {
 
     public FirstAid() {
         super("firstaid", "응급처치", Grade.F, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
-                "철괴 우클릭: 자신 체력 4 회복. 철괴로 플레이어 좌클릭: 그 플레이어 체력 4 회복(피해 없음). 두 기술은 쿨타임 공유", null);
+                "철괴 우클릭: 내 체력 4 회복\n철괴로 플레이어 좌클릭: 그 플레이어 체력 4 회복\n- 피해 없음, 적·같은 팀 모두 됨\n- 체력이 가득하면 쓸 수 없음\n- 두 기술은 쿨타임을 함께 씀", null);
     }
 
     @Override

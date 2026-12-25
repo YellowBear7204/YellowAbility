@@ -10,7 +10,7 @@ import java.util.Random;
 /** 행운아 (F): 가끔 피해를 피함 */
 public class LuckyOne extends Ability {
     public LuckyOne() {
-        super("lucky", "행운아", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0, "받는 피해를 10% 확률로 무시", SAME);
+        super("lucky", "행운아", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0, "받는 피해를 10% 확률로 무시\n- 공허 피해는 피할 수 없음", SAME);
     }
 
     private final Random rnd = new Random();

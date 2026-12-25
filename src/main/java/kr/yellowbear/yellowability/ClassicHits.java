@@ -124,7 +124,7 @@ public class ClassicHits implements Listener {
         Vector push = go.lengthSquared() < 1.0E-4 ? new Vector(0, 0.15, 0) : go.normalize().multiply(0.4).setY(0.15); // 바로 위에서 떨어지면 옆으로는 안 밀림
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!v.isValid() || v.isDead()) return;
-            v.setVelocity(push);
+            if (!kr.yellowbear.yellowability.ability.Painless.immune(v)) v.setVelocity(push); // 1.4.1: 무통증은 눈덩이에 안 밀림
             v.playHurtAnimation(0);
             v.getWorld().playSound(v.getLocation(), Sound.ENTITY_PLAYER_HURT, SoundCategory.PLAYERS, 1, (float) (0.9 + Math.random() * 0.2));
         });

@@ -10,7 +10,7 @@ import org.bukkit.util.Vector;
 public class Archer extends Ability {
     public Archer() {
         super("archer", "궁수", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
-                "활을 쏘면 화살 5발이 부채꼴로 나감 (추가 화살은 주울 수 없음)", null);
+                "활을 쏘면 화살 5발이 부채꼴로 나감\n- 추가 4발도 원래 화살과 같은 피해\n- 추가 화살은 주울 수 없음", null);
     }
 
     @Override

@@ -15,7 +15,7 @@ import java.util.*;
 public class HomingArrow extends Ability {
     public HomingArrow() {
         super("homingarrow", "유도 화살", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
-                "쏜 화살이 날아가면서 앞쪽 12칸 안의 가장 가까운 적을 향해 휘어짐", null);
+                "쏜 화살이 가장 가까운 적 쪽으로 휘어짐\n- 화살에서 12칸 안, 앞쪽 60° 안의 적\n- 가까울수록 더 세게 꺾임\n- 4초 동안 따라감", null);
     }
 
     @Override

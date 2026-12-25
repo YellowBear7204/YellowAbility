@@ -14,7 +14,7 @@ import org.bukkit.util.Vector;
 public class BlackHole extends Ability {
     public BlackHole() {
         super("blackhole", "블랙홀", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 70, 5, // 1.3.2: 쿨 80 → 70
-                "바라보는 곳(최대 25칸)에 블랙홀을 만들어, 5초 동안 반경 8칸 적을 빨아들이고 1초마다 피해 5 (블랙홀은 반지름 6칸 소용돌이로 보임)", null);
+                "바라보는 곳에 블랙홀을 만듦 (최대 25칸)\n- 5초 동안 8칸 안의 적을 빨아들임\n- 빨려든 적: 1초마다 피해 5", null);
     }
 
     @Override
@@ -44,7 +44,7 @@ public class BlackHole extends Ability {
             for (LivingEntity t : enemies(p, at, 8)) {
                 if (i % 4 == 0) hurt(p, t, 5);
                 Vector d = at.toVector().subtract(t.getLocation().toVector());
-                if (d.length() > 1.2) t.setVelocity(d.normalize().multiply(0.45).setY(Math.max(0.1, Math.min(0.35, d.getY() * 0.45))));
+                if (d.length() > 1.2) shove(p, t, d.normalize().multiply(0.45).setY(Math.max(0.1, Math.min(0.35, d.getY() * 0.45))));
             }
             return true;
         });

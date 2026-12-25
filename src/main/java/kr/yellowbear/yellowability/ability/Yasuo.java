@@ -31,9 +31,7 @@ public class Yasuo extends Ability {
 
     public Yasuo() {
         super("yasuo", "야스오", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 60, 0,
-                "바라보는 방향으로 " + (int) DASH + "칸 돌진해(벽 앞에서 멈춤) 주변 " + (int) RADIUS + "칸 범위의 모든 적에게 피해 " + (int) HIT
-                        + "를 입히며 공중으로 높게 띄움. 그 뒤 가장 멀리 있는 적의 뒤로 이동해 띄운 적들을 2초 동안 공중에 멈추게 한 후, 밑으로 내려찍으며 피해 " + (int) SLAM
-                        + ". 돌진한 후 주변에 적이 없으면 그대로 끝",
+                "앞으로 돌진해 적을 띄우고 내리찍음\n- 돌진: " + (int) DASH + "칸, 벽 앞에서 멈춤\n- 끝난 곳 " + (int) RADIUS + "칸 안의 적: 피해 " + (int) HIT + " + 띄움\n- 가장 먼 적 뒤로 이동, " + HOLD_TICKS / 20 + "초 동안 공중에 멈춤\n- 내리찍기: 피해 " + (int) SLAM + " (낙하 피해는 없음)\n- 주변에 적이 없으면 돌진만 하고 끝",
                 "능력 사용 중 낙하 피해 없음");
     }
 
@@ -86,7 +84,7 @@ public class Yasuo extends Ability {
         LivingEntity far = caught.get(0);
         for (LivingEntity t : caught) if (t.getLocation().distanceSquared(p.getLocation()) > far.getLocation().distanceSquared(p.getLocation())) far = t;
         LivingEntity farthest = far;
-        Bukkit.getScheduler().runTask(plugin(), () -> { for (LivingEntity t : caught) if (t.isValid()) t.setVelocity(new Vector(0, LIFT, 0)); }); // 맞은 넉백 뒤에 띄움
+        Bukkit.getScheduler().runTask(plugin(), () -> { for (LivingEntity t : caught) if (t.isValid()) shove(p, t, new Vector(0, LIFT, 0)); }); // 맞은 넉백 뒤에 띄움
         Map<LivingEntity, Location> hold = new LinkedHashMap<>();
         Location[] me = {null};
         repeat(p, 1, RISE_TICKS + HOLD_TICKS + 1, i -> {
@@ -114,7 +112,7 @@ public class Yasuo extends Ability {
                 SLAMMED.put(t.getUniqueId(), until);
                 hurt(p, t, SLAM);
                 t.setFallDistance(0);
-                t.setVelocity(new Vector(0, -2.5, 0));
+                shove(p, t, new Vector(0, -2.5, 0));
                 t.getWorld().spawnParticle(Particle.EXPLOSION, t.getLocation(), 2, 0.3, 0.3, 0.3, 0);
             }
             p.setVelocity(new Vector(0, -2.5, 0));

@@ -12,7 +12,7 @@ import org.bukkit.potion.PotionEffectType;
 public class Smoke extends Ability {
     public Smoke() {
         super("smokescreen", "연막", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 25, 0,
-                "주변 6칸 적에게 실명 3초, 자기 주변에 짙은 연기", null);
+                "주변 적에게 실명 3초 (6칸 안)\n- 그 자리에 3초 동안 짙은 연기가 생김", null);
     }
 
     @Override

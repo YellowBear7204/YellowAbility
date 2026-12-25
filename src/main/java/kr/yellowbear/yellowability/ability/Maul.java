@@ -12,7 +12,7 @@ import org.bukkit.util.Vector;
 public class Maul extends Ability {
     public Maul() {
         super("mace", "철퇴", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.HIT, 15, org.bukkit.Material.MACE,
-                "철퇴로 타격: 맞은 적 1초 동안 이동 불가. 철퇴 우클릭: 공중으로 떠오름 (쿨타임 15초 따로, 착지 낙하 피해 없음). 철괴 우클릭: 떠오르는 높이 3칸·10칸 바꾸기. 철퇴 내려찍기(떨어지며 타격): 맞은 적 1초 동안 이동 불가 (쿨타임 없음)", null);
+                "철퇴 타격: 맞은 적 1초 동안 이동 불가\n- 걷기·점프만 막음 (공격·능력은 쓸 수 있음)\n철퇴 우클릭: 공중으로 떠오름 (기본 3칸)\n- 쿨타임 15초 (철퇴 타격과 따로)\n- 떠오른 뒤 첫 착지 낙하 피해 없음\n철괴 우클릭: 떠오르는 높이 3칸·10칸 바꾸기\n철퇴 내려찍기: 맞은 적 1초 동안 이동 불가\n- 떨어지며 철퇴로 타격하면 발동, 쿨타임 없음", null);
     }
 
     @Override

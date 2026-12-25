@@ -15,7 +15,7 @@ import java.util.*;
 public class ArrowGuard extends Ability {
     public ArrowGuard() {
         super("arrowguard", "화살 막이", Grade.C, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 25, 5,
-                "5초 동안 5칸 안으로 날아온 적의 화살·투사체를 모두 없앰 (몸에 닿은 투사체도 피해 없이 사라짐)", null);
+                "적 투사체를 모두 없앰 (5칸 안, 5초 동안)\n- 화살 등 날아오는 투사체가 그 자리에서 사라짐\n- 몸에 닿은 투사체도 피해 없이 사라짐", null);
     }
 
     @Override

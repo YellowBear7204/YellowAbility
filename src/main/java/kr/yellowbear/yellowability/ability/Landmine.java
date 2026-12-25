@@ -15,7 +15,7 @@ import java.util.*;
 public class Landmine extends Ability {
     public Landmine() {
         super("landmine", "지뢰", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 12, 60,
-                "우클릭한 블록 위(6칸 안)에 숨은 지뢰를 묻음(최대 3개, 60초, 허공이면 안 묻히고 쿨타임도 안 돎). 적이 2칸 안에 오면 터져서 주변 2칸 적에게 피해 4 + 위로 띄움, 주변 2칸 블록은 TNT처럼 부서져 아이템으로 떨어짐 (경기가 끝나면 복원)", null);
+                "바라보는 블록에 숨은 지뢰를 묻음 (6칸, 60초)\n- 최대 3개 (넘으면 가장 오래된 것부터 사라짐)\n- 적이 2칸 안에 오면 터짐 (묻고 1초 뒤부터)\n- 맞은 적(2칸 안): 피해 4 + 위로 띄움\n- 주변 2칸 블록이 부서져 떨어짐 (경기 후 복원)\n- 허공이면 안 묻히고 쿨타임도 안 돎", null);
     }
 
     private static final int RANGE = 6;
@@ -41,7 +41,7 @@ public class Landmine extends Ability {
             at.getWorld().spawnParticle(Particle.EXPLOSION, at, 3, 0.5, 0.3, 0.5, 0);
             at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 1.2f);
             for (LivingEntity t : enemies(p, at, 2)) if (hurt(p, t, 4)) // 1.3.1: 범위 2칸, 피해 4
-                t.setVelocity(t.getVelocity().setY(0.7));
+                shove(p, t, t.getVelocity().setY(0.7));
             Blast.blocks(plugin(), at.clone().add(0, -0.6, 0), 2, 4f); // 1.3.1: TNT처럼 주변 2칸 블록이 부서지고 아이템으로 떨어짐 (경기 끝에 복원)
             return false;
         });

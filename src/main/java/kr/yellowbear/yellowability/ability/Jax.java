@@ -20,7 +20,7 @@ public class Jax extends Ability {
 
     public Jax() {
         super("jax", "잭스", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "3번째 타격 시 추가 피해 3 (근접 타격을 세어 3번째마다, 3초 동안 안 때리면 처음부터)", SAME);
+                "근접 타격 " + EVERY + "번째마다 추가 피해 " + (int) BONUS + "\n- " + RESET_MS / 1000 + "초 동안 안 때리면 처음부터 다시 셈", SAME);
     }
 
     @Override

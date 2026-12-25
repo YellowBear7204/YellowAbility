@@ -15,7 +15,7 @@ import java.util.*;
 public class Dionysus extends Ability {
     public Dionysus() {
         super("dionysus", "디오니소스", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 30, 6,
-                "주변 8칸 적을 6초 동안 취하게 함: 멀미 + 구속 I + 0.5초마다 아무 쪽으로 비틀거림. 자신은 재생 I 6초", "독과 멀미에 걸리지 않음");
+                "8칸 안의 적을 취하게 함 (6초 동안)\n- 적: 멀미 + 구속 I\n- 적: 0.5초마다 아무 쪽으로 비틀거림\n- 나: 재생 I 6초", "독과 멀미에 걸리지 않음");
     }
 
     private final Random rnd = new Random();
@@ -30,7 +30,7 @@ public class Dionysus extends Ability {
             for (LivingEntity t : l) {
                 if (t.isDead() || t.getWorld() != p.getWorld() || !hostile(p, t)) continue;
                 double a = rnd.nextDouble() * Math.PI * 2;
-                t.setVelocity(new Vector(Math.cos(a) * 0.28, t.isOnGround() ? 0.1 : t.getVelocity().getY(), Math.sin(a) * 0.28));
+                shove(p, t, new Vector(Math.cos(a) * 0.28, t.isOnGround() ? 0.1 : t.getVelocity().getY(), Math.sin(a) * 0.28));
                 t.getWorld().spawnParticle(Particle.DUST, t.getEyeLocation(), 8, 0.4, 0.3, 0.4, 0, new Particle.DustOptions(Color.PURPLE, 1f));
             }
             return true;

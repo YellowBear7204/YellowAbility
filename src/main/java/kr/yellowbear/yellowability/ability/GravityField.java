@@ -24,7 +24,7 @@ public class GravityField extends Ability {
 
     public GravityField() {
         super("whitehole", "화이트홀", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 45,
-                "0.5초 뒤 주변 8칸 적을 나에게서 그 적 쪽 방향으로(서 있는 곳에 따라 각도가 다름) 멀리·높이 날려 보내며 피해 8",
+                "주변 적을 사방으로 날려 보냄 (8칸 안)\n- 쓰고 0.5초 뒤에 터짐\n- 맞은 적: 피해 8 + 멀리·높이 날아감\n- 나에게서 그 적 쪽 방향으로 날아감\n- 적이 나보다 높으면 더 높이, 낮으면 덜 높이",
                 "넉백 저항 30%");
     }
 
@@ -61,7 +61,7 @@ public class GravityField extends Ability {
             out.normalize();
             Vector v = out.clone().setY(0).normalize().multiply(2.0 * Math.sqrt(1 - Math.min(0.81, out.getY() * out.getY())));
             v.setY(Math.max(0.7, Math.min(1.6, 1.2 + out.getY() * 0.8))); // 위·아래 차이는 조금만 (예전 1.2 와 비슷하게)
-            if (hurt(p, t, DAMAGE)) Bukkit.getScheduler().runTask(plugin(), () -> { if (t.isValid() && !t.isDead()) t.setVelocity(v); }); // 맞은 넉백 뒤에 날림
+            if (hurt(p, t, DAMAGE)) Bukkit.getScheduler().runTask(plugin(), () -> { if (t.isValid() && !t.isDead()) shove(p, t, v); }); // 맞은 넉백 뒤에 날림
         }
     }
 

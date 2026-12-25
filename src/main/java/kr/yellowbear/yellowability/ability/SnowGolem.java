@@ -32,7 +32,7 @@ public class SnowGolem extends Ability {
 
     public SnowGolem() {
         super("snowgolem", "눈 골렘", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, SEC,
-                "철괴 우클릭 시 자신의 위치에 눈 골렘 3마리를 소환. 적에게 눈덩이를 맞출 시 피해 1.", null);
+                "철괴 우클릭 시 자신의 위치에 눈 골렘 3마리를 소환.\n- 적에게 눈덩이를 맞출 시 피해 1.", null);
     }
 
     @Override

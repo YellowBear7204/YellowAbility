@@ -17,7 +17,7 @@ import java.util.Random;
 public class Gambler extends Ability {
     public Gambler() {
         super("gambler", "도박사", Grade.B, Kind.PASSIVE, Effect.INSTANT, null, 0, 0,
-                "다이아몬드를 들고 적 플레이어를 때리면 30% 확률로 상대 즉사, 70% 확률로 자신 사망 (다이아몬드 1개 지급, 쓰지 않음, 버리거나 상자에 넣을 수 없고 죽어도 떨어지지 않음)", SAME);
+                "다이아몬드를 들고 적 플레이어를 때리면 도박\n- 30% 확률로 상대 즉사, 70% 확률로 내가 사망\n- 다이아몬드는 써도 없어지지 않음\n- 버리거나 상자에 넣을 수 없고 죽어도 안 떨어짐", SAME);
     }
 
     @Override

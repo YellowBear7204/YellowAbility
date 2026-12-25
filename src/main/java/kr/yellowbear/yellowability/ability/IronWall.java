@@ -20,7 +20,7 @@ public class IronWall extends Ability {
 
     public IronWall() {
         super("ironwall", "철벽", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 30,
-                "체력이 30% 이하로 떨어지면 저항 I 이 5초 동안 저절로 걸림",
+                "체력 30% 이하가 되면 저항 I (5초 동안)\n- 30초에 한 번만 저절로 걸림",
                 "받는 근접 피해 15% 감소");
     }
 

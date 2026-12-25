@@ -23,9 +23,9 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         a("ability", "능력", "명령어"); a("menu", "메뉴"); a("absorb", "흡수");
         a("center", "중심"); a("size", "크기"); a("pos1", "모서리1"); a("pos2", "모서리2"); a("auto", "자동");
         a("reset", "초기화"); a("solo", "개인전"); a("team", "팀전", "팀"); a("elimination", "탈락"); a("set", "설정"); a("count", "인원");
-        a("mob", "몹"); a("hunger", "배고픔"); a("delay", "딜레이"); a("shield", "방패"); a("sweep", "휩쓸기"); a("snowball", "눈덩이"); a("kit", "무장"); a("level", "레벨"); a("safe", "무적"); a("weapon", "무기"); a("armor", "방어"); a("endtp", "종료이동"); a("version", "버전"); a("save", "저장"); a("load", "불러오기"); a("delete", "삭제", "지우기"); a("scoreboard", "스코어보드"); a("address", "주소"); a("teamcount", "팀개수"); a("keepinv", "인벤세이브"); a("quitsafe", "나가기보호"); a("setspawn", "스폰설정"); a("coords", "좌표"); a("alisthide", "탈락숨김"); a("killlog", "킬로그"); a("durability", "내구도"); a("time", "시간"); a("weather", "날씨"); a("tpall", "티피올"); a("startpos", "시작위치");
+        a("mob", "몹"); a("hunger", "배고픔"); a("regen", "자연회복"); a("delay", "딜레이"); a("shield", "방패"); a("sweep", "휩쓸기"); a("snowball", "눈덩이"); a("kit", "무장"); a("level", "레벨"); a("safe", "무적"); a("weapon", "무기"); a("armor", "방어"); a("endtp", "종료이동"); a("version", "버전"); a("save", "저장"); a("load", "불러오기"); a("delete", "삭제", "지우기"); a("scoreboard", "스코어보드"); a("address", "주소"); a("teamcount", "팀개수"); a("keepinv", "인벤세이브"); a("quitsafe", "나가기보호"); a("setspawn", "스폰설정"); a("coords", "좌표"); a("alisthide", "탈락숨김"); a("killlog", "킬로그"); a("durability", "내구도"); a("time", "시간"); a("weather", "날씨"); a("tpall", "티피올"); a("startpos", "시작위치");
         a("day", "낮"); a("night", "밤"); a("clear", "전부삭제"); a("rain", "비"); a("confirm", "확인"); a("add", "추가"); a("remove", "삭제"); a("list", "보기");
-        a("random", "무작위"); a("reroll", "재추첨횟수"); a("duplicate", "중복허용"); a("damage", "밖피해"); a("default", "기본"); a("grade", "등급"); a("all", "전체"); a("spawn", "스폰"); a("points", "지정"); a("on", "켜기"); a("off", "끄기");
+        a("random", "무작위"); a("reroll", "재추첨횟수"); a("duplicate", "중복허용"); a("damage", "밖피해"); a("damagetime", "피해간격"); a("default", "기본"); a("grade", "등급"); a("all", "전체"); a("spawn", "스폰"); a("points", "지정"); a("on", "켜기"); a("off", "끄기");
         a("astats", "능력통계"); a("revive", "부활"); a("join", "참가"); a("preset", "규칙"); // 1.3.1
         a("npc", "엔피시", "NPC"); // 1.4.0 시험용 NPC
     }
@@ -45,7 +45,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
     }
 
     /** 관리자 전용 명령어 */
-    private static final List<String> ADMIN = List.of("start", "stop", "ob", "skip", "elimination", "team", "alist", "teamsize", "confirmtime", "ban", "unban", "banlist", "arena", "final", "border", "give", "mob", "hunger", "version", "scoreboard", "teamcount", "setspawn", "keepinv", "quitsafe", "shield", "kit", "level", "safe", "coords", "alisthide", "killlog", "durability", "endtp", "time", "weather", "tpall", "startpos", "reload", "reroll", "duplicate", "revive", "join", "preset", "npc");
+    private static final List<String> ADMIN = List.of("start", "stop", "ob", "skip", "elimination", "team", "alist", "teamsize", "confirmtime", "ban", "unban", "banlist", "arena", "final", "border", "give", "mob", "hunger", "regen", "version", "scoreboard", "teamcount", "setspawn", "keepinv", "quitsafe", "shield", "kit", "level", "safe", "coords", "alisthide", "killlog", "durability", "endtp", "time", "weather", "tpall", "startpos", "reload", "reroll", "duplicate", "revive", "join", "preset", "npc");
 
     /** 도움말 목록: {명령어, 설명, 관리자전용} */
     private static final String[][] HELP = {
@@ -103,7 +103,8 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             {"/ya border level [1~10] · /ya 자기장 레벨 [1~10]", "자기장이 줄어드는 횟수 (기본 3). 마지막에는 최종 구역 크기까지", "a"},
             {"/ya border wait [초] · /ya 자기장 대기 [초]", "단계마다 줄어들기 전 대기 시간 (10~3600초, 기본 240). 게임 중이면 다음 단계부터", "a"},
             {"/ya border time [초] · /ya 자기장 축소시간 [초]", "단계마다 줄어드는 시간 (10~3600초, 기본 60). 게임 중이면 다음 단계부터", "a"},
-            {"/ya border damage [피해] · /ya 자기장 밖피해 [피해]", "자기장 밖에 있을 때 0.5초마다 받는 피해 (0~20, 기본 2)", "a"},
+            {"/ya border damage [피해] · /ya 자기장 밖피해 [피해]", "자기장 밖에 있을 때 피해 간격마다 받는 피해 (0~20, 기본 2)", "a"},
+            {"/ya border damagetime [초] · /ya 자기장 피해간격 [초]", "자기장 밖 피해 간격 (0.5~10초, 0.5초 단위, 기본 1.5초)", "a"},
             {"/ya border bar [on|off] · /ya 자기장 보스바 [켜기|끄기]", "자기장 단계·남은 초를 화면 위 보스바로 보여 주기 (기본 켜짐, 채팅 알림은 그대로)", "a"},
             {"/ya border skiptp [on|off] · /ya 자기장 이동생략 [켜기|끄기]", "최종 인원이 되기 전에 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않기", "a"},
             {"/ya give <닉> <능력> · /ya 부여 <닉> <능력>", "능력 직접 주기 (시험용)", "a"},
@@ -113,6 +114,9 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             {"/ya npc list · /ya 엔피시 목록", "NPC 목록 (이름·스킨·위치·체력·갑옷)", "a"},
             {"/ya mob [on|off] · /ya 몹 [켜기|끄기]", "저절로 나오는 몹 막기 (게임 전에도 적용)", "a"},
             {"/ya hunger [on|off] · /ya 배고픔 [켜기|끄기]", "배고픔 고정 (게임 전에도 적용)", "a"},
+            {"/ya regen [on|off] · /ya 자연회복 [켜기|끄기]", "자연 회복 켜고 끄기 (켜면 마크 기본 자연 회복 대신, 게임 전에도 적용)", "a"},
+            {"/ya regen amount <1~20> · /ya 자연회복 회복량 <1~20>", "자연 회복 한 번에 차는 체력 (1 = 하트 반 칸)", "a"},
+            {"/ya regen time <0.5~60> · /ya 자연회복 간격 <0.5~60>", "자연 회복 간격 (초, 0.5초 단위, 기본 2.5)", "a"},
             {"/ya version · /ya 버전", "Minecraft 1.8 방식 항목과 지금 상태 보기", "a"},
             {"/ya version <항목> [on|off] · /ya 버전 <항목> [켜기|끄기]", "Minecraft 1.8 방식 켜고 끄기: delay(딜레이 없음)·sweep(휩쓸기 없음)·snowball(눈덩이 넉백)·weapon(무기·날카로움)·armor(갑옷·보호)·all(전체). /ya delay on 처럼 줄여 써도 됨", "a"},
             {"/ya shield [on|off] · /ya 방패 [켜기|끄기]", "검을 들고 우클릭하는 동안 방패로 막기", "a"},
@@ -423,6 +427,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             }
             case "startpos" -> startpos(s, args);
             case "shield" -> onOff(s, args, "우클릭 방패", "우클릭방패", plugin.shield().on(), "검을 들고 우클릭하는 동안 방패로 막아요.", "검을 우클릭해도 방패가 생기지 않아요.", false);
+            case "regen" -> regen(s, args); // 1.4.1
             case "hunger" -> {
                 boolean now = plugin.game().fixedFood() > 0;
                 if (args.length >= 2 && norm(args[1]).equals("on") && plugin.getConfig().getInt("배고픔고정", 19) <= 0) plugin.getConfig().set("배고픔고정", 19);
@@ -517,6 +522,34 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         if (plugin.weaponOld()) for (Player q : Bukkit.getOnlinePlayers()) plugin.axes().apply(q); else { plugin.axes().revertAll(); for (Player q : Bukkit.getOnlinePlayers()) plugin.axes().apply(q); }
         String nm = all ? "Minecraft 1.8 방식 전체" : it[3];
         Msg.send(s, "§f" + nm + eul(nm) + (on ? "§a켰어요." + (all ? "" : " §7" + it[4]) : "§c껐어요. §7지금 마크 방식이에요."));
+    }
+
+    /** 1.4.1 /ya regen [on|off] · amount <1~20> · time <0.5~60> (0.5초 단위) */
+    private void regen(CommandSender s, String[] args) {
+        Regen r = plugin.regen();
+        String raw = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
+        String gap = ArenaManager.gapText(r.time());
+        String now = (r.on() ? "§a켜짐" : "§c꺼짐") + " §7(" + gap + "초마다 체력 " + r.amount() + ")";
+        if (raw.isEmpty()) { Msg.send(s, "§f자연 회복: " + now + " §7/ 기본: 켜짐, 2.5초마다 체력 1 (하트 반 칸)"); return; }
+        if (raw.equals("amount") || raw.equals("회복량")) {
+            if (args.length < 3) { Msg.send(s, "§f자연 회복량: §e체력 " + r.amount() + " §7(/ya regen amount <1~20>, 1 = 하트 반 칸)"); return; }
+            int n = parseInt(args[2]);
+            if (n < Regen.MIN_AMOUNT || n > Regen.MAX_AMOUNT) { Msg.send(s, "§c1 ~ 20 사이 숫자를 넣어 주세요. (1 = 하트 반 칸)"); return; }
+            plugin.getConfig().set("자연회복.회복량", n); plugin.saveConfig(); r.restart();
+            Msg.send(s, "§f자연 회복량을 §e체력 " + n + "§f로 바꿨어요. §7(" + gap + "초마다)");
+            return;
+        }
+        if (raw.equals("time") || raw.equals("간격") || raw.equals("interval")) {
+            if (args.length < 3) { Msg.send(s, "§f자연 회복 간격: §e" + gap + "초 §7(/ya regen time <0.5~60>, 0.5초 단위)"); return; }
+            double v; try { v = Double.parseDouble(args[2]); } catch (NumberFormatException e) { v = -1; }
+            if (v < Regen.MIN_TIME || v > Regen.MAX_TIME || v * 2 != Math.floor(v * 2)) { Msg.send(s, "§c0.5 ~ 60 사이, 0.5초 단위 숫자를 넣어 주세요. (예: 1, 2.5, 5 · 기본 2.5)"); return; }
+            plugin.getConfig().set("자연회복.간격", v); plugin.saveConfig(); r.restart();
+            Msg.send(s, "§f자연 회복 간격을 §e" + ArenaManager.gapText(v) + "초§f로 바꿨어요. §7(체력 " + r.amount() + "씩)");
+            return;
+        }
+        String[] a2 = args.clone(); a2[1] = norm(args[1]);
+        onOff(s, a2, "자연 회복", "자연회복.사용", r.on(), gap + "초마다 체력 " + r.amount() + "씩 차요. (마크 기본 자연 회복은 막음)", "마크 기본 자연 회복으로 돌아가요.", false);
+        r.restart();
     }
 
     private void onOff(CommandSender s, String[] args, String name, String key, boolean now, String onText, String offText, boolean flip) {
@@ -713,8 +746,8 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             Msg.send(s, "§f자기장 레벨: " + (ar.levelOn() ? "§a켜짐" : "§7꺼짐 (config 축소단계 사용)") + " §f· 레벨 §e" + ar.level() + "§f (줄어드는 횟수)");
             Msg.send(s, "§f최종 크기면 이동 생략: " + (c.getBoolean("자기장레벨.최종크기면이동생략", true) + "").replace("true", "§a켜짐").replace("false", "§7꺼짐")
                     + " §7· 단계마다 " + ar.stageWait() + "초 기다린 뒤 " + ar.stageShrink() + "초 동안 줄어듦");
-            Msg.send(s, "§f자기장 밖 피해: §e" + c.getDouble("경기장.자기장피해", 2.0) + " §7(밖에 있으면 0.5초마다)");
-            Msg.send(s, "§7/ya border on|off · level on|off · level <1~10> · wait <초> · time <초> · damage <피해> · skiptp on|off · bar on|off");
+            Msg.send(s, "§f자기장 밖 피해: §e" + c.getDouble("경기장.자기장피해", 2.0) + " §7(밖에 있으면 " + ArenaManager.gapText(ar.hurtGap()) + "초마다)");
+            Msg.send(s, "§7/ya border on|off · level on|off · level <1~10> · wait <초> · time <초> · damage <피해> · damagetime <초> · skiptp on|off · bar on|off");
             return;
         }
         if (!admin(s)) return;
@@ -751,11 +784,18 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             }
             case "damage" -> { // 1.3.1 자기장 밖 피해
                 double now = c.getDouble("경기장.자기장피해", 2.0);
-                if (args.length < 3) { Msg.send(s, "§f자기장 밖 피해: §e" + now + " §7(자기장 밖에 있으면 0.5초마다, /ya border damage <0~20>)"); return; }
+                if (args.length < 3) { Msg.send(s, "§f자기장 밖 피해: §e" + now + " §7(자기장 밖에 있으면 " + ArenaManager.gapText(ar.hurtGap()) + "초마다, /ya border damage <0~20>)"); return; }
                 double v; try { v = Double.parseDouble(args[2]); } catch (NumberFormatException e) { v = -1; }
                 if (v < 0 || v > 20) { Msg.send(s, "§c0 ~ 20 사이 숫자를 넣어 주세요. (소수 가능, 기본 2, 0 = 피해 없음)"); return; }
                 c.set("경기장.자기장피해", v); plugin.saveConfig();
-                Msg.send(s, "§a자기장 밖 피해를 " + v + "로 정했어요. §7(자기장 밖에 있으면 0.5초마다, 바로 적용)");
+                Msg.send(s, "§a자기장 밖 피해를 " + v + "로 정했어요. §7(자기장 밖에 있으면 " + ArenaManager.gapText(ar.hurtGap()) + "초마다, 바로 적용)");
+            }
+            case "damagetime" -> { // 1.4.1 자기장 밖 피해 간격 (0.5초 단위)
+                if (args.length < 3) { Msg.send(s, "§f자기장 밖 피해 간격: §e" + ArenaManager.gapText(ar.hurtGap()) + "초 §7(/ya border damagetime <0.5~10>, 0.5초 단위, 기본 1.5)"); return; }
+                double v; try { v = Double.parseDouble(args[2]); } catch (NumberFormatException e) { v = -1; }
+                if (v < ArenaManager.HURT_GAP_MIN || v > ArenaManager.HURT_GAP_MAX || v * 2 != Math.floor(v * 2)) { Msg.send(s, "§c0.5 ~ 10 사이, 0.5초 단위 숫자를 넣어 주세요. (예: 1, 1.5, 2 · 기본 1.5)"); return; }
+                c.set("경기장.자기장피해간격", v); plugin.saveConfig();
+                Msg.send(s, "§a자기장 밖 피해 간격을 " + ArenaManager.gapText(v) + "초로 정했어요. §7(바로 적용, 한 번에 피해 " + c.getDouble("경기장.자기장피해", 2.0) + ")");
             }
             case "wait", "time" -> { // 1.2.0 단계마다 대기·축소 시간
                 boolean w = sub.equals("wait");
@@ -768,7 +808,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 Msg.send(s, "§f자기장 " + label + "을 §e" + v + "초§f로 정했어요." + (plugin.game().running() ? " §7(진행 중인 게임은 다음 단계부터)" : "")
                         + (ar.levelOn() ? "" : " §7(지금은 자기장 레벨이 꺼져 있어 config 축소단계 값을 써요. 레벨을 켜면 적용돼요)"));
             }
-            default -> Msg.send(s, "§c/ya border on|off · level on|off · level <1~10> · wait <초> · time <초> · damage <피해> · skiptp on|off · bar on|off");
+            default -> Msg.send(s, "§c/ya border on|off · level on|off · level <1~10> · wait <초> · time <초> · damage <피해> · damagetime <초> · skiptp on|off · bar on|off");
         }
     }
 
@@ -967,12 +1007,17 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             for (String k : keys) out.add(ko ? ALIAS.get(k).get(0) : k);
         } else if (args.length == 3 && norm(args[0]).equals("arena") && (norm(args[1]).equals("load") || norm(args[1]).equals("delete") || norm(args[1]).equals("remove"))) {
             out.addAll(plugin.arena().savedNames());
+        } else if (args.length == 3 && norm(args[0]).equals("regen") && s.hasPermission("yellowability.admin")) { // 1.4.1
+            String r1 = args[1].toLowerCase(Locale.ROOT);
+            if (r1.equals("amount") || r1.equals("회복량")) out.addAll(List.of("1", "2", "4"));
+            if (r1.equals("time") || r1.equals("간격") || r1.equals("interval")) out.addAll(List.of("1", "2", "2.5", "5"));
         } else if (args.length == 3 && norm(args[0]).equals("startpos") && norm(args[1]).equals("remove") && s.hasPermission("yellowability.admin")) {
             for (String x : StartPoints.raw(plugin.getConfig())) out.add(StartPoints.name(x));
         } else if (args.length == 3 && norm(args[0]).equals("border") && s.hasPermission("yellowability.admin")) {
             String b1 = norm(args[1]);
             if (b1.equals("level")) { out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off")); for (int i = 1; i <= 10; i++) out.add(String.valueOf(i)); }
             else if (b1.equals("damage")) out.addAll(List.of("0", "1", "2", "4"));
+            else if (b1.equals("damagetime")) out.addAll(List.of("0.5", "1", "1.5", "2", "3"));
             else if (b1.equals("skiptp") || b1.equals("bar")) out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off"));
         } else if (args.length == 3 && norm(args[0]).equals("version") && s.hasPermission("yellowability.admin")) {
             out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off"));
@@ -983,7 +1028,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 case "arena" -> out.addAll(ko ? List.of("자동", "중심", "크기", "모서리1", "모서리2", "모서리3", "모서리4", "모서리", "초기화", "저장", "불러오기", "목록", "삭제")
                         : List.of("auto", "center", "size", "pos1", "pos2", "pos3", "pos4", "pos", "reset", "save", "load", "list", "delete"));
                 case "final" -> out.addAll(ko ? List.of("설정", "초기화", "인원", "크기") : List.of("set", "reset", "count", "size"));
-                case "border" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "레벨", "대기", "축소시간", "밖피해", "이동생략", "보스바") : List.of("on", "off", "level", "wait", "time", "damage", "skiptp", "bar")); }
+                case "border" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "레벨", "대기", "축소시간", "밖피해", "피해간격", "이동생략", "보스바") : List.of("on", "off", "level", "wait", "time", "damage", "damagetime", "skiptp", "bar")); }
                 case "version" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("딜레이", "휩쓸기", "눈덩이", "무기", "방어", "전체") : List.of("delay", "sweep", "snowball", "weapon", "armor", "all")); }
                 case "scoreboard" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "주소") : List.of("on", "off", "address")); }
                 case "skip" -> {}
@@ -993,6 +1038,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 case "coords" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "0", "30", "60") : List.of("on", "off", "0", "30", "60")); }
                 case "reroll" -> { if (s.hasPermission("yellowability.admin")) out.addAll(List.of("0", "1", "2", "3")); }
                 case "delay", "sweep", "snowball", "weapon", "armor" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off")); }
+                case "regen" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "회복량", "간격") : List.of("on", "off", "amount", "time")); } // 1.4.1
                 case "mob", "hunger", "keepinv", "quitsafe", "shield", "kit", "level", "alisthide", "killlog", "durability", "endtp", "duplicate" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off")); }
                 case "ability" -> { for (int i = 1; i <= helpPages(s); i++) out.add(String.valueOf(i)); }
                 case "time" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("낮", "밤", "끄기") : List.of("day", "night", "off")); }

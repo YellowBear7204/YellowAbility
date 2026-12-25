@@ -31,7 +31,7 @@ public class RandomCrime extends Ability {
 
     public RandomCrime() {
         super("randomcrime", "묻지마 범죄", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 70, 0,
-                "사용하면 자신은 15초 동안 멀미, 살아 있는 다른 플레이어(같은 팀 제외) 중 무작위 한 명에게 묻지마 범죄: 아이템 뺏기 55%, 피해 8 30%, 불붙은 TNT 14%, 즉사 1%", null);
+                "무작위 적 한 명에게 묻지마 범죄를 일으킴\n- 대상: 살아 있는 다른 플레이어 (같은 팀 제외)\n- " + STEAL + "% 아이템 뺏기, " + HIT + "% 피해 " + (int) DAMAGE + "\n- " + TNT + "% 불붙은 TNT(" + TNT_FUSE / 20 + "초 뒤 터짐), " + KILL + "% 즉사\n- 나: 멀미 " + (int) NAUSEA_SEC + "초", null);
     }
 
     @Override

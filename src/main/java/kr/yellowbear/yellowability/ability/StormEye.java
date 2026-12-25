@@ -12,7 +12,7 @@ import org.bukkit.util.Vector;
 public class StormEye extends Ability {
     public StormEye() {
         super("stormeye", "폭풍의 눈", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, 6,
-                "6초 동안 1초마다 주변 6칸 적을 밀어내고 피해 3. 그동안 투사체 피해를 받지 않음 (맞은 투사체는 사라짐)", null);
+                "주변에 밀어내는 폭풍을 일으킴 (6초 동안)\n- 1초마다 6칸 안의 적: 피해 3 + 밀려남\n- 나: 투사체 피해를 받지 않음\n- 막은 투사체는 사라짐", null);
     }
 
     @Override
@@ -25,7 +25,7 @@ public class StormEye extends Ability {
                 if (!hurt(p, t, 3)) continue;
                 Vector d = t.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0);
                 if (d.lengthSquared() < 0.01) d = p.getLocation().getDirection().setY(0);
-                t.setVelocity(d.normalize().multiply(1.3).setY(0.35)); // 1.3.6: 수평 1.0 → 1.3 (조금 더 멀리)
+                shove(p, t, d.normalize().multiply(1.3).setY(0.35)); // 1.3.6: 수평 1.0 → 1.3 (조금 더 멀리)
             }
             return true;
         });

@@ -15,7 +15,7 @@ import java.util.*;
 public class LittleTurret extends Ability {
     public LittleTurret() {
         super("miniturret", "꼬마 포탑", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 40, 10,
-                "서 있는 곳에 포탑을 10초 동안 세움. 1초마다 12칸 안의 보이는 가장 가까운 적을 쏴서 피해 3", null);
+                "서 있는 곳에 포탑을 세움 (10초 동안)\n- 1초마다 12칸 안의 가장 가까운 적을 쏨\n- 맞은 적: 피해 3 (밀려나지 않음)\n- 벽 너머의 적은 쏘지 않음\n- 포탑은 부서지지 않음", null);
     }
 
     @Override

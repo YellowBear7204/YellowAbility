@@ -15,7 +15,7 @@ import java.util.*;
 public class RallyFlag extends Ability {
     public RallyFlag() {
         super("healingflag", "회복 깃발", Grade.C, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 40, 8,
-                "서 있는 곳에 8초 동안 회복 구역(반경 4칸)을 만들어, 안에 있는 모든 플레이어(적 포함)가 1초마다 체력 1 회복", null);
+                "제자리에 회복 구역을 만듦 (8초 동안)\n- 4칸 안의 모든 플레이어가 1초마다 체력 1 회복\n- 적도 함께 회복됨", null);
     }
 
     @Override

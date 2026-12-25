@@ -15,7 +15,7 @@ import java.util.*;
 public class Artemis extends Ability {
     public Artemis() {
         super("artemis", "아르테미스", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
-                "활을 끝까지 당겨 쏘면 화살이 30칸 안의 가장 가까운 적을 쫓아가, 맞으면 추가 피해 4 + 발광 10초. 덜 당기면 일반 화살", "내 화살에 맞은 적은 발광 3초, 밤(마크 시간 12300~23850)에는 신속 I");
+                "활을 끝까지 당겨 쏘면 화살이 적을 쫓아감\n- 화살 30칸 안의 보이는 가장 가까운 적을 쫓음\n- 맞은 적: 추가 피해 4 + 발광 10초\n- 화살은 3초 뒤 사라짐\n- 덜 당기면 보통 화살 (쿨타임 없음)", "내 화살에 맞은 적: 발광 3초\n- 밤에는 나: 신속 I");
     }
 
     @Override

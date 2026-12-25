@@ -39,8 +39,8 @@ public class WebSpider extends Ability {
 
     public WebSpider() {
         super("spider", "거미", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
-                "철괴 좌클릭: 바라보는 블록(최대 " + HOOK_RANGE + "칸) 쪽으로 자신을 끌어당김. 철괴 우클릭: 바라보는 적(최대 " + WEB_RANGE + "칸)의 발밑에 3×3 거미줄(8초 뒤 사라짐)을 치고 그 자리에 적만 공격하는 거미 1마리를 " + SPIDER_SEC + "초 동안 소환. 두 기술은 쿨타임을 함께 씀",
-                "독에 걸리지 않음, 낙하 피해 " + (int) Math.round((1 - FALL_TAKEN) * 100) + "% 감소");
+                "철괴 좌클릭: 갈고리로 날아감 (최대 " + HOOK_RANGE + "칸)\n- 바라보는 블록 쪽으로 몸이 끌려감\n철괴 우클릭: 바라보는 적에게 거미줄 (최대 " + WEB_RANGE + "칸)\n- 적 발밑에 3×3 거미줄, " + WEB_TICKS / 20 + "초 뒤 사라짐\n- 적만 무는 거미 1마리 " + SPIDER_SEC + "초 동안 소환\n- 두 기술은 쿨타임을 함께 씀",
+                "독과 낙하에 강함\n- 독에 걸리지 않음\n- 낙하 피해 " + (int) Math.round((1 - FALL_TAKEN) * 100) + "% 감소");
     }
 
     @Override

@@ -905,11 +905,23 @@ public class GameManager {
             if (ce != null) d = ce;
             if (d instanceof org.bukkit.entity.Enemy && !(d instanceof Player)) what = "몬스터에게 죽었습니다.";
         }
+        // 1.4.1: 마지막 피해가 화살(일반·분광·물약 화살, 능력 화살 포함, 삼지창 제외)이면 몬스터·자연사 대신
+        if (byArrow(p)) what = "화살에 맞아 죽었습니다.";
         // 폭발(TNT·크리퍼·엔드 크리스탈·침대 등)은 몬스터보다 먼저 폭사
         if (ev != null && (ev.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
                 || ev.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_EXPLOSION)) what = "폭사하였습니다.";
         return "§c" + p.getName() + "§f님이 " + what;
     }
+
+    /** 1.4.1: 마지막 피해가 화살에 맞은 것인지 (폭발·삼지창·눈덩이·포탑 탄환 등은 아님) */
+    public static boolean byArrow(Player p) {
+        var ev = p.getLastDamageCause();
+        if (!(ev instanceof org.bukkit.event.entity.EntityDamageByEntityEvent be) || ev.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.PROJECTILE) return false;
+        return be.getDamager() instanceof org.bukkit.entity.AbstractArrow && !(be.getDamager() instanceof org.bukkit.entity.Trident);
+    }
+
+    /** 1.4.1: "닉님이 화살에 맞아 죽었습니다." */
+    public static String arrowLine(Player p) { return "§c" + p.getName() + "§f님이 화살에 맞아 죽었습니다."; }
 
     /** 탈락 끔: 죽었을 때 (처치 수만 세고 탈락시키지 않음) */
     public void down(Player p, Player killer) {

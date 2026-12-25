@@ -15,7 +15,7 @@ import java.util.*;
 public class Athena extends Ability {
     public Athena() {
         super("athena", "아테나", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 60, 5,
-                "5초 동안 방패를 펼쳐 앞쪽 90도에서 오는 근접·투사체·능력 피해를 모두 막음 (막은 투사체는 사라짐). 막을 때마다 공격자에게 피해 4 + 나약함 1초", "받는 피해 10% 감소");
+                "방패를 펼쳐 앞쪽 피해를 막음 (5초 동안)\n- 앞쪽 90도의 근접·투사체·능력 피해를 막음\n- 막은 투사체는 사라짐\n- 공격자: 피해 4 + 나약함 I 1초\n- 능력 피해는 막기만 하고 되갚지 않음", "받는 피해 10% 감소");
     }
 
     @Override

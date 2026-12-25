@@ -11,7 +11,7 @@ import java.util.Random;
 public class Frost extends Ability {
     public Frost() {
         super("frost", "서리", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "근접 공격 때 30% 확률로 상대에게 구속 I 2초", SAME);
+                "때린 적에게 30% 확률로 구속 I 2초", SAME);
     }
 
     private final Random rnd = new Random();

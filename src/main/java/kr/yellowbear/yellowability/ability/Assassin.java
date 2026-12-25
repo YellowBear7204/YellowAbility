@@ -12,7 +12,7 @@ import org.bukkit.util.Vector;
 public class Assassin extends Ability {
     public Assassin() {
         super("assassin", "암살자", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
-                "바라보는 적(최대 15칸)의 등 뒤로 순간이동. 3초 안의 다음 근접 공격은 피해 2배", "등 뒤에서 때리면 피해 20% 증가 (2배와 겹치지 않음)");
+                "바라보는 적의 등 뒤로 순간이동 (최대 15칸)\n- 3초 안의 다음 근접 공격: 피해 2배\n- 벽 너머의 적은 고를 수 없음", "등 뒤에서 때리면 피해 20% 증가\n- 2배 공격과는 겹치지 않음");
     }
 
     @Override

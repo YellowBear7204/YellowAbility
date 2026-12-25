@@ -15,7 +15,7 @@ import java.util.*;
 public class Hunter extends Ability {
     public Hunter() {
         super("huntersmark", "사냥꾼의 표식", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.LEFT_CLICK, 25, 8,
-                "바라보는 적(최대 40칸)에게 8초 동안 표식을 새겨 빛나게 하고, 그 적에게 주는 근접·화살 피해 25% 증가", null);
+                "적에게 표식을 새김 (최대 40칸, 8초 동안)\n- 적: 발광\n- 그 적에게 주는 근접·화살 피해 25% 증가\n- 바라보는 적만, 벽 너머는 안 됨", null);
     }
 
     private final Map<UUID, UUID> marked = new HashMap<>();

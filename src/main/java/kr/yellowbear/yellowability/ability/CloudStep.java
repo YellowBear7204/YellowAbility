@@ -15,7 +15,7 @@ import java.util.*;
 public class CloudStep extends Ability {
     public CloudStep() {
         super("cloudstep", "구름 발판", Grade.F, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, 8,
-                "8칸 위에 구름 발판(3×3)을 만들고 그 위로 올라감. 8초 뒤 사라지고 느린 낙하 4초", null);
+                "8칸 위 구름 발판으로 올라감 (8초 동안)\n- 발판 크기: 3×3\n- 발판이 사라지면 나: 느린 낙하 I 4초\n- 머리 위 공간이 비어 있어야 쓸 수 있음", null);
     }
 
     private static final Material MADE = Material.WHITE_STAINED_GLASS;

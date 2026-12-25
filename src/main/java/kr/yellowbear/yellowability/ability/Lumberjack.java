@@ -21,7 +21,7 @@ public class Lumberjack extends Ability {
 
     public Lumberjack() {
         super("lumberjack", "나무꾼", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "도끼로 타격 시 피해 +3 (Minecraft 1.8 버전 꺼져있을 시, 도끼 공격 속도를 검 공격 속도로 변경)", SAME);
+                "도끼로 타격 시 피해 +3\n- Minecraft 1.8 버전 꺼져있을 시,\n  도끼 공격 속도를 검 공격 속도로 변경", SAME);
     }
 
     @Override

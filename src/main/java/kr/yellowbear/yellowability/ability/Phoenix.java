@@ -16,8 +16,8 @@ import java.util.UUID;
 public class Phoenix extends Ability {
     public Phoenix() {
         super("phoenix", "불사조", Grade.L, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "죽을 피해를 받으면 경기마다 한 번 체력 10으로 되살아나고, 온몸이 불길에 휩싸이며 불꽃이 주변 5칸으로 퍼져 닿은 적에게 피해 8 + 불 5초",
-                "재생 I, 낙하 피해와 불 피해(불·불붙음·용암)를 받지 않음. 길동무의 능력에 당하지 않음");
+                "죽을 때 체력 10으로 되살아남 (경기마다 1번)\n- 불꽃이 주변 5칸으로 퍼짐\n- 맞은 적: 피해 8 + 불 5초",
+                "재생 I이 항상 걸려 있음\n- 낙하 피해와 불 피해(불·불붙음·용암)를 받지 않음\n- 길동무의 능력에 당하지 않음");
     }
 
     private final Set<UUID> used = new HashSet<>();

@@ -15,7 +15,7 @@ import java.util.*;
 public class FireWall extends Ability {
     public FireWall() {
         super("firewall", "불의 장막", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 25, 5,
-                "바라보는 곳(최대 12칸)에 너비 7칸 불의 벽을 5초 동안 세움. 닿은 적은 0.5초마다 피해 1.5 + 불 3초 (블록은 안 탐)", null);
+                "불의 벽을 세움 (최대 12칸, 5초 동안)\n- 바라보는 곳(적이 있으면 그 자리)에 생김\n- 닿은 적: 0.5초마다 피해 1.5 + 불 3초\n- 크기: 너비 7칸, 두께 2칸\n- 맞아도 밀려나지 않음\n- 블록에는 불이 붙지 않음", null);
     }
 
     @Override

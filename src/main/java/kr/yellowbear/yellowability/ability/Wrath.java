@@ -9,7 +9,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 public class Wrath extends Ability {
     public Wrath() {
         super("wrath", "천벌", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 120, 0, // 1.4.0: 쿨타임 150초 → 120초
-                "같은 월드에 있는 모든 적(경기장 밖 포함)에게 번개를 떨어뜨려 피해 10", "자기장 피해 50% 감소");
+                "같은 월드에 있는 모든 적에게 번개를 떨어뜨림\n- 맞은 적: 피해 10\n- 경기장 밖에 있는 적도 포함", "자기장 피해 50% 감소");
     }
 
     @Override
@@ -25,6 +25,6 @@ public class Wrath extends Ability {
 
     @Override
     public void onDamaged(Player p, EntityDamageEvent e) {
-        if (e.getCause() == EntityDamageEvent.DamageCause.WORLD_BORDER) e.setDamage(e.getDamage() * 0.5);
+        if (e.getCause() == EntityDamageEvent.DamageCause.WORLD_BORDER || kr.yellowbear.yellowability.ArenaManager.zoneHit) e.setDamage(e.getDamage() * 0.5);
     }
 }

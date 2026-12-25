@@ -19,7 +19,7 @@ public class Flash extends Ability {
 
     public Flash() {
         super("flash", "플래시", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 90, 3,
-                "3초 동안 이동 속도 500% 증가", "이동 속도 25% 증가, 신속 II 상시");
+                "3초 동안 이동 속도 500% 증가", "항상 빠르게 움직임\n- 이동 속도 25% 증가\n- 신속 II 상시");
     }
 
     @Override

@@ -15,7 +15,7 @@ import java.util.*;
 public class Demeter extends Ability {
     public Demeter() {
         super("demeter", "데메테르", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, 5,
-                "주변 8칸 적을 덩굴로 3초 동안 묶고(이동·점프 불가) 참나무 원목으로 둘러 가두며 피해 5 (원목은 3초 뒤 사라짐) + 자신은 재생 II 5초", "풀·잎·농작물 위에 서 있으면 재생 I");
+                "주변 적을 덩굴로 묶고 원목으로 가둠 (8칸 안)\n- 맞은 적: 피해 5 + 3초 동안 이동·점프 불가\n- 적 둘레와 머리 위를 참나무 원목으로 막음\n- 원목은 빈 곳에만 생기고 3초 뒤 사라짐\n- 나: 재생 II 5초", "풀·이끼·잎·경작지·농작물 위에 서면 재생 I");
     }
 
     @Override

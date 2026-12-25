@@ -17,7 +17,7 @@ public class Dwarf extends Ability {
 
     public Dwarf() {
         super("dwarf", "소인", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "몸 크기 0.5배, 최대 체력 -6(총 하트 7칸), 근접 피해 30% 감소(최대 체력이 20보다 많은 적에게는 오히려 30% 증가), 받는 넉백 50% 증가, 이동 속도 50% 증가", SAME);
+                "몸이 작고 빨라지지만 약해짐\n- 몸 크기 0.5배, 이동 속도 50% 증가\n- 최대 체력 -6 (하트 7칸)\n- 근접 피해 30% 감소\n- 최대 체력 20 넘는 적에겐 30% 증가\n- 받는 넉백 50% 증가", SAME);
     }
 
     @Override

@@ -15,7 +15,7 @@ import java.util.*;
 public class Finisher extends Ability {
     public Finisher() {
         super("finisher", "마무리 일격", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.HIT, 15, 0,
-                "철괴로 때린 상대에게, 그 상대가 잃은 체력의 40%만큼 추가 피해 (최대 8)", null);
+                "철괴로 때린 적에게 추가 피해를 줌\n- 피해: 그 적이 잃은 체력의 40% (최대 8)\n- 체력을 1 이상 잃은 적에게만 써짐", null);
     }
 
     @Override

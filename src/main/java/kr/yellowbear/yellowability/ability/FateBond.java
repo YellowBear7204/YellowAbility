@@ -15,7 +15,7 @@ import java.util.*;
 public class FateBond extends Ability {
     public FateBond() {
         super("fatebond", "운명의 끈", Grade.C, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 45, 6,
-                "바라보는 적(최대 15칸)과 6초 동안 이어져, 내가 실제로 받은 피해의 40%를 그 적도 받음. 그 피해도 적의 갑옷에 다시 줄어서, 철 갑옷 적에게는 실제로 약 16%만 들어감 (기술 피해 제외)", null);
+                "바라보는 적과 이어짐 (최대 15칸, 6초 동안)\n- 내가 실제로 받은 피해의 40%를 적도 받음\n- 그 피해도 적 갑옷에 줄어듦 (철 갑옷 약 16%)\n- 내가 받은 기술 피해는 나누지 않음\n- 이어진 적이 죽으면 끝남", null);
     }
 
     private final Map<UUID, LivingEntity> tied = new HashMap<>();

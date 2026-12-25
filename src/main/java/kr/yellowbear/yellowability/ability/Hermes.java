@@ -15,7 +15,7 @@ import java.util.*;
 public class Hermes extends Ability {
     public Hermes() {
         super("hermes", "헤르메스", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 55, 7,
-                "7초 동안 하늘을 날 수 있음 (끝나면 비행 해제)", "신속 I 항상 적용, 낙하 피해를 받지 않음");
+                "7초 동안 하늘을 날 수 있음\n- 끝나면 비행이 풀림", "신속 I 항상 적용\n- 낙하 피해를 받지 않음");
     }
 
     @Override

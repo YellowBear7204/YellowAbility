@@ -12,7 +12,7 @@ import java.util.List;
 public class TimeStop extends Ability {
     public TimeStop() {
         super("chronos", "크로노스", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 80, 3, // 1.3.2: 쿨 90 → 80
-                "모든 적 플레이어를 3초 동안 완전히 멈춰 세움 (무방비 상태, 맞아도 밀리지 않음). 몹은 주변 10칸만. 쓰면 모두에게 \"(닉네임)님이 시간을 멈췄습니다.\" 알림", null);
+                "모든 적 플레이어를 멈춰 세움 (3초 동안)\n- 적: 꼼짝 못 하는 무방비 상태, 맞아도 안 밀림\n- 적 플레이어는 거리 상관없음, 몹은 10칸 안\n- 전체 알림: \"(닉네임)님이 시간을 멈췄습니다.\"", null);
     }
 
     @Override

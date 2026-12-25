@@ -15,7 +15,7 @@ import java.util.*;
 public class BlastArrow extends Ability {
     public BlastArrow() {
         super("blastarrow", "폭발 화살", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
-                "쏜 화살이 맞은 곳에서 터져 주변 3칸 적에게 피해 5, 주변 3칸 블록은 TNT처럼 부서져 아이템으로 떨어짐 (경기가 끝나면 복원)", null);
+                "쏜 화살이 맞은 곳에서 터짐 (3칸)\n- 3칸 안의 적: 피해 5\n- 3칸 안 블록이 부서져 아이템으로 떨어짐\n- 부서진 블록은 경기 후 복원", null);
     }
 
     @Override

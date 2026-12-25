@@ -20,7 +20,7 @@ import java.util.*;
 public class Absorber extends Ability {
     public Absorber() {
         super("absorb", "흡수", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "적을 처치하면 그 적의 능력을 흡수. 액티브 기술은 처음 흡수한 1개만 쓰고(원래 발동 방식·쿨타임 그대로), 그 뒤 액티브+패시브 능력은 패시브만 흡수. 패시브는 개수 제한 없음 (/ya absorb 로 목록)", SAME);
+                "적을 처치하면 그 적의 능력을 흡수함\n- 액티브: 처음 흡수한 1개만 씀\n- 발동 방식·쿨타임은 원래 능력 그대로\n- 그 뒤 액티브 능력은 패시브만 가져옴\n- 액티브만 있는 능력은 흡수 안 됨\n- 패시브는 개수 제한 없음 (/ya absorb)", SAME);
     }
 
     private final Map<UUID, Ability> act = new HashMap<>();

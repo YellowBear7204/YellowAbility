@@ -13,7 +13,7 @@ import org.bukkit.util.Vector;
 public class StoneThrower extends Ability {
     public StoneThrower() {
         super("stonethrow", "투석", Grade.F, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 3, 0, // 1.3.0: 쿨타임 4 → 3초
-                "돌을 던져 맞은 적에게 피해 3, 살짝 밀침", null);
+                "바라보는 방향으로 돌을 던짐\n- 맞은 적: 피해 3 + 살짝 밀려남", null);
     }
 
     @Override
@@ -27,6 +27,6 @@ public class StoneThrower extends Ability {
     public void onLand(Player p, Projectile proj, ProjectileHitEvent e) {
         if (!(e.getHitEntity() instanceof LivingEntity t)) return;
         Vector push = proj.getVelocity().setY(0);
-        if (hurt(p, t, 3) && push.lengthSquared() > 0.01) t.setVelocity(push.normalize().multiply(0.7).setY(0.3));
+        if (hurt(p, t, 3) && push.lengthSquared() > 0.01) shove(p, t, push.normalize().multiply(0.7).setY(0.3));
     }
 }

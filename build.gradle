@@ -1,20 +1,17 @@
-// 빌드: gradle build  → out\YellowAbility-1.4.0.jar (Spigot·Paper 1.21.1)
+// 빌드: gradle build  → out\YellowAbility-1.4.1.jar (Spigot·Paper 1.21.1)
 plugins { id 'java' }
 group = 'kr.yellowbear'
-version = "1.4.0"
+version = "1.4.1"
 
 repositories {
     mavenCentral()
     maven { url 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
     maven { url 'https://oss.sonatype.org/content/repositories/snapshots/' }
-    maven { url 'https://libraries.minecraft.net/' } // authlib (시험용 NPC)
 }
 dependencies {
     compileOnly 'org.spigotmc:spigot-api:1.21.1-R0.1-SNAPSHOT'
     // 1.4.0: 시험용 NPC 전용 (서버에 이미 들어 있어 jar 에는 넣지 않음)
-    compileOnly 'io.netty:netty-transport:4.1.97.Final'
-    compileOnly 'io.netty:netty-common:4.1.97.Final'
-    compileOnly 'com.mojang:authlib:6.0.54'
+    compileOnly files('libs_compile/netty-transport-4.1.97.Final.jar', 'libs_compile/netty-common-4.1.97.Final.jar', 'libs_compile/authlib-6.0.54.jar')
 }
 compileJava {
     options.encoding = 'UTF-8'

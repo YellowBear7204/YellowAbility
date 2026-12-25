@@ -13,14 +13,14 @@ import java.util.*;
 
 /** 포세이돈 (L): 철괴 = 해일, 1.3.2 금괴 = 물 경기장 (쿨타임 따로) */
 public class Poseidon extends Ability {
-    static final int ARENA_COOL = 60, ARENA_SEC = 10, PULL = 10;
+    static final int ARENA_COOL = 60, ARENA_SEC = 10, PULL = 10, SIZE = 14, HALF = SIZE / 2;
     static final double WATER_SPEED = 0.3, FOE_SLOW = 0.25;
     static final String SWIM = "poseidon_swim", FOE = "poseidon_foe";
 
     public Poseidon() {
         super("poseidon", "포세이돈", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 45, 0,
-                "철괴 우클릭: 앞쪽으로 진짜 물 해일(너비 5칸, 길이 12칸, 높이 3칸)을 날려 닿은 적에게 피해 12 + 크게 밀어냄 + 구속 II 3초 (물은 흐르지 않고 지나가면 사라짐, 블록·벽은 통과 못 함). 금괴 우클릭: 내 자리에 20×20 유리 경기장(20×20·18×18·16×16 세 겹 유리 벽과 유리 바닥·천장, 안쪽 높이 5칸)을 세우고 안쪽 14×14를 모두 물(깊이 3칸)로 채운 뒤, 주변 10칸 안의 적과 나를 물 안으로 옮김. 10초 동안 물 안의 나는 저항 I, 적은 구속 I + 이동 속도 25% 감소. 끝나면 경기장은 사라지고 원래 블록으로 돌아감",
-                "수중 호흡과 돌고래의 가호 항상 적용, 비가 오면 힘 I, 물 안에서 이동 속도 30% 증가");
+                "철괴 우클릭: 앞으로 해일을 날림\n- 맞은 적: 피해 12 + 밀려남 + 구속 II 3초\n- 크기: 너비 5칸, 길이 12칸, 높이 3칸\n- 벽은 통과하지 못함\n금괴 우클릭: 물 경기장을 세움 (10초 동안)\n- 10칸 안의 적과 나를 안으로 옮김\n- 유리 14×14, 안쪽 12×12×5칸은 모두 물\n- 나: 저항 I\n- 적: 구속 I + 이동 속도 25% 감소\n- 끝나면 원래 블록으로 돌아감\n- 두 기술은 쿨타임을 따로 씀",
+                "수중 호흡과 돌고래의 가호가 항상 걸려 있음\n- 비가 오면 힘 I\n- 물 안에서 이동 속도 30% 증가");
     }
 
     @Override
@@ -68,7 +68,7 @@ public class Poseidon extends Ability {
                 if (!hitOnce.add(t.getUniqueId())) continue;
                 if (!hurt(p, t, 12)) continue;
                 world.playSound(t.getLocation(), Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1.2f, 1f); // 맞은 적 물소리
-                t.setVelocity(look.clone().multiply(1.9).setY(0.6)); // 해일 방향으로, 조금 위로
+                shove(p, t, look.clone().multiply(1.9).setY(0.6)); // 해일 방향으로, 조금 위로
                 effect(t, PotionEffectType.SLOWNESS, 3, 2);
             }
             return true;
@@ -82,25 +82,25 @@ public class Poseidon extends Ability {
     private final Map<UUID, TempBlocks.Set> arenas = new HashMap<>();
     private final Map<UUID, Set<UUID>> slowed = new HashMap<>();
 
-    /** 금괴 우클릭 (1.3.3): 20×20 경기장, 유리 벽 세 겹(20·18·16) + 안쪽 14×14 모두 물 (깊이 3), 주변 10칸 적과 나를 물 안으로 */
+    /** 금괴 우클릭 (1.4.1): 14×14 경기장, 유리 벽 한 겹 + 안쪽 12×12×5 모두 물, 주변 10칸 적과 나를 물 안으로 */
     @Override
     public boolean useGold(Player p) {
         if (!holds(p)) return false;
         clearArena(p);
         World w = p.getWorld();
-        int x0 = p.getLocation().getBlockX() - 10, y0 = p.getLocation().getBlockY() - 1, z0 = p.getLocation().getBlockZ() - 10; // 바깥 20×20, 바닥은 발밑 칸
+        int x0 = p.getLocation().getBlockX() - HALF, y0 = p.getLocation().getBlockY() - 1, z0 = p.getLocation().getBlockZ() - HALF; // 1.4.1: 바깥 14×14, 바닥은 발밑 칸
         if (y0 + 6 >= w.getMaxHeight()) return fail(p, "여기서는 경기장을 세울 수 없어요");
         TempBlocks.Set s = new TempBlocks.Set();
         var glass = Material.GLASS.createBlockData(); var water = Material.WATER.createBlockData(); var air = Material.AIR.createBlockData();
-        for (int dx = 0; dx < 20; dx++) for (int dz = 0; dz < 20; dz++) for (int dy = 0; dy <= 6; dy++) {
+        for (int dx = 0; dx < SIZE; dx++) for (int dz = 0; dz < SIZE; dz++) for (int dy = 0; dy <= 6; dy++) {
             Block b = w.getBlockAt(x0 + dx, y0 + dy, z0 + dz);
-            boolean shell = dx <= 2 || dx >= 17 || dz <= 2 || dz >= 17 || dy == 0 || dy == 6; // 벽 세 겹 (20·18·16 테두리)
-            boolean wet = !shell && dy <= 3; // 안쪽 14×14 모두, 깊이 3칸
+            boolean shell = dx == 0 || dx == SIZE - 1 || dz == 0 || dz == SIZE - 1 || dy == 0 || dy == 6; // 1.4.1: 유리 벽 한 겹 + 바닥·천장
+            boolean wet = !shell; // 1.4.1: 안쪽 12×12 를 바닥 유리 위부터 천장 유리 아래까지 모두 물 (공기 칸 없음)
             s.put(b, shell ? glass : wet ? water : air);
         }
         arenas.put(p.getUniqueId(), s);
         // 물 안으로 옮김: 나는 가운데, 적은 그 둘레
-        Location mid = new Location(w, x0 + 10.0, y0 + 1, z0 + 10.0, p.getLocation().getYaw(), p.getLocation().getPitch());
+        Location mid = new Location(w, x0 + (double) HALF, y0 + 1, z0 + (double) HALF, p.getLocation().getYaw(), p.getLocation().getPitch());
         List<LivingEntity> foes = enemies(p, PULL);
         p.teleport(mid); p.setFallDistance(0);
         int k = 0;

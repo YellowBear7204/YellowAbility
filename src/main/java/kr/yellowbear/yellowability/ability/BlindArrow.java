@@ -15,7 +15,7 @@ import java.util.*;
 public class BlindArrow extends Ability {
     public BlindArrow() {
         super("blindarrow", "실명 화살", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 5, 0,
-                "쏜 화살에 맞은 적이 4초 동안 앞을 거의 못 봄 (실명)", null);
+                "쏜 화살에 맞은 적이 앞을 못 봄 (실명 4초)", null);
     }
 
     @Override

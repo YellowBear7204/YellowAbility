@@ -15,7 +15,7 @@ import java.util.*;
 public class Dizzy extends Ability {
     public Dizzy() {
         super("dizzy", "어질어질", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.HIT, 15, 0,
-                "철괴로 때린 상대를 뒤돌아보게 만들고 멀미 5초 + 추가 피해 2", null);
+                "철괴로 때린 적을 뒤돌아보게 만듦\n- 맞은 적: 추가 피해 2 + 멀미 5초", null);
     }
 
     @Override
@@ -28,7 +28,7 @@ public class Dizzy extends Ability {
             l.setYaw(l.getYaw() + 180);
             Vector v = target.getVelocity();
             target.teleport(l);
-            target.setVelocity(v);
+            shove(p, target, v);
         });
         target.getWorld().spawnParticle(Particle.ENCHANT, target.getEyeLocation(), 30, 0.4, 0.3, 0.4, 0.5);
         target.getWorld().playSound(target.getLocation(), Sound.ENTITY_PUFFER_FISH_BLOW_UP, 1f, 1.3f);

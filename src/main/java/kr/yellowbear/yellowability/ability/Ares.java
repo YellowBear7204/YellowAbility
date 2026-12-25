@@ -8,7 +8,7 @@ import org.bukkit.event.entity.*;
 public class Ares extends Ability {
     public Ares() {
         super("ares", "아레스", Grade.L, Kind.PASSIVE, Effect.AUTO, null, 0, Material.IRON_SWORD,
-                "검으로 때리면 피해 +4, 다른 플레이어를 처치하면 체력 4 회복", SAME);
+                "검으로 때리면 피해 +4\n- 다른 플레이어를 처치하면 체력 4 회복", SAME);
     }
 
     private static boolean sword(Material m) { return m != null && m.name().endsWith("_SWORD"); }

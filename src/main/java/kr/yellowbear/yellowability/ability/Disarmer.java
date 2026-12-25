@@ -15,7 +15,7 @@ import java.util.*;
 public class Disarmer extends Ability {
     public Disarmer() {
         super("disarm", "무장 해제", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.HIT, 25, 0,
-                "철괴로 때린 플레이어가 손에 든 물건을 가방 속 아무 칸의 것과 바꿔 버리고 추가 피해 2", null);
+                "철괴로 때린 적이 손에 든 물건을 가방에 넣음\n- 맞은 적: 추가 피해 2\n- 가방 속 무작위 칸의 물건과 자리를 바꿈\n- 물건은 사라지지 않음\n- 플레이어에게만 통함", null);
     }
 
     @Override

@@ -27,7 +27,7 @@ public class Vampire extends Ability {
 
     public Vampire() {
         super("vampire", "흡혈귀", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "근접 공격으로 준 피해의 40%만큼 체력 회복. 낮에 하늘이 보이는 곳에 있으면 나약함 I을 받지만, 밤에는 신속 I·힘 I을 받음 (건물 안에 있으면 나약함 I 없음, 밤 = 마크 시간 12300~23850)", SAME);
+                "근접 공격으로 준 피해의 40%만큼 체력 회복\n- 낮에 하늘이 보이는 곳: 나약함 I\n- 밤: 신속 I + 힘 I\n- 건물 안에 있으면 나약함 I 없음", SAME);
     }
 
     @Override

@@ -15,7 +15,7 @@ import java.util.*;
 public class Sunlight extends Ability {
     public Sunlight() {
         super("photosynthesis", "광합성", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "낮에 하늘이 보이는 곳에 있으면 4초마다 체력 1 회복 (밤 = 마크 시간 12300~23850, 비가 오면 꺼짐)", SAME);
+                "낮에 햇빛을 받으면 체력을 회복함\n- 4초마다 체력 1 회복\n- 하늘이 보이는 곳에서만 됨\n- 밤이거나 비가 오면 꺼짐", SAME);
     }
 
     @Override

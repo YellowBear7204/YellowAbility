@@ -15,7 +15,7 @@ import java.util.*;
 public class LastWord extends Ability {
     public LastWord() {
         super("selfdestruct", "자폭", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "죽는 순간 크게 폭발: 가까울수록 세게: 한가운데 피해 30에서 멀어질수록 고르게 줄어 8칸에서 피해 15 (8칸 밖은 피해 없음), 블록이 부서져 구덩이(반지름 8칸, 가운데 깊이 5칸, 가장자리로 갈수록 얕음)가 생김 (기반암은 남음, 부서진 블록은 아이템으로 떨어짐, 경기가 끝나면 복원)", SAME);
+                "죽는 순간 크게 폭발함 (8칸)\n- 피해: 한가운데 30, 멀수록 줄어 8칸에서 15\n- 구덩이: 반지름 8칸, 깊이 5칸 (경기 후 복원)\n- 부서진 블록은 아이템으로 떨어짐\n- 토템으로 살아나면 터지지 않음\n- 둘만 남았을 때 함께 죽으면 우승자 없음", SAME);
     }
 
     @Override

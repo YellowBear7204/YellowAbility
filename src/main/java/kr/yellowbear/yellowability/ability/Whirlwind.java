@@ -15,7 +15,7 @@ import java.util.*;
 public class Whirlwind extends Ability {
     public Whirlwind() {
         super("swordsman", "검사", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 2, org.bukkit.Material.IRON_SWORD, // 1.3.2: 쿨타임 1초 → 2초
-                "앞쪽 5칸을 부채꼴(90도)로 베어 닿은 적 모두에게 들고 있는 그 검의 피해 + 밀쳐 냄", null);
+                "앞쪽을 부채꼴로 크게 벰 (5칸, 90도)\n- 맞은 적: 들고 있는 검의 피해 + 밀려남\n- 벽 뒤의 적은 맞지 않음\n- 직접 때린 적은 두 번 맞지 않음", null);
     }
 
     /** 나무~네더라이트 모든 검 */
@@ -61,7 +61,7 @@ public class Whirlwind extends Ability {
             if (!p.hasLineOfSight(t)) continue; // 벽 뒤는 안 맞음
             boolean hitNow = t == direct || hurt(p, t, dmg); // 직접 때린 적은 그 공격으로 맞았으니 두 번 안 맞음
             if (!hitNow) continue;
-            t.setVelocity((to.lengthSquared() < 0.01 ? look.clone() : to).normalize().multiply(0.8).setY(0.35));
+            shove(p, t, (to.lengthSquared() < 0.01 ? look.clone() : to).normalize().multiply(0.8).setY(0.35));
         }
         return true;
     }

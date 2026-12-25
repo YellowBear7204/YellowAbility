@@ -614,6 +614,23 @@ public class ArenaManager {
 
     /** 0.5초마다: 다각형 벽을 플레이어마다 보여 주고, 경계에 닿거나 밖에 있는 참가자는 피해 + 안으로 밀기, 그래도 밖이면 안으로 옮김 */
     private int tickN;
+    /** 1.4.1: 자기장 피해 간격 (초, 0.5초 단위, 기본 1.5. 예전에는 0.5초마다). 사람마다 마지막으로 피해를 준 틱 */
+    public static final double HURT_GAP_MIN = 0.5, HURT_GAP_MAX = 10, HURT_GAP_DEF = 1.5;
+    public double hurtGap() { double v = Math.round(plugin.getConfig().getDouble("경기장.자기장피해간격", HURT_GAP_DEF) * 2) / 2.0; return Math.max(HURT_GAP_MIN, Math.min(HURT_GAP_MAX, v)); }
+    public static String gapText(double v) { return v == Math.floor(v) ? String.valueOf((int) v) : String.valueOf(v); }
+    /** 지금 들어가는 피해가 자기장 피해인지 (천벌 등) */
+    public static boolean zoneHit;
+    private final java.util.Map<java.util.UUID, Integer> lastHurt = new java.util.HashMap<>();
+    /** 간격이 지났으면 피해를 주고 시각을 적음 (안팎을 들락거려도 간격에 한 번) */
+    private void zoneHurt(org.bukkit.entity.Player p, double hurt) {
+        if (hurt <= 0) return;
+        Integer last = lastHurt.get(p.getUniqueId());
+        if (last != null && tickN - last < Math.round(hurtGap() * 20)) return;
+        lastHurt.put(p.getUniqueId(), tickN);
+        // 1.4.1: 자기장 피해임을 표시 → 천벌의 자기장 피해 50% 감소가 실제로 적용됨 (예전에는 원인 없는 피해라 안 줄었음). 피해 크기는 예전처럼 갑옷에 안 줄어듦
+        zoneHit = true;
+        try { p.damage(hurt); } finally { zoneHit = false; }
+    }
 
     /** 경계까지 거리 (안쪽 +, 밖 -). 진짜 월드보더 정사각형과 다각형 중 가까운 쪽 */
     private double edge(double x, double z) {
@@ -668,10 +685,10 @@ public class ArenaManager {
             double d = edge(x, z);
             // 1.1.1: 월드보더는 2칸 이상, 직접 만든 자기장(빨간 유리 벽)은 1칸 이상 밖이면 피해 + 가장 가까운 안쪽으로 이동. 그보다 가까우면 이동 없이 피해 + 안쪽으로 밀치기
             double hurt = plugin.getConfig().getDouble("경기장.자기장피해", 2.0); // 1.3.1: 설정으로 (기본 2)
-            if (d <= -(v != null ? GLASS_OUT : FAR_OUT)) { if (hurt > 0) p.damage(hurt); p.teleport(safeAt(x, z, l)); outCount.remove(id); continue; }
+            if (d <= -(v != null ? GLASS_OUT : FAR_OUT)) { zoneHurt(p, hurt); p.teleport(safeAt(x, z, l)); outCount.remove(id); continue; }
             if (!slow) continue;
             if (d > 0.35) { outCount.remove(id); continue; }
-            if (hurt > 0) p.damage(hurt);
+            zoneHurt(p, hurt); // 1.4.1: 0.5초마다 → 간격(기본 1.5초)마다
             double[] q = safe(x, z, cx, cz, h, v);
             outCount.merge(id, 1, Integer::sum);
             { // 가까이 밖·경계 바로 안쪽(벽에 닿음): 이동 없이 피해 + 안쪽으로 밀치기

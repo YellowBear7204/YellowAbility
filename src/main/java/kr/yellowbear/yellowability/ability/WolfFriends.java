@@ -15,7 +15,7 @@ import java.util.*;
 public class WolfFriends extends Ability {
     public WolfFriends() {
         super("wolffriends", "늑대 친구", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 60, 15,
-                "늑대 2마리를 불러 15초 동안 주변 16칸의 적과 싸우게 함", null);
+                "늑대 2마리를 불러 함께 싸움 (15초 동안)\n- 늑대마다 16칸 안의 가장 가까운 적을 공격\n- 늑대 체력 16\n- 같은 팀·길들인 동물은 노리지 않음", null);
     }
 
     @Override

@@ -10,7 +10,7 @@ import org.bukkit.util.Vector;
 public class Ram extends Ability {
     public Ram() {
         super("ram", "들이받기", Grade.B, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 40, 0,
-                "앞으로 돌진해 처음 부딪힌 적에게 피해 4, 멀리 밀침", null);
+                "앞으로 돌진해 처음 부딪힌 적을 멀리 밀침\n- 맞은 적: 피해 4", null);
     }
 
     @Override
@@ -23,7 +23,7 @@ public class Ram extends Ability {
         repeat(p, 1, 14, i -> {
             for (LivingEntity t : enemies(p, 1.8)) {
                 if (!hurt(p, t, 4)) continue;
-                t.setVelocity(dir.clone().multiply(1.2).setY(0.4));
+                shove(p, t, dir.clone().multiply(1.2).setY(0.4));
                 p.setVelocity(new Vector(0, 0, 0));
                 return false;
             }

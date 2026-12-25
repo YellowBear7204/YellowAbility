@@ -7,7 +7,7 @@ import org.bukkit.event.entity.FoodLevelChangeEvent;
 public class Glutton extends Ability {
     public Glutton() {
         super("glutton", "대식가", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "배고픔이 줄지 않음. 음식을 먹으면 체력 2 회복 (스테이크 64개 지급)", SAME);
+                "배고픔이 줄지 않음\n- 음식을 먹으면 체력 2 회복", SAME);
     }
 
     /** 시작할 때·/ya give 때 스테이크 64개 (있으면 모자란 만큼만) */

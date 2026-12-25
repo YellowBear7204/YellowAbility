@@ -15,7 +15,7 @@ import java.util.*;
 public class Hera extends Ability {
     public Hera() {
         super("hera", "헤라", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 45, 10,
-                "15칸 안의 가장 가까운 적과 10초 동안 맹세로 이어짐. 내가 받는 피해의 50%를 그 적이 대신 받음", "최대 체력 +4");
+                "가장 가까운 적과 맹세로 이어짐 (10초 동안)\n- 15칸 안의 적만 이을 수 있음\n- 나: 받는 피해의 50%를 그 적이 대신 받음\n- 그 적이 쓰러지면 맹세가 끊어짐", "최대 체력 +4");
     }
 
     private final Map<UUID, LivingEntity> sworn = new HashMap<>();

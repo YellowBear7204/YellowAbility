@@ -14,7 +14,7 @@ import org.bukkit.util.Vector;
 public class Sniper extends Ability {
     public Sniper() {
         super("sniper", "저격수", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
-                "활을 끝까지 당겨 쏘면 화살이 떨어지지 않고 아주 빠르게 날아가 피해 13, 머리를 맞히면 헤드샷 피해 17. 덜 당기면 일반 화살", "활 피해 20% 증가");
+                "활을 끝까지 당겨 쏘면 저격 화살이 나감\n- 맞은 적: 피해 13, 머리면 헤드샷 피해 17\n- 떨어지지 않고 아주 빠르게 날아감 (약 200칸)\n- 덜 당기면 일반 화살", "활 피해 20% 증가");
     }
 
     @Override

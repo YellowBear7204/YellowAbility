@@ -25,7 +25,7 @@ public class Shotgun extends Ability {
 
     public Shotgun() {
         super("shotgun", "산탄총", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
-                "활을 끝까지 당겨 쏘면 화살 10발이 산탄처럼 퍼져 나감 (한 발 피해 3, 동시에 여러 발 맞을 수 있음, 화살은 1개만 쓰고 추가 화살은 주울 수 없음). 덜 당기면 보통 화살", null);
+                "활을 끝까지 당겨 쏘면 화살 10발이 퍼짐\n- 맞은 적: 한 발마다 피해 3\n- 여러 발이 함께 맞을 수 있음\n- 화살은 1개만 씀, 추가 화살은 주울 수 없음\n- 덜 당기면 보통 화살 (쿨타임 없음)", null);
     }
 
     @Override

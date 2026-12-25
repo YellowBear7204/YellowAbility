@@ -74,6 +74,7 @@ public class AbilityManager {
         register(new Colossus());
         register(new Lumberjack()); // 1.3.3
         register(new Herobrine()); register(new Trader()); register(new SnowGolem()); // 1.4.0
+        register(new Painless()); // 1.4.1
         register(new Bomber());
         register(new Reflector());
         register(new Reaper());

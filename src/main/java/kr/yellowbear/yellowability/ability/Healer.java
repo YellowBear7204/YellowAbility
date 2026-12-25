@@ -12,7 +12,7 @@ import java.util.List;
 public class Healer extends Ability {
     public Healer() {
         super("healer", "치유사", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
-                "자신과 주변 6칸 아군의 체력 6 회복 (개인전은 자신만)", "음식을 먹으면 체력 2 추가 회복");
+                "나와 6칸 안의 아군 체력 6 회복\n- 개인전에서는 나만 회복\n- 모두 체력이 가득하면 못 씀", "음식을 먹으면 체력 2 추가 회복");
     }
 
     @Override

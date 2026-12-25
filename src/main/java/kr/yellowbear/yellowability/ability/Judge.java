@@ -20,7 +20,7 @@ public class Judge extends Ability {
 
     public Judge() {
         super("judge", "심판자", Grade.GOD, Kind.ACTIVE, Effect.MANUAL, Trigger.RIGHT_CLICK, 3,
-                "심판 모드 켜기/끄기. 켜져 있으면 근접 타격마다 번개 + 추가 피해 6, 대신 2초마다 체력 1 소모 (체력 2 이하면 꺼짐)",
+                "심판 모드를 켜고 끔\n- 켜면 근접 타격마다 피해 +6 + 번개\n- 번개는 보이기만 함 (따로 피해 없음)\n- 대신 2초마다 체력 1 소모\n- 체력 2 이하면 꺼지고, 켤 수도 없음",
                 "최대 체력 +4");
     }
 

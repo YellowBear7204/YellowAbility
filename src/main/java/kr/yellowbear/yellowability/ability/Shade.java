@@ -18,7 +18,7 @@ public class Shade extends Ability {
 
     public Shade() {
         super("stealth", "은신", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 30,
-                "5초 동안 같은 팀을 포함한 다른 플레이어 모두에게 완전히 안 보임(갑옷 포함) + 신속 II. 숨은 동안 첫 타격 추가 피해 5",
+                "5초 동안 다른 플레이어에게 완전히 안 보임\n- 같은 팀에게도 안 보임 (갑옷 포함)\n- 나: 신속 II 5초\n- 숨은 동안 첫 타격: 추가 피해 5\n- 때리면 바로 모습이 드러남",
                 null);
     }
 

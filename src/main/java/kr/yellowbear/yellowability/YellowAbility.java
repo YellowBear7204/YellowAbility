@@ -50,6 +50,8 @@ public final class YellowAbility extends JavaPlugin {
         pm.registerEvents(new kr.yellowbear.yellowability.ability.TideWater(), this);
 
         getServer().getScheduler().runTaskTimer(this, game::keepFood, 20L, 20L);
+        regen = new Regen(this); pm.registerEvents(regen, this); // 1.4.1 자연 회복
+        getServer().getScheduler().runTaskTimer(this, regen::half, 10L, 10L);
         rules = new WorldRules(this);
         pm.registerEvents(rules, this);
         Bukkit.getScheduler().runTask(this, () -> { rules.apply(false); game.attackDelay(); }); // 서버가 켜진 순간부터 공격 딜레이 설정 적용
@@ -98,6 +100,8 @@ public final class YellowAbility extends JavaPlugin {
     public boolean weaponOld() { return getConfig().getBoolean("무기1_8피해", getConfig().getBoolean("도끼1_8피해", true)); }
     private WorldRules rules;
     public WorldRules rules() { return rules; }
+    private Regen regen;
+    public Regen regen() { return regen; }
     public SwordBlock shield() { return shield; }
     public ClassicHits hits() { return hits; }
     public ArenaManager arena() { return arena; }

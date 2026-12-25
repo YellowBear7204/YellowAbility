@@ -15,7 +15,7 @@ import java.util.*;
 public class Rewinder extends Ability {
     public Rewinder() {
         super("rewind", "되감기", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 40, 0,
-                "5초 전에 있던 자리로 돌아가고, 그때 체력이 더 많았으면 그 체력으로 되돌아감", null);
+                "5초 전에 있던 자리로 돌아감\n- 그때 체력이 더 많았으면 그 체력으로", null);
     }
 
     private record Spot(Location at, double health) {}

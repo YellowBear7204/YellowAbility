@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 public class Colossus extends Ability {
     public Colossus() {
         super("giant", "거인", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "몸 크기 1.3배, 최대 체력 +10(하트 5칸), 근접 피해 20% 증가, 넉백 저항 50%, 이동 속도 15% 감소", SAME);
+                "몸이 1.3배 커져 단단해지지만 느려짐\n- 최대 체력 +10 (하트 5칸)\n- 근접 피해 20% 증가\n- 넉백 저항 50%\n- 이동 속도 15% 감소", SAME);
     }
 
     @Override

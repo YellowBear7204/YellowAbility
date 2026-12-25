@@ -15,7 +15,7 @@ import java.util.*;
 public class Decoy extends Ability {
     public Decoy() {
         super("scarecrow", "허수아비", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 30, 6,
-                "나와 똑같이 차려입은 허수아비를 6초 동안 세우고, 2초 동안 적에게 안 보임", null);
+                "나와 똑같이 차려입은 허수아비를 세움 (6초 동안)\n- 허수아비는 피해를 받지 않음\n- 나: 2초 동안 적에게 안 보임", null);
     }
 
     @Override

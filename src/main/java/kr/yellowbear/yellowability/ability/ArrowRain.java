@@ -20,7 +20,7 @@ import java.util.Random;
 public class ArrowRain extends Ability {
     public ArrowRain() {
         super("arrowrain", "화살비", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.BOW_SHOOT, 10, 3,
-                "활로 쏜 화살이 맞은 곳 반경 5칸에 3초 동안 화살 비가 내림 (주울 수 없음)", null);
+                "쏜 화살이 맞은 곳에 화살 비가 내림 (3초 동안)\n- 범위: 맞은 곳 5칸 안\n- 0.5초마다 범위 안 적의 머리 위에도 한 발씩\n- 내린 화살은 주울 수 없음", null);
     }
 
     @Override

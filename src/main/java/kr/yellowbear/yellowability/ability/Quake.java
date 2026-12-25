@@ -18,7 +18,7 @@ public class Quake extends Ability {
 
     public Quake() {
         super("earthquake", "지진", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 60, SEC,
-                "땅 위에서 쓰면 10초 동안 주변 12칸 안에서 땅에 닿아 있는 적에게 피해 4.5 + 위로 띄움 (공중에 뜬 적은 안 맞음, 같은 적은 1초에 한 번)", "낙하 피해 30% 감소");
+                "내 주변 땅을 흔듦 (12칸 안, 10초 동안)\n- 맞은 적: 피해 4.5 + 위로 띄움\n- 땅에 닿아 있는 적만 맞음 (공중은 안 맞음)\n- 같은 적은 1초에 한 번만 맞음\n- 땅 위에 서 있을 때만 쓸 수 있음", "낙하 피해 30% 감소");
     }
 
     @Override
@@ -32,7 +32,7 @@ public class Quake extends Ability {
                 if (!grounded(t) || now - last.getOrDefault(t.getUniqueId(), 0L) < GAP_MS) continue;
                 if (!hurt(p, t, DAMAGE)) continue;
                 last.put(t.getUniqueId(), now);
-                t.setVelocity(new Vector(0, 0.8, 0));
+                shove(p, t, new Vector(0, 0.8, 0));
                 t.getWorld().spawnParticle(Particle.BLOCK, t.getLocation(), 20, 0.4, 0.1, 0.4, 0.1, t.getLocation().getBlock().getRelative(0, -1, 0).getBlockData());
             }
             if (i % 10 == 0) { // 1초마다 흔들림 효과

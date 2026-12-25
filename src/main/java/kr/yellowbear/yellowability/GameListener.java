@@ -138,6 +138,7 @@ public class GameListener implements Listener {
         List<Player> help = assisters(p, k != null && game().isParticipant(k) ? k : null);
         for (Player q : help) game().addAssist(q.getUniqueId());
         if (k != null && game().isParticipant(k)) { // 플레이어에게 졌으면 기본 사망 채팅 대신
+            if (GameManager.byArrow(p)) Bukkit.broadcastMessage(GameManager.arrowLine(p)); // 1.4.1: 화살 처치는 맨 위에 한 줄 (킬 로그를 꺼도 나옴)
             if (plugin.getConfig().getBoolean("킬로그", true)) { // /ya killlog off 면 승리 줄을 안 보냄
             Bukkit.broadcastMessage("§a" + k.getName() + "§f님이 §c" + p.getName() + "§f님과의 전투에서 승리하였습니다." + (help.isEmpty() ? "" : " §f(어시스트: " + String.join(", ", help.stream().map(Player::getName).toList()) + ")"));
             }

@@ -15,7 +15,7 @@ import java.util.*;
 public class WarpArrow extends Ability {
     public WarpArrow() {
         super("warparrow", "이동 화살", Grade.B, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 5, 0,
-                "쏜 화살이 떨어진 곳으로 순간이동 (적을 맞히면 그 적이 있는 곳으로)", "낙하 피해 50% 감소");
+                "쏜 화살이 떨어진 곳으로 순간이동\n- 적을 맞히면 그 적이 있는 곳으로\n- 설 자리가 없으면 이동하지 않음", "낙하 피해 50% 감소");
     }
 
     @Override

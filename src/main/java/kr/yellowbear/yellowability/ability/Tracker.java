@@ -15,7 +15,7 @@ import java.util.*;
 public class Tracker extends Ability {
     public Tracker() {
         super("pathfinder", "길잡이", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "가장 가까운 적의 방향과 거리(최대 100칸)를 화면 아래에 계속 알려 줌", SAME);
+                "가장 가까운 적의 방향·거리를 알려 줌\n- 100칸 안의 적만, 화면 아래에 1초마다 표시", SAME);
     }
 
     private static final String[] ARROW = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};

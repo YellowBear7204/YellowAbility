@@ -24,9 +24,9 @@ public class MasterYi extends Ability {
 
     public MasterYi() {
         super("masteryi", "마스터 이", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 45, 2,
-                "바라보는 방향(" + (int) RANGE + "칸)의 적의 뒤로 이동해 0.5초마다 그 적에게 피해 " + (int) DAMAGE + ". 1초마다 지금 적 주변 " + (int) HOP_RANGE
-                        + "칸에 아직 피해를 입히지 않은 다른 적이 있으면 가장 가까운 적의 뒤로 옮겨 가 공격하고, 없으면 처음 적에게 돌아가 남은 지속시간 동안 공격. 지속시간이 끝나면 처음 적의 뒤로 이동",
-                "적을 죽이면 남은 쿨타임 " + (int) (KILL_CUT * 100) + "% 감소");
+                "바라보는 적 뒤로 가 연속 공격 (최대 " + (int) RANGE + "칸)\n- 0.5초마다 피해 " + (int) DAMAGE + ", 2초 동안 모두 4번\n- 1초 뒤 " + (int) HOP_RANGE
+                        + "칸 안의 안 맞은 적에게 옮겨 감\n- 그런 적이 없으면 처음 적을 계속 공격\n- 끝나면 처음 적의 뒤로 이동",
+                "적 플레이어를 죽이면 남은 쿨타임 " + (int) (KILL_CUT * 100) + "% 감소");
     }
 
     @Override

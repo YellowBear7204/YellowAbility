@@ -15,7 +15,7 @@ import java.util.*;
 public class Apollo extends Ability {
     public Apollo() {
         super("apollo", "아폴론", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0, org.bukkit.Material.BOW,
-                "활로 쏘는 모든 화살이 태양 화살: 맞은 적에게 추가 피해 3 + 불 5초. 낮에 하늘이 보이는 곳에 있으면 재생 I (밤 = 마크 시간 12300~23850, 비가 오면 꺼짐)", SAME);
+                "활로 쏘는 모든 화살이 태양 화살이 됨\n- 맞은 적: 피해 3 추가 + 불 5초\n- 나: 낮에 하늘이 보이는 곳이면 재생 I\n- 밤이거나 비가 오면 재생 없음", SAME);
     }
 
     @Override

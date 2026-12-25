@@ -15,7 +15,7 @@ import java.util.*;
 public class Wisp extends Ability {
     public Wisp() {
         super("wisp", "떠도는 불빛", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.LEFT_CLICK, 16, 6,
-                "빠른 불빛(초당 약 8칸)을 띄워 보냄. 6초 동안 16칸 안의 가장 가까운 적을 쫓아가 닿으면 피해 6 (벽 통과)", null);
+                "적을 쫓아가는 불빛을 날림 (6초 동안)\n- 불빛 16칸 안의 가장 가까운 적을 쫓아감\n- 맞은 적: 피해 6 (한 명만)\n- 빠름 (초당 약 8칸), 벽을 통과함", null);
     }
 
     @Override

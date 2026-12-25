@@ -18,7 +18,7 @@ public class Berserker extends Ability {
 
     public Berserker() {
         super("berserker", "광전사", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "체력이 80% 이하면 근접 피해 15% 증가, 60% 이하면 25%, 40% 이하면 40% 증가 + 신속 I, 20% 이하면 60% 증가 + 신속 II (가장 높은 단계 하나만)", SAME);
+                "체력이 적을수록 근접 피해가 세짐\n- 체력 80% 이하: 근접 피해 15% 증가\n- 체력 60% 이하: 근접 피해 25% 증가\n- 체력 40% 이하: 40% 증가 + 신속 I\n- 체력 20% 이하: 60% 증가 + 신속 II\n- 가장 높은 단계 하나만 적용", SAME);
     }
 
     @Override

@@ -15,7 +15,7 @@ import java.util.*;
 public class Swapper extends Ability {
     public Swapper() {
         super("swap", "자리바꿈", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 20, 0,
-                "바라보는 적(최대 20칸)과 서로 자리를 바꾸고, 그 적에게 구속 I 2초", "낙하 피해 30% 감소");
+                "바라보는 적과 자리를 바꿈 (최대 20칸)\n- 적: 구속 I 2초\n- 벽 너머의 적은 겨눌 수 없음", "낙하 피해 30% 감소");
     }
 
     @Override

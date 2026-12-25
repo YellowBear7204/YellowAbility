@@ -12,7 +12,7 @@ public class Runner extends Ability {
     static final double SPEED = 0.10; // 이동 속도 증가 비율
 
     public Runner() {
-        super("runner", "달리기 선수", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0, "신속 I 상시, 이동 속도 10% 증가", SAME);
+        super("runner", "달리기 선수", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0, "항상 신속 I + 이동 속도 10% 증가", SAME);
     }
 
     @Override

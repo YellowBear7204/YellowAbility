@@ -79,7 +79,7 @@ public class MenuGui implements Listener {
             put(s, 39, Material.GRASS_BLOCK, "§a경기장·위치", c -> openArena(p), "경기장 범위·꼭짓점·저장, 시작 위치, 스폰");
             put(s, 40, Material.BLAZE_POWDER, "§a자기장·최종 장소", c -> openZone(p), "자기장 켜기/끄기, 자기장 레벨,", "최종 장소·모이는 인원·최종 구역 크기");
             put(s, 41, Material.COMPASS, "§a표시·알림", c -> openShow(p), "좌표 알림, 탈락자 숨김, 스코어보드, 킬 로그");
-            put(s, 42, Material.SUNFLOWER, "§a월드·기타", c -> openWorld(p), "몹 막기, 배고픔 고정, 인벤토리 세이브,", "시간·날씨 고정, 설정 다시 읽기");
+            put(s, 42, Material.SUNFLOWER, "§a월드·기타", c -> openWorld(p), "몹 막기, 배고픔 고정, 자연 회복, 인벤토리 세이브,", "시간·날씨 고정, 설정 다시 읽기");
             put(s, 46, Material.STRUCTURE_VOID, "§c능력 금지 관리", c -> openBans(p, 0, null), "추첨에 나오지 않게 할 능력을 골라요.", "§7금지 " + plugin.abilities().banned().size() + "개 / 추첨에 쓰는 능력 " + plugin.abilities().enabled().size() + "개", "§8명령어: /ya ban <능력> · /ya unban <능력> · /ya banlist");
             put(s, 47, Material.WRITABLE_BOOK, "§a규칙 묶음", c -> openPresets(p), "지금 게임 규칙을 이름으로 저장하고 불러와요.", "§7경기장·위치·금지 목록·기록은 빼요.", "§8명령어: /ya preset save|load|delete <이름> · /ya 규칙 …");
             put(s, 51, Material.TNT, "§c기록 초기화", c -> openRecords(p, 0), "한 사람 기록 또는 모든 기록(우승·킬 순위)을 지워요.", "§7지우기 전에 한 번 더 묻고, backups 폴더에 백업해요.", "§8명령어: /ya stats reset <닉>|all");
@@ -186,6 +186,14 @@ public class MenuGui implements Listener {
         sw(s, p, 10, "몹 막기", "mob", plugin.mobs().on(), true, "저절로 나오는 몹을 게임 전에도 막아요.", this::openWorld);
         sw(s, p, 11, "배고픔 고정", "hunger", plugin.game().fixedFood() > 0, true, "배고픔이 게임 전에도 줄지 않아요.", this::openWorld);
         sw(s, p, 12, "인벤토리 세이브", "keepinv", plugin.getConfig().getBoolean("인벤세이브", false), false, "죽어도 아이템과 경험치가 그대로예요. 게임 중에도 적용돼요.", this::openWorld);
+        { Regen r = plugin.regen(); // 1.4.1 자연 회복
+            sw(s, p, 15, "자연 회복", "regen", r.on(), true, r.time() + "초마다 체력 " + r.amount() + "씩 차요. 켜져 있으면 마크 기본 자연 회복은 막아요.", this::openWorld);
+            num(s, 16, Material.GLISTERING_MELON_SLICE, "자연 회복량", r.amount(), " (체력)", 1, 4, Regen.MIN_AMOUNT, v -> run(p, "ya regen amount " + Math.min(Regen.MAX_AMOUNT, v)), () -> openWorld(p), "한 번에 차는 체력 (1 = 하트 반 칸)", "§8명령어: /ya regen amount <1~20>");
+            { double g = r.time(); put(s, 17, Material.CLOCK, "§e자연 회복 간격: §f" + ArenaManager.gapText(g) + "초", c -> {
+                double d = c.isShiftClick() ? 2 : 0.5, v = Math.max(Regen.MIN_TIME, Math.min(Regen.MAX_TIME, c.isRightClick() ? g - d : g + d));
+                if (v != g) run(p, "ya regen time " + ArenaManager.gapText(v));
+                openWorld(p);
+            }, "§7몇 초마다 찰지. 0.5~60초, 기본 2.5초.", "§f현재: §a" + ArenaManager.gapText(g) + "초", "§e좌클릭 +0.5, 우클릭 -0.5 §7(Shift 는 2씩)", "§8명령어: /ya regen time <0.5~60>"); } }
         cycle(s, p, 13, Material.SUNFLOWER, "시간 고정", "time", plugin.rules().time(), List.of("off", "day", "night"), List.of("꺼짐", "낮", "밤"), this::openWorld);
         cycle(s, p, 14, Material.WATER_BUCKET, "날씨 고정", "weather", plugin.rules().weather(), List.of("off", "clear", "rain"), List.of("꺼짐", "맑음", "비"), this::openWorld);
         label(s, 18, "기타");
@@ -328,7 +336,13 @@ public class MenuGui implements Listener {
         sw(s, p, 10, "자기장", "border", ar.zoneOn(), true, "끄면 경기장 벽·자기장 축소·최종 장소 모으기 없이 진행해요. 다음 게임부터 적용돼요.", this::openZone);
         sw(s, p, 11, "자기장 보스바", "border bar", ar.barOn(), true, "켜면 화면 위 보스바에 자기장 단계와 줄어들기까지·줄어드는 남은 초가 나와요. 채팅 알림은 그대로. 다음 게임부터.", this::openZone);
         double hurt = plugin.getConfig().getDouble("경기장.자기장피해", 2.0);
-        num(s, 13, Material.MAGMA_CREAM, "자기장 밖 피해", (int) Math.round(hurt), "", 1, 4, 0, v -> run(p, "ya border damage " + Math.min(20, v)), () -> openZone(p), "자기장 밖(벽에 닿아도)에 있으면 0.5초마다 받는 피해예요. 0~20, 기본 2. 바로 적용돼요.", "§8명령어: /ya border damage <피해> · /ya 자기장 밖피해 <피해>");
+        num(s, 13, Material.MAGMA_CREAM, "자기장 밖 피해", (int) Math.round(hurt), "", 1, 4, 0, v -> run(p, "ya border damage " + Math.min(20, v)), () -> openZone(p), "자기장 밖(벽에 닿아도)에 있으면 피해 간격마다 받는 피해예요. 0~20, 기본 2. 바로 적용돼요.", "§8명령어: /ya border damage <피해> · /ya 자기장 밖피해 <피해>");
+        { double g = ar.hurtGap(); // 1.4.1 자기장 피해 간격 (0.5초 단위)
+            put(s, 14, Material.CLOCK, "§e자기장 피해 간격: §f" + ArenaManager.gapText(g) + "초", c -> {
+                double d = c.isShiftClick() ? 2 : 0.5, v = Math.max(ArenaManager.HURT_GAP_MIN, Math.min(ArenaManager.HURT_GAP_MAX, c.isRightClick() ? g - d : g + d));
+                if (v != g) run(p, "ya border damagetime " + ArenaManager.gapText(v));
+                openZone(p);
+            }, "§7자기장 밖에 있으면 몇 초마다 피해를 받을지.", "§70.5~10초, 기본 1.5초. 바로 적용돼요.", "§f현재: §a" + ArenaManager.gapText(g) + "초", "§e좌클릭 +0.5, 우클릭 -0.5 §7(Shift 는 2씩)", "§8명령어: /ya border damagetime <0.5~10> · /ya 자기장 피해간격 <0.5~10>"); }
         sw(s, p, 12, "최종 크기면 이동 생략", "border skiptp", plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true), true, "최종 인원이 되기 전에 자기장이 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않아요.", this::openZone);
         label(s, 18, "자기장 레벨·시간");
         sw(s, p, 19, "자기장 레벨", "border level", ar.levelOn(), true, "켜면 레벨 수만큼 줄어들고 마지막에는 최종 구역 크기까지 줄어요. 끄면 config 축소단계대로.", this::openZone);
@@ -362,9 +376,9 @@ public class MenuGui implements Listener {
         for (int i = 0; i < PER_PAGE && now * PER_PAGE + i < all.size(); i++) {
             Ability a = all.get(now * PER_PAGE + i);
             List<String> lore = new ArrayList<>(List.of(a.tag() + " " + a.rankText(), "§f능력 사용: §7" + a.usage()));
-            lore.addAll(wrap("능력 설명: " + a.skill, "§f"));
+            { String[] parts = a.skill.split("\n"); for (int k = 0; k < parts.length; k++) lore.addAll(wrap((k == 0 ? "능력 설명: " : "") + parts[k], "§f")); } // 1.4.1: 기술마다 새 줄
             String pl = a.passiveLine();
-            if (pl != null) lore.addAll(wrap("패시브: " + pl, "§7"));
+            if (pl != null) { String[] ps = pl.split("\n"); for (int k = 0; k < ps.length; k++) lore.addAll(wrap((k == 0 ? "패시브: " : "") + ps[k], "§7")); } // 1.4.1
             lore.add("§c쿨타임: §f" + a.cooldownText() + " §7/ §c지속시간: §f" + a.durationText());
             if (plugin.abilities().isOff(a)) lore.add("§c금지됨: 추첨에 안 나와요.");
             lore.add(to == null ? "§e클릭: 채팅으로 자세히 보기" : "§e클릭: 이 능력 주기");
@@ -829,7 +843,7 @@ public class MenuGui implements Listener {
         List<String> l = new ArrayList<>();
         StringBuilder b = new StringBuilder();
         for (String w : text.split(" ")) {
-            if (!b.isEmpty() && b.length() + w.length() + 1 > 26) { l.add(color + b); b.setLength(0); }
+            if (!b.isEmpty() && b.length() + w.length() + 1 > 32) { l.add(color + b); b.setLength(0); }
             if (!b.isEmpty()) b.append(' ');
             b.append(w);
         }

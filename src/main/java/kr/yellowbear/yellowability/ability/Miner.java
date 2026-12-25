@@ -12,7 +12,7 @@ import java.util.Random;
 public class Miner extends Ability {
     public Miner() {
         super("miner", "광부", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "성급함 II 상시. 곡괭이로 타격 시 추가 피해 5. 곡괭이로 블록을 캐면 0.1% 확률로 다이아몬드 1개, 10% 확률로 금괴·철괴 중 1개", SAME);
+                "성급함 II 상시, 곡괭이로 이득을 봄\n- 곡괭이로 플레이어 타격 시 추가 피해 5\n- 곡괭이로 캐면 10%: 금괴·철괴 중 1개\n- 곡괭이로 캐면 0.1%: 다이아몬드 1개", SAME);
     }
 
     private static boolean pick(Material m) { return m.name().endsWith("_PICKAXE"); }
