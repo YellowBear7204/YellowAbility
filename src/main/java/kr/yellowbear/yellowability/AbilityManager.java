@@ -75,6 +75,9 @@ public class AbilityManager {
         register(new Lumberjack()); // 1.3.3
         register(new Herobrine()); register(new Trader()); register(new SnowGolem()); // 1.4.0
         register(new Painless()); // 1.4.1
+        register(new EnderDragon()); register(new Warden()); register(new Wither()); register(new Enderman()); register(new Ghast()); // 1.5.0
+        register(new Blaze()); register(new WitherSkeleton()); register(new Skeleton()); register(new Creeper()); register(new Witch());
+        register(new Piglin()); register(new Zombie()); register(new Slime());
         register(new Bomber());
         register(new Reflector());
         register(new Reaper());
@@ -367,8 +370,10 @@ public class AbilityManager {
         Ability a = skillOf(p);
         if (a == null) return;
         if (!a.usesItem(p.getInventory().getItemInMainHand().getType())) return;
-        boolean gold = a.hasGold() && p.getInventory().getItemInMainHand().getType() == org.bukkit.Material.GOLD_INGOT; // 1.3.3: 금괴 기술은 금괴 우클릭만 (철괴 발동 방식과 상관없이)
-        boolean match = gold ? how == Trigger.RIGHT_CLICK : a.triggers(how);
+        Trigger second = a.secondTrigger(); // 1.5.0: 철괴 좌·우클릭 두 기술의 쿨타임을 따로 (철 골렘·거미)
+        boolean gold = a.hasGold() && (second != null ? how == second || (second == Trigger.LEFT_CLICK && how == Trigger.HIT)
+                : p.getInventory().getItemInMainHand().getType() == org.bukkit.Material.GOLD_INGOT); // 1.3.3: 금괴 기술은 금괴 우클릭만 (철괴 발동 방식과 상관없이)
+        boolean match = gold ? second != null || how == Trigger.RIGHT_CLICK : a.triggers(how);
         if (!match) return;
         if (!plugin.game().canUseAbility(p) || kr.yellowbear.yellowability.ability.TimeLock.locked(p)) return;
 
@@ -395,14 +400,14 @@ public class AbilityManager {
         Long ready = goldReady.get(p.getUniqueId());
         if (ready != null && ready > now) {
             if (now - usedAt.getOrDefault(p.getUniqueId(), 0L) < 700) return;
-            Msg.bar(p, "§c[금괴] 쿨타임 " + (int) Math.ceil((ready - now) / 1000.0) + "초 남음");
+            Msg.bar(p, "§c[" + a.secondLabel() + "] 쿨타임 " + (int) Math.ceil((ready - now) / 1000.0) + "초 남음");
             return;
         }
         if (!a.useGold(p)) return;
         goldReady.put(p.getUniqueId(), now + a.goldCooldown() * 1000L);
         if (a.goldDuration() > 0) goldUntil.put(p.getUniqueId(), now + a.goldDuration() * 1000L);
         usedAt.put(p.getUniqueId(), System.currentTimeMillis());
-        Msg.bar(p, "§b" + a.name() + " §6[금괴] §f사용! §7(쿨타임 " + a.goldCooldown() + "초)");
+        Msg.bar(p, "§b" + a.name() + " §6[" + a.secondLabel() + "] §f사용! §7(쿨타임 " + a.goldCooldown() + "초)");
         counts.startGold(p, a, now);
     }
 

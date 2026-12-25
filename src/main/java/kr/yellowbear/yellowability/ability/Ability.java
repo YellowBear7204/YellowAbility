@@ -209,9 +209,52 @@ public abstract class Ability {
 
     /** 1.4.1: 기술로 적을 밀거나 띄우거나 끌어당김. 무통증(넉백 저항 100%)인 적 플레이어는 움직이지 않음 */
     protected static boolean shove(Player p, org.bukkit.entity.Entity t, org.bukkit.util.Vector v) {
-        if (t != p && Painless.immune(t)) return false;
+        if (t != p && (Painless.immune(t) || Warden.immune(t) )) return false; // 1.5.0: 워든도 넉백 저항 100%
         t.setVelocity(v);
         return true;
+    }
+
+    /** 1.5.0: 갑옷을 무시하는 기술 피해 (밀치지 않음). 처치·어시스트는 p 로 */
+    protected boolean hurtPierce(Player p, LivingEntity t, double damage) {
+        if (!hostile(p, t)) return false;
+        boolean before = dealing;
+        dealing = true;
+        Attrs.add(t, Attribute.GENERIC_KNOCKBACK_RESISTANCE, "pierce", 1, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER);
+        try {
+            t.setNoDamageTicks(0);
+            t.damage(damage, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.MAGIC).withCausingEntity(p).withDirectEntity(p).build());
+        } finally { dealing = before; Attrs.remove(t, Attribute.GENERIC_KNOCKBACK_RESISTANCE, "pierce"); }
+        return true;
+    }
+
+    /** 1.5.0: 물 블록에 닿아 있는지 (비는 제외) */
+    protected static boolean inWater(Player p) {
+        return p.isInWater() || p.getLocation().getBlock().getType() == Material.WATER || p.getEyeLocation().getBlock().getType() == Material.WATER;
+    }
+
+    /** 1.5.0: 물에 닿아 있으면 피해 1 (엔더맨·블레이즈·눈 골렘) */
+    protected void waterHurt(Player p) {
+        if (inWater(p) && !p.isDead() && !plugin().game().invincible(p)) { p.setNoDamageTicks(0); p.damage(1, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.DROWN).build()); }
+    }
+
+    /** 1.5.0: 낮·비 안 옴·투구 없음·하늘이 보임이면 몸에 불 (스켈레톤·좀비). 무적 시간에는 안 탐 */
+    protected void sunburn(Player p) {
+        org.bukkit.World w = p.getWorld();
+        if (night(w.getTime()) || w.hasStorm() || w.getEnvironment() != org.bukkit.World.Environment.NORMAL) return;
+        var h = p.getInventory().getHelmet();
+        if (h != null && !h.getType().isAir()) return;
+        if (inWater(p) || plugin().game().invincible(p) || p.getEyeLocation().getBlock().getLightFromSky() < 15) return;
+        if (p.getFireTicks() < 40) p.setFireTicks(80);
+    }
+
+    /** 1.5.0: 이 능력을 가진(흡수 포함) 패시브가 켜진 플레이어마다 period 틱마다 body (능력마다 한 번만 시작) */
+    private static final Set<String> TICKING = new HashSet<>();
+    protected void tick(int period, java.util.function.Consumer<Player> body) {
+        if (!TICKING.add(id + ":" + period + ":" + body.getClass().getName())) return; // 능력마다 여러 타이머 (부르는 자리마다 하나)
+        org.bukkit.Bukkit.getScheduler().runTaskTimer(plugin(), () -> {
+            for (Player q : org.bukkit.Bukkit.getOnlinePlayers())
+                if (!q.isDead() && plugin().abilities().has(q, this) && plugin().game().passiveOn(q)) body.accept(q);
+        }, period, period);
     }
 
     /** 밀치지 않는 기술 피해 (구역·포탑처럼 여러 번 조금씩 주는 것) */
@@ -297,6 +340,15 @@ public abstract class Ability {
         return track(p, proj);
     }
 
+    /** 1.5.0: 몹 투사체 (위더 해골·드래곤 화염구·작은 불덩이·물약). 능력이 직접 맞힘을 처리하고, 처리 못 한 맞힘은 마크 효과(폭발·숨결·불) 없이 사라짐 */
+    protected <T extends Projectile> T ownShot(Player p, T proj) { proj.addScoreboardTag("ya_own"); return mark(p, proj); }
+
+    /** 1.5.0: 투사체가 맞은 자리 (블록에 맞았으면 맞은 면 바로 앞 칸 가운데) */
+    protected static Location landedAt(Projectile pr, ProjectileHitEvent e) {
+        if (e.getHitBlock() != null && e.getHitBlockFace() != null) return e.getHitBlock().getRelative(e.getHitBlockFace()).getLocation().add(0.5, 0.1, 0.5);
+        return e.getHitEntity() != null ? e.getHitEntity().getLocation() : pr.getLocation();
+    }
+
     /** 바라보는 쪽으로 던지는 물건 모양 투사체 */
     protected Snowball throwItem(Player p, Material look, double speed) {
         Snowball s = p.launchProjectile(Snowball.class, p.getEyeLocation().getDirection().multiply(speed));
@@ -343,7 +395,13 @@ public abstract class Ability {
     public boolean triggers(Trigger how) { return trigger == how || (trigger == Trigger.LEFT_CLICK && how == Trigger.HIT); }
 
     /** 이 아이템을 손에 들고 쓰면 발동하는지 (기본: 정한 아이템 하나) */
-    public boolean usesItem(Material m) { return m == item || (hasGold() && m == Material.GOLD_INGOT); }
+    public boolean usesItem(Material m) { return m == item || (hasGold() && secondTrigger() == null && m == Material.GOLD_INGOT); }
+
+    /** 1.5.0: 두 번째 기술(쿨타임 따로)을 부르는 철괴 클릭. null 이면 금괴 우클릭 (예: 철 골렘 = 철괴 좌클릭) */
+    public Trigger secondTrigger() { return null; }
+    /** 1.5.0: 쿨타임·지속시간 칸에 붙는 이름. 기본 (철괴) / (금괴) */
+    public String firstLabel() { return itemName(); }
+    public String secondLabel() { return "금괴"; }
 
     /** 1.3.2: 금괴 우클릭으로 쓰는 두 번째 기술의 쿨타임(초). 0 이면 금괴 기술 없음 (철괴 기술과 쿨타임·지속시간을 따로 셈) */
     public int goldCooldown() { return 0; }
@@ -379,12 +437,13 @@ public abstract class Ability {
 
     public String cooldownText() {
         String c = cooldown > 0 ? cooldown + "초" : "없음";
-        return hasGold() ? c + "(" + itemName() + "), " + goldCooldown() + "초(금괴)" : c; // 1.3.2: 예) 45초(철괴), 60초(금괴)
+        return hasGold() ? c + "(" + firstLabel() + "), " + goldCooldown() + "초(" + secondLabel() + ")" : c; // 1.3.2: 예) 45초(철괴), 60초(금괴)
     }
 
     public String durationText() {
         String d = duration() > 0 ? duration() + "초" : "없음";
-        return hasGold() ? d + "(" + itemName() + ") / " + (goldDuration() > 0 ? goldDuration() + "초" : "없음") + "(금괴)" : d; // 1.3.2: 예) 없음(철괴) / 10초(금괴)
+        if (hasGold() && secondTrigger() != null && duration() <= 0 && goldDuration() <= 0) return "없음"; // 1.5.0: 철 골렘·거미처럼 둘 다 없으면 한 번만
+        return hasGold() ? d + "(" + firstLabel() + ") / " + (goldDuration() > 0 ? goldDuration() + "초" : "없음") + "(" + secondLabel() + ")" : d; // 1.3.2: 예) 없음(철괴) / 10초(금괴)
     }
 
     /** 1.4.1: 능력 설명을 줄로 나눔 (설명 안의 줄바꿈 = 다음 기술). 첫 줄에 first, 다음 줄은 앞 줄 끝 색을 이어 씀 */
@@ -442,6 +501,6 @@ public abstract class Ability {
     }
 
     public static String koName(org.bukkit.Material m) {
-        return switch (m) { case BOW -> "활"; case CROSSBOW -> "쇠뇌"; case ARROW -> "화살"; case TRIDENT -> "삼지창"; case SNOWBALL -> "눈덩이"; case FISHING_ROD -> "낚싯대"; case SHIELD -> "방패"; case IRON_PICKAXE -> "철 곡괭이"; case IRON_SWORD -> "철 검"; case IRON_AXE -> "철 도끼"; case MACE -> "철퇴"; case DIAMOND -> "다이아몬드"; case OAK_SIGN -> "표지판"; case COOKED_BEEF -> "스테이크"; case IRON_INGOT -> "철괴"; case GOLD_INGOT -> "금괴"; case WIND_CHARGE -> "돌풍구"; case ENDER_PEARL -> "엔더 진주"; case EMERALD -> "에메랄드"; default -> m.name().toLowerCase(java.util.Locale.ROOT); };
+        return switch (m) { case BOW -> "활"; case CROSSBOW -> "쇠뇌"; case ARROW -> "화살"; case TRIDENT -> "삼지창"; case SNOWBALL -> "눈덩이"; case FISHING_ROD -> "낚싯대"; case SHIELD -> "방패"; case IRON_PICKAXE -> "철 곡괭이"; case IRON_SWORD -> "철 검"; case IRON_AXE -> "철 도끼"; case MACE -> "철퇴"; case DIAMOND -> "다이아몬드"; case OAK_SIGN -> "표지판"; case COOKED_BEEF -> "스테이크"; case IRON_INGOT -> "철괴"; case GOLD_INGOT -> "금괴"; case GOLDEN_SWORD -> "금 검"; case WIND_CHARGE -> "돌풍구"; case ENDER_PEARL -> "엔더 진주"; case EMERALD -> "에메랄드"; default -> m.name().toLowerCase(java.util.Locale.ROOT); };
     }
 }

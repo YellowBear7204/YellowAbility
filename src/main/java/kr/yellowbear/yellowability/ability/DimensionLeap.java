@@ -37,7 +37,7 @@ public class DimensionLeap extends Ability {
     }
 
     /** b 또는 그 위 3칸 안에서 몸이 들어가고 자기장 안인 자리 */
-    private static Location spot(Block b) {
+    static Location spot(Block b) {
         for (int i = -1; i <= 3; i++) {
             Block f = b.getRelative(0, i, 0);
             Location l = f.getLocation().add(0.5, 0, 0.5);

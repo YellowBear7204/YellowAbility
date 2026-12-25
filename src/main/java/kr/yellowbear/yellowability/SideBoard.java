@@ -89,7 +89,8 @@ public class SideBoard {
         if (sk != null && sk.hasGold()) { // 1.3.2: 금괴 기술이 있으면 철괴·금괴 따로
             long gl = am.goldCooldownLeft(p), gd = am.goldDurationLeft(p);
             String gc = gl > 0 ? gl + "초" : "없음", gdur = gd > 0 ? gd + "초" : "없음", ic = cd.equals("준비") ? "없음" : cd; // 1.3.2: 쿨타임이 안 돌면 "없음"
-            skill.addAll(List.of("§c[철괴]쿨타임: §f" + ic, "§c[금괴]쿨타임: §f" + gc, "§c[철괴]지속시간: §f" + dur, "§c[금괴]지속시간: §f" + gdur));
+            String l1 = sk.firstLabel(), l2 = sk.secondLabel(); // 1.5.0: 철 골렘·거미는 기술 이름
+            skill.addAll(List.of("§c[" + l1 + "]쿨타임: §f" + ic, "§c[" + l2 + "]쿨타임: §f" + gc, "§c[" + l1 + "]지속시간: §f" + dur, "§c[" + l2 + "]지속시간: §f" + gdur));
         } else skill.addAll(List.of("§c쿨타임: §f" + cd, "§c지속시간: §f" + dur));
         List<String> l = new ArrayList<>(List.of("", "§f능력: " + name));
         l.addAll(skill);

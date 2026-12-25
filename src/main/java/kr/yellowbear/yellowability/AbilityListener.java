@@ -52,7 +52,8 @@ public class AbilityListener implements Listener {
     public void onSwing(PlayerAnimationEvent e) {
         Player p = e.getPlayer();
         Ability a = plugin.abilities().skillOf(p);
-        if (a == null || (a.trigger != Trigger.LEFT_CLICK && a.trigger != Trigger.HIT) || !a.usesItem(p.getInventory().getItemInMainHand().getType())) return;
+        boolean left2 = a != null && a.trigger != Trigger.LEFT_CLICK && a.trigger != Trigger.HIT && (a.triggers(Trigger.LEFT_CLICK) || a.secondTrigger() == Trigger.LEFT_CLICK); // 1.5.0: 좌클릭이 두 번째 기술인 능력(거미·위더)
+        if (a == null || (a.trigger != Trigger.LEFT_CLICK && a.trigger != Trigger.HIT && !left2) || !a.usesItem(p.getInventory().getItemInMainHand().getType())) return;
         Location eye = p.getEyeLocation();
         if (a.trigger == Trigger.HIT) { // 손이 닿는 거리의 적이 방금 맞아 무적 시간일 때만 (아니면 onHit 이 처리)
             var r = p.getWorld().rayTrace(eye, eye.getDirection(), 3, org.bukkit.FluidCollisionMode.NEVER, true, 0.1,
@@ -62,7 +63,9 @@ public class AbilityListener implements Listener {
                 plugin.abilities().tryUse(p, Trigger.HIT, t, null);
             return;
         }
-        if (p.getWorld().rayTraceEntities(eye, eye.getDirection(), 6, 0.2, t -> t != p && t instanceof LivingEntity) != null)
+        boolean web = false; // 1.5.0: 거미에게는 가까운 거미줄이 공기로 보여, 거미줄을 겨눈 좌클릭을 서버가 블록 치기로 보고 알려 주지 않음
+        if (left2) { var b = p.getTargetBlockExact(5, org.bukkit.FluidCollisionMode.NEVER); web = b != null && b.getType() == org.bukkit.Material.COBWEB; }
+        if (web || p.getWorld().rayTraceEntities(eye, eye.getDirection(), 6, 0.2, t -> t != p && t instanceof LivingEntity) != null)
             plugin.abilities().tryUse(p, Trigger.LEFT_CLICK, null, null);
     }
 
@@ -197,6 +200,36 @@ public class AbilityListener implements Listener {
     public void onShoot(EntityShootBowEvent e) {
         if (e.getEntity() instanceof Player p && e.getBow() != null && e.getBow().getType() == Material.BOW) plugin.abilities().tryBow(p, e);
     }
+
+    /** 1.5.0: 몹 능력 투사체가 능력 처리 없이 맞으면(능력이 바뀜·침묵 등) 마크 효과 없이 사라짐 */
+    /** 1.5.0: 몹 능력 투사체가 블록에 맞으면 서버가 맞음 취소와 상관없이 마크 효과(드래곤 숨결 구름·위더 해골 폭발·불)를 내므로 그것들을 막음. 효과는 능력이 직접 냄 */
+    @EventHandler(ignoreCancelled = true)
+    public void onOwnCloud(org.bukkit.event.entity.EntitySpawnEvent e) {
+        if (e.getEntity() instanceof org.bukkit.entity.AreaEffectCloud c && c.getParticle() == org.bukkit.Particle.DRAGON_BREATH && c.getSource() instanceof Player) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onOwnBoom(org.bukkit.event.entity.ExplosionPrimeEvent e) {
+        java.util.Set<String> t = e.getEntity().getScoreboardTags();
+        if (t.contains("ya_own") || t.contains("ya_ghast")) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onOwnFire(org.bukkit.event.block.BlockIgniteEvent e) {
+        if (e.getIgnitingEntity() != null && e.getIgnitingEntity().getScoreboardTags().contains("ya_own")) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onOwnShot(ProjectileHitEvent e) {
+        Projectile pr = e.getEntity();
+        if (!pr.getScoreboardTags().contains("ya_own")) return;
+        e.setCancelled(true);
+        if (e.getHitEntity() != null && pr.getShooter() instanceof Player p && e.getHitEntity().equals(p)) return; // 쏜 사람 몸은 지나감
+        pr.remove();
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onOwnSplash(org.bukkit.event.entity.PotionSplashEvent e) { if (e.getEntity().getScoreboardTags().contains("ya_own")) e.setCancelled(true); }
 
     @EventHandler(ignoreCancelled = true)
     public void onLand(ProjectileHitEvent e) {

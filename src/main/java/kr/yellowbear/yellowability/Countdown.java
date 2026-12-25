@@ -27,9 +27,9 @@ public class Countdown {
     }
 
     /** 기술을 쓴 순간부터 셈 (앞의 것은 이걸로 바뀜) */
-    public void start(Player p, Ability a, long used) { counts.put(p.getUniqueId(), new Count(a, used, a.flagged(p), a.cooldown, a.duration(), a.hasGold() ? "[철괴] " : "")); }
+    public void start(Player p, Ability a, long used) { counts.put(p.getUniqueId(), new Count(a, used, a.flagged(p), a.cooldown, a.duration(), a.hasGold() ? "[" + a.firstLabel() + "] " : "")); }
     /** 1.3.2: 금괴 기술을 쓴 순간부터 셈 */
-    public void startGold(Player p, Ability a, long used) { gold.put(p.getUniqueId(), new Count(a, used, false, a.goldCooldown(), a.goldDuration(), "[금괴] ")); }
+    public void startGold(Player p, Ability a, long used) { gold.put(p.getUniqueId(), new Count(a, used, false, a.goldCooldown(), a.goldDuration(), "[" + a.secondLabel() + "] ")); }
     public void stop(UUID u) { counts.remove(u); gold.remove(u); }
     /** 1.2.0: 쿨타임이 줄었을 때 알림 시각도 맞춤 */
     public void moveReady(UUID u, long ready) { Count c = counts.get(u); if (c != null) { c.ready = ready; c.cool = -1; } }

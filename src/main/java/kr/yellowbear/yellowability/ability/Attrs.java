@@ -32,7 +32,7 @@ public final class Attrs {
     /** 서버가 갑자기 꺼졌을 때 등 남아 있는 이 플러그인의 속성을 모두 지움 */
     public static void strip(LivingEntity e) {
         String ns = new NamespacedKey(YellowAbility.get(), "x").getNamespace();
-        for (Attribute at : new Attribute[]{Attribute.GENERIC_MAX_HEALTH, Attribute.GENERIC_KNOCKBACK_RESISTANCE, Attribute.GENERIC_JUMP_STRENGTH,
+        for (Attribute at : new Attribute[]{Attribute.GENERIC_MAX_HEALTH, Attribute.GENERIC_KNOCKBACK_RESISTANCE, Attribute.GENERIC_EXPLOSION_KNOCKBACK_RESISTANCE, Attribute.GENERIC_JUMP_STRENGTH,
                 Attribute.GENERIC_SCALE, Attribute.GENERIC_MOVEMENT_SPEED, Attribute.GENERIC_ATTACK_SPEED}) {
             AttributeInstance in = e.getAttribute(at);
             if (in == null) continue;
