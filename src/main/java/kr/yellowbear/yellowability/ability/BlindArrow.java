@@ -11,10 +11,10 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 
-/** 눈가림 화살 (C): 맞으면 앞이 안 보임 */
+/** 실명 화살 (1.3.2: 눈가림 화살에서 이름 바꿈): 맞으면 앞이 안 보임 */
 public class BlindArrow extends Ability {
     public BlindArrow() {
-        super("blindarrow", "눈가림 화살", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 5, 0,
+        super("blindarrow", "실명 화살", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 5, 0,
                 "쏜 화살에 맞은 적이 4초 동안 앞을 거의 못 봄 (실명)", null);
     }
 

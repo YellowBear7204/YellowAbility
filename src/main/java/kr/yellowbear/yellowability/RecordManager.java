@@ -25,6 +25,20 @@ public class RecordManager {
         this.plugin = plugin;
         file = new File(plugin.getDataFolder(), "기록.yml");
         data = YamlConfiguration.loadConfiguration(file);
+        migrateStats();
+    }
+
+    /** 1.3.2: 능력통계 에 남은 옛 id(예: vampnight) 를 새 id 로 합침 */
+    private void migrateStats() {
+        boolean changed = false;
+        for (Map.Entry<String, String> r : kr.yellowbear.yellowability.AbilityManager.RENAMED.entrySet()) {
+            String o = "능력통계." + r.getKey(), n = "능력통계." + r.getValue();
+            if (!data.isConfigurationSection(o)) continue;
+            for (String k : List.of("판", "처치", "우승")) data.set(n + "." + k, data.getInt(n + "." + k) + data.getInt(o + "." + k));
+            data.set(o, null);
+            changed = true;
+        }
+        if (changed) save();
     }
 
     /** 어시스트 누적 */
@@ -180,7 +194,7 @@ public class RecordManager {
         ConfigurationSection s = data.getConfigurationSection("플레이어");
         if (s != null) for (String id : s.getKeys(false)) {
             ConfigurationSection u = s.getConfigurationSection(id + ".능력횟수");
-            if (u != null) for (String k : u.getKeys(false)) games.merge(k, u.getInt(k), Integer::sum);
+            if (u != null) for (String k : u.getKeys(false)) { Ability a = plugin.abilities().find(k); games.merge(a == null ? k : a.id, u.getInt(k), Integer::sum); } // 1.3.2: 옛 id 는 새 id 로 합쳐 셈
         }
         List<AbilityStat> l = new ArrayList<>();
         for (Map.Entry<String, Integer> e : games.entrySet()) {

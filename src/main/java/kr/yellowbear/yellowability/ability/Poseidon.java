@@ -11,12 +11,24 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 
-/** 포세이돈 (L): 해일 */
+/** 포세이돈 (L): 철괴 = 해일, 1.3.2 금괴 = 물 경기장 (쿨타임 따로) */
 public class Poseidon extends Ability {
+    static final int ARENA_COOL = 60, ARENA_SEC = 10, PULL = 10;
+    static final double WATER_SPEED = 0.4, FOE_SLOW = 0.25;
+    static final String SWIM = "poseidon_swim", FOE = "poseidon_foe";
+
     public Poseidon() {
-        super("poseidon", "포세이돈", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
-                "앞쪽으로 진짜 물 해일(너비 5칸, 길이 12칸, 높이 3칸)을 날려 닿은 적에게 피해 12 + 크게 밀어냄 + 구속 II 3초 (물은 흐르지 않고 지나가면 사라짐, 블록·벽은 통과 못 함)", "수중 호흡과 돌고래의 가호 항상 적용, 비가 오면 힘 I");
+        super("poseidon", "포세이돈", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 45, 0,
+                "철괴 우클릭: 앞쪽으로 진짜 물 해일(너비 5칸, 길이 12칸, 높이 3칸)을 날려 닿은 적에게 피해 12 + 크게 밀어냄 + 구속 II 3초 (물은 흐르지 않고 지나가면 사라짐, 블록·벽은 통과 못 함). 금괴 우클릭: 내 자리에 18×18 유리 경기장(바닥·벽·천장, 안쪽 높이 5칸)을 세우고 가운데 15×15 물(깊이 3칸)을 채운 뒤, 주변 10칸 안의 적과 나를 물 안으로 옮김. 10초 동안 물 안의 나는 저항 I, 적은 구속 I + 이동 속도 25% 감소. 끝나면 경기장은 사라지고 원래 블록으로 돌아감",
+                "수중 호흡과 돌고래의 가호 항상 적용, 비가 오면 힘 I, 물 안에서 이동 속도 40% 증가");
     }
+
+    @Override
+    public String usage() { return "철괴 우클릭 / 금괴 우클릭"; }
+    @Override
+    public int goldCooldown() { return ARENA_COOL; }
+    @Override
+    public int goldDuration() { return ARENA_SEC; }
 
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
@@ -66,9 +78,82 @@ public class Poseidon extends Ability {
         return true;
     }
 
+    /** 지금 세운 물 경기장 (쓴 사람 → 블록) */
+    private final Map<UUID, TempBlocks.Set> arenas = new HashMap<>();
+    private final Map<UUID, Set<UUID>> slowed = new HashMap<>();
+
+    /** 금괴 우클릭: 18×18 유리 경기장 + 15×15 물 (깊이 3), 주변 10칸 적과 나를 물 안으로 */
+    @Override
+    public boolean useGold(Player p) {
+        if (!holds(p)) return false;
+        clearArena(p);
+        World w = p.getWorld();
+        int x0 = p.getLocation().getBlockX() - 9, y0 = p.getLocation().getBlockY() - 1, z0 = p.getLocation().getBlockZ() - 9; // 바깥 18×18, 바닥은 발밑 칸
+        if (y0 + 6 >= w.getMaxHeight()) return fail(p, "여기서는 경기장을 세울 수 없어요");
+        TempBlocks.Set s = new TempBlocks.Set();
+        var glass = Material.GLASS.createBlockData(); var water = Material.WATER.createBlockData(); var air = Material.AIR.createBlockData();
+        for (int dx = 0; dx < 18; dx++) for (int dz = 0; dz < 18; dz++) for (int dy = 0; dy <= 6; dy++) {
+            Block b = w.getBlockAt(x0 + dx, y0 + dy, z0 + dz);
+            boolean shell = dx == 0 || dx == 17 || dz == 0 || dz == 17 || dy == 0 || dy == 6;
+            boolean wet = !shell && dx >= 2 && dx <= 16 && dz >= 2 && dz <= 16 && dy <= 3; // 가운데 15×15, 깊이 3칸
+            s.put(b, shell ? glass : wet ? water : air);
+        }
+        arenas.put(p.getUniqueId(), s);
+        // 물 안으로 옮김: 나는 가운데, 적은 그 둘레
+        Location mid = new Location(w, x0 + 9.5, y0 + 1, z0 + 9.5, p.getLocation().getYaw(), p.getLocation().getPitch());
+        List<LivingEntity> foes = enemies(p, PULL);
+        p.teleport(mid); p.setFallDistance(0);
+        int k = 0;
+        for (LivingEntity t : foes) {
+            double a = Math.PI * 2 * k++ / Math.max(1, foes.size());
+            t.teleport(new Location(w, mid.getX() + Math.cos(a) * 4, y0 + 1, mid.getZ() + Math.sin(a) * 4, t.getLocation().getYaw(), t.getLocation().getPitch()));
+            t.setFallDistance(0);
+        }
+        w.playSound(mid, Sound.ITEM_TRIDENT_THUNDER, 1.2f, 0.8f);
+        w.playSound(mid, Sound.ENTITY_GENERIC_SPLASH, 1.5f, 0.6f);
+        Set<UUID> mine = slowed.computeIfAbsent(p.getUniqueId(), x -> new HashSet<>());
+        int[] n = {0};
+        org.bukkit.scheduler.BukkitTask[] task = new org.bukkit.scheduler.BukkitTask[1];
+        task[0] = org.bukkit.Bukkit.getScheduler().runTaskTimer(plugin(), () -> {
+            if (arenas.get(p.getUniqueId()) != s || n[0]++ >= ARENA_SEC * 10 || !holds(p) || p.isDead()) { task[0].cancel(); if (arenas.get(p.getUniqueId()) == s) clearArena(p); return; }
+            if (s.contains(p.getLocation().getBlock()) && p.getLocation().getBlock().getType() == Material.WATER) buff(p, PotionEffectType.RESISTANCE, 1, 1);
+            Set<UUID> now = new HashSet<>();
+            for (LivingEntity t : enemies(p, 16)) {
+                Block b = t.getLocation().getBlock();
+                if (!s.contains(b) || b.getType() != Material.WATER) continue;
+                now.add(t.getUniqueId());
+                effect(t, PotionEffectType.SLOWNESS, 1, 1);
+                Attrs.add(t, Attribute.GENERIC_MOVEMENT_SPEED, FOE, -FOE_SLOW, org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+            }
+            for (UUID u : new ArrayList<>(mine)) if (!now.contains(u)) { unslow(u); mine.remove(u); }
+            mine.addAll(now);
+        }, 2L, 2L);
+        return true;
+    }
+
+    private static void unslow(UUID u) {
+        var e = org.bukkit.Bukkit.getEntity(u);
+        if (e instanceof LivingEntity t) { Attrs.remove(t, Attribute.GENERIC_MOVEMENT_SPEED, FOE); t.removePotionEffect(PotionEffectType.SLOWNESS); }
+    }
+
+    private void clearArena(Player p) {
+        TempBlocks.Set s = arenas.remove(p.getUniqueId());
+        if (s != null) s.restore();
+        Set<UUID> m = slowed.remove(p.getUniqueId());
+        if (m != null) for (UUID u : m) unslow(u);
+    }
+
+    @Override
+    public void reset(Player p) { clearArena(p); Attrs.remove(p, Attribute.GENERIC_MOVEMENT_SPEED, SWIM); }
+
     @Override
     public Map<PotionEffectType, Integer> constant() { return Map.of(PotionEffectType.WATER_BREATHING, 1, PotionEffectType.DOLPHINS_GRACE, 1); }
 
     @Override
-    public void onSecond(Player p, long sec) { if (p.getWorld().hasStorm()) buff(p, PotionEffectType.STRENGTH, 1.5, 1); }
+    public void onSecond(Player p, long sec) {
+        if (p.getWorld().hasStorm()) buff(p, PotionEffectType.STRENGTH, 1.5, 1);
+        // 1.3.2 패시브: 물 안에서 이동 속도 +40%
+        if (p.isInWater()) Attrs.add(p, Attribute.GENERIC_MOVEMENT_SPEED, SWIM, WATER_SPEED, org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+        else Attrs.remove(p, Attribute.GENERIC_MOVEMENT_SPEED, SWIM);
+    }
 }

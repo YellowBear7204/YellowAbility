@@ -12,7 +12,7 @@ import java.util.UUID;
 /** 잭스 (A, 1.3.0): 근접 타격 3번째마다 추가 피해 */
 public class Jax extends Ability {
     static final int EVERY = 3;          // 몇 번째 타격마다
-    static final double BONUS = 4;       // 추가 피해
+    static final double BONUS = 3; // 1.3.2: 4 → 3       // 추가 피해
     static final long RESET_MS = 3000;   // 이만큼 안 때리면 0부터 다시
 
     private final Map<UUID, Integer> count = new HashMap<>();
@@ -20,7 +20,7 @@ public class Jax extends Ability {
 
     public Jax() {
         super("jax", "잭스", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "3번째 타격 시 추가 피해 4 (근접 타격을 세어 3번째마다, 3초 동안 안 때리면 처음부터)", SAME);
+                "3번째 타격 시 추가 피해 3 (근접 타격을 세어 3번째마다, 3초 동안 안 때리면 처음부터)", SAME);
     }
 
     @Override

@@ -77,14 +77,23 @@ public class SideBoard {
         if (a == null) { String n = g.lastAbilityName(p.getUniqueId()); if (n != null) a = am.find(org.bukkit.ChatColor.stripColor(n)); }
         String name = a == null ? "§7없음" : "§b" + org.bukkit.ChatColor.stripColor(a.name()) + " §7| " + a.rankText();
         String cd, dur;
+        List<String> skill = new ArrayList<>();
         if (a == null) { cd = "없음"; dur = "없음"; }
         else {
             long left = am.cooldownLeft(p);
             cd = a.cooldown <= 0 ? "없음" : left > 0 ? left + "초" : "준비";
             long d = am.durationLeft(p);
-            dur = a.duration() <= 0 ? "없음" : d > 0 ? d + "초" : "없음";
+            dur = d > 0 ? d + "초" : "없음"; // 1.3.2: 기술마다 지속시간이 다른 능력(얼음 여왕)도 남은 시간 그대로
         }
-        List<String> l = new ArrayList<>(List.of("", "§f능력: " + name, "§c쿨타임: §f" + cd, "§c지속시간: §f" + dur, "",
+        Ability sk = a == null ? null : a.activeFor(p);
+        if (sk != null && sk.hasGold()) { // 1.3.2: 금괴 기술이 있으면 철괴·금괴 따로
+            long gl = am.goldCooldownLeft(p), gd = am.goldDurationLeft(p);
+            String gc = gl > 0 ? gl + "초" : "없음", gdur = gd > 0 ? gd + "초" : "없음", ic = cd.equals("준비") ? "없음" : cd; // 1.3.2: 쿨타임이 안 돌면 "없음"
+            skill.addAll(List.of("§c[철괴]쿨타임: §f" + ic, "§c[금괴]쿨타임: §f" + gc, "§c[철괴]지속시간: §f" + dur, "§c[금괴]지속시간: §f" + gdur));
+        } else skill.addAll(List.of("§c쿨타임: §f" + cd, "§c지속시간: §f" + dur));
+        List<String> l = new ArrayList<>(List.of("", "§f능력: " + name));
+        l.addAll(skill);
+        l.addAll(List.of("",
                 "§f킬: " + g.killsOf(p.getUniqueId()), "§f어시스트: " + g.assistsOf(p.getUniqueId()), "", "§a남은 인원수: §e" + g.aliveCount() + "명")); // 1.0.1
         String addr = address();
         if (addr != null && !addr.isBlank()) { l.add(""); l.add("§f" + org.bukkit.ChatColor.translateAlternateColorCodes('&', addr)); }

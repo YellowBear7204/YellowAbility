@@ -117,7 +117,7 @@
   athena: ""       # SS 아테나
   hera: ""         # L 헤라
   thunder: ""      # SS 뇌제
-  freeze: ""       # SS 빙결
+  freeze: ""       # SS 얼음 여왕 (1.3.1까지 이름 빙결)
   artemis: ""      # S 아르테미스
   apollo: ""       # SS 아폴론
   giant: ""        # SS 거인
@@ -134,12 +134,12 @@
   demeter: ""      # SS 데메테르
   silence: ""      # S 침묵
   bomber: ""       # S 폭탄마
-  homing: ""       # A 따라가는 화살
+  homing: ""       # A 유도 화살
   ares: ""         # L 아레스
   aphrodite: ""    # SS 아프로디테
   uppercut: ""     # C 어퍼컷
   bond: ""         # C 운명의 끈
-  vampire: ""      # SS 흡혈
+  vampire: ""      # S 흡혈귀 (1.3.2: 뱀파이어 vampnight 를 합침)
   finisher: ""     # A 마무리 일격
   reflect: ""      # C 반사
   reaper: ""       # L 사신
@@ -155,12 +155,12 @@
   guardian: ""     # A 수호천사
   decoy: ""        # B 허수아비
   turret: ""       # S 꼬마 포탑
-  hephaestus: ""   # B 헤파이스토스
+  hephaestus: ""   # SS 헤파이스토스
   absorb: ""       # A 흡수
   miner: ""        # A 광부
   dwarf: ""        # A 소인
   yasuo: ""        # A 야스오
-  shade: ""        # B 은신
+  shade: ""        # A 은신
   ram: ""          # B 들이받기
   dionysus: ""     # B 디오니소스
   bees: ""         # B 벌 떼
@@ -174,9 +174,8 @@
   combo: ""        # B 복서
   lastword: ""     # B 자폭
   randomcrime: ""  # C 묻지마 범죄
-  vampnight: ""    # C 뱀파이어
   thorns: ""       # C 가시
-  blindarrow: ""   # C 눈가림 화살
+  blindarrow: ""   # C 실명 화살
   leap: ""         # C 도약
   dizzy: ""        # C 어질어질
   smoke: ""        # C 연막

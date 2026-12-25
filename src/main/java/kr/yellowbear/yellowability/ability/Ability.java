@@ -336,7 +336,15 @@ public abstract class Ability {
     public boolean triggers(Trigger how) { return trigger == how || (trigger == Trigger.LEFT_CLICK && how == Trigger.HIT); }
 
     /** 이 아이템을 손에 들고 쓰면 발동하는지 (기본: 정한 아이템 하나) */
-    public boolean usesItem(Material m) { return m == item; }
+    public boolean usesItem(Material m) { return m == item || (hasGold() && m == Material.GOLD_INGOT); }
+
+    /** 1.3.2: 금괴 우클릭으로 쓰는 두 번째 기술의 쿨타임(초). 0 이면 금괴 기술 없음 (철괴 기술과 쿨타임·지속시간을 따로 셈) */
+    public int goldCooldown() { return 0; }
+    /** 1.3.2: 금괴 기술 지속시간(초) */
+    public int goldDuration() { return 0; }
+    public boolean hasGold() { return goldCooldown() > 0 && item != Material.GOLD_INGOT; }
+    /** 1.3.2: 금괴 기술 사용. 실제로 썼으면 true (금괴 쿨타임 시작) */
+    public boolean useGold(Player p) { return false; }
 
     /** 활을 쓰는 능력인지 (활·화살 지급, 화살 총 64개 맞추기) */
     public boolean bowUser() { return trigger == Trigger.BOW_SHOOT; }
@@ -362,9 +370,15 @@ public abstract class Ability {
     /** 쓰는 방법. 예: 철괴 타격 */
     public String usage() { return kind == Kind.PASSIVE ? "없음 (자동)" : itemName() + " " + trigger.label; }
 
-    public String cooldownText() { return cooldown > 0 ? cooldown + "초" : "없음"; }
+    public String cooldownText() {
+        String c = cooldown > 0 ? cooldown + "초" : "없음";
+        return hasGold() ? c + "(" + itemName() + "), " + goldCooldown() + "초(금괴)" : c; // 1.3.2: 예) 45초(철괴), 60초(금괴)
+    }
 
-    public String durationText() { return duration() > 0 ? duration() + "초" : "없음"; }
+    public String durationText() {
+        String d = duration() > 0 ? duration() + "초" : "없음";
+        return hasGold() ? d + "(" + itemName() + ") / " + (goldDuration() > 0 ? goldDuration() + "초" : "없음") + "(금괴)" : d; // 1.3.2: 예) 없음(철괴) / 10초(금괴)
+    }
 
     /** 능력 정보 블록 (/ya help, 재추첨 결과, /ya info) */
     public List<String> describe(String title) {

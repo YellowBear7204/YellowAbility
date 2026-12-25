@@ -14,7 +14,7 @@ import java.util.*;
 /** 종말의 종소리 (GOD): 모든 적 플레이어의 남은 체력 절반 */
 public class LastBell extends Ability {
     public LastBell() {
-        super("lastbell", "종말의 종소리", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 120, 3,
+        super("lastbell", "종말의 종소리", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 100, 3, // 1.3.2: 쿨 120 → 100
                 "3초 동안 종이 울리고, 끝나는 순간 거리와 상관없이 모든 적 플레이어의 남은 체력이 절반이 됨 + 구속 II 3초 (이것만으로 쓰러지지는 않음)", null);
     }
 

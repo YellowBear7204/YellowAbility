@@ -13,7 +13,7 @@ import org.bukkit.util.Vector;
 /** 블랙홀 (L): 바라보는 곳에 적을 빨아들이는 구멍 */
 public class BlackHole extends Ability {
     public BlackHole() {
-        super("blackhole", "블랙홀", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 80, 5,
+        super("blackhole", "블랙홀", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 70, 5, // 1.3.2: 쿨 80 → 70
                 "바라보는 곳(최대 25칸)에 블랙홀을 만들어, 5초 동안 반경 8칸 적을 빨아들이고 1초마다 피해 5 (블랙홀은 반지름 6칸 소용돌이로 보임)", null);
     }
 

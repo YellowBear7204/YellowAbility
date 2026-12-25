@@ -11,10 +11,10 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 
-/** 따라가는 화살 (S): 유도 화살 */
+/** 유도 화살 (1.3.2: 따라가는 화살에서 이름 바꿈) */
 public class HomingArrow extends Ability {
     public HomingArrow() {
-        super("homing", "따라가는 화살", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
+        super("homing", "유도 화살", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.BOW_SHOOT, 10, 0,
                 "쏜 화살이 날아가면서 앞쪽 12칸 안의 가장 가까운 적을 향해 휘어짐", null);
     }
 

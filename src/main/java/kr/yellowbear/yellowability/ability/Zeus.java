@@ -14,7 +14,7 @@ import java.util.*;
 /** 제우스 (GOD): 번개 네 번, 한 번에 가운데 + 동서남북 5칸 */
 public class Zeus extends Ability {
     public Zeus() {
-        super("zeus", "제우스", Grade.GOD, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 40, 0,
+        super("zeus", "제우스", Grade.GOD, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 45, 0, // 1.3.2: 쿨 40 → 45
                 "바라보는 곳(최대 30칸)에 0.5초 간격으로 번개 4번. 한 번에 가운데와 동서남북 5칸에 하나씩 모두 5개가 떨어져, 가운데 반경 6칸이나 바깥 번개 반경 3칸 안의 적에게 피해 6 + 구속 I 1초 (한 번에 한 번만 맞음)", "번개 피해를 받지 않음, 낙하 피해 50% 감소");
     }
 

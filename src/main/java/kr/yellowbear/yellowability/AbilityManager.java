@@ -17,6 +17,7 @@ public class AbilityManager {
     private final Map<UUID, Ability> assigned = new HashMap<>();
     private final Map<UUID, Long> readyAt = new HashMap<>();
     private final Map<UUID, Long> activeUntil = new HashMap<>(); // 지속 기술이 끝나는 때 (스코어보드)
+    private final Map<UUID, Long> goldReady = new HashMap<>(), goldUntil = new HashMap<>(); // 1.3.2: 금괴 기술 쿨타임·지속 (철괴와 따로)
 
     /** 남은 쿨타임 (초, 올림) */
     /** 1.2.0: 남은 쿨타임을 frac 만큼 줄임 (0.8 = 80% 감소) */
@@ -31,6 +32,10 @@ public class AbilityManager {
     public long cooldownLeft(Player p) { Long r = readyAt.get(p.getUniqueId()); long l = r == null ? 0 : r - System.currentTimeMillis(); return l > 0 ? (l + 999) / 1000 : 0; }
 
     /** 남은 지속시간 (초, 올림) */
+    /** 1.3.2: 금괴 기술 남은 쿨타임·지속시간 (초, 올림) */
+    public long goldCooldownLeft(Player p) { Long r = goldReady.get(p.getUniqueId()); long l = r == null ? 0 : r - System.currentTimeMillis(); return l > 0 ? (l + 999) / 1000 : 0; }
+    public long goldDurationLeft(Player p) { Long r = goldUntil.get(p.getUniqueId()); long l = r == null ? 0 : r - System.currentTimeMillis(); return l > 0 ? (l + 999) / 1000 : 0; }
+
     public long durationLeft(Player p) { Long r = activeUntil.get(p.getUniqueId()); long l = r == null ? 0 : r - System.currentTimeMillis(); return l > 0 ? (l + 999) / 1000 : 0; }
     private final Map<UUID, Long> lastTrigger = new HashMap<>();
     private final Map<UUID, Long> usedAt = new HashMap<>(); // 마지막으로 기술이 나간 때
@@ -139,7 +144,7 @@ public class AbilityManager {
         register(new Dionysus());
         register(new Dwarf()); // 1.1.0
         register(new RandomCrime()); // 1.1.0
-        register(new NightVampire()); // 1.2.0
+        // 1.3.2: 뱀파이어(vampnight)는 흡혈귀(vampire)로 합침
         register(new MasterYi()); // 1.2.0
         register(new Yasuo()); // 1.2.0
         register(new kr.yellowbear.yellowability.ability.Jax()); // 1.3.0
@@ -151,9 +156,10 @@ public class AbilityManager {
     private void register(Ability a) { registry.put(a.id, a); }
 
     /** 이름이 바뀐 능력의 옛 id·이름 (설정 파일 호환) */
-    private static final Map<String, String> OLD = Map.of("earthfist", "uppercut", "대지주먹", "uppercut", "메테오", "meteorite", "시간정지", "chronos", "star", "meteorite", "timestop", "chronos"); // 1.3.0: 영어 id star → meteorite, timestop → chronos
+    private static final Map<String, String> OLD = Map.ofEntries(Map.entry("earthfist", "uppercut"), Map.entry("대지주먹", "uppercut"), Map.entry("메테오", "meteorite"), Map.entry("시간정지", "chronos"), Map.entry("star", "meteorite"), Map.entry("timestop", "chronos"), // 1.3.0: 영어 id star → meteorite, timestop → chronos
+            Map.entry("vampnight", "vampire"), Map.entry("뱀파이어", "vampire"), Map.entry("흡혈", "vampire"), Map.entry("따라가는화살", "homing"), Map.entry("눈가림화살", "blindarrow"), Map.entry("빙결", "freeze")); // 1.3.2: 흡혈+뱀파이어 → 흡혈귀, 따라가는 화살 → 유도 화살, 눈가림 화살 → 실명 화살, 빙결 → 얼음 여왕
     /** 1.3.0: id 가 바뀐 능력 (옛 id → 새 id). 설정·기록에 남은 옛 id 를 옮길 때 씀 */
-    public static final Map<String, String> RENAMED = Map.of("star", "meteorite", "timestop", "chronos");
+    public static final Map<String, String> RENAMED = Map.of("star", "meteorite", "timestop", "chronos", "vampnight", "vampire"); // 1.3.2: vampnight → vampire
 
     /** 1.3.0: config 의 능력끄기·능력표시이름에 남은 옛 id 를 새 id 로 옮김 */
     public void migrateIds() {
@@ -236,7 +242,7 @@ public class AbilityManager {
         Ability old = assigned.put(p.getUniqueId(), a);
         if (old != null) old.cleanup(p);
         if (!plugin.game().drawing()) a.onGain(p); // 추첨 중에는 몸 크기 등으로 능력이 드러나지 않게, 준비 단계에서 적용
-        readyAt.remove(p.getUniqueId()); activeUntil.remove(p.getUniqueId()); // 1.3.1: 지난 능력의 지속시간이 남아 보이던 것
+        readyAt.remove(p.getUniqueId()); activeUntil.remove(p.getUniqueId()); goldReady.remove(p.getUniqueId()); goldUntil.remove(p.getUniqueId()); // 1.3.1: 지난 능력의 지속시간이 남아 보이던 것
         silenced.remove(p.getUniqueId());
         pacified.remove(p.getUniqueId());
         counts.stop(p.getUniqueId());
@@ -246,7 +252,7 @@ public class AbilityManager {
     public void clearOffline(UUID id) {
         Ability old = assigned.remove(id);
         if (old != null) { lost.put(id, old); old.forget(id); }
-        readyAt.remove(id); activeUntil.remove(id);
+        readyAt.remove(id); activeUntil.remove(id); goldReady.remove(id); goldUntil.remove(id);
         silenced.remove(id); pacified.remove(id);
         counts.stop(id);
     }
@@ -259,7 +265,7 @@ public class AbilityManager {
         Ability old = assigned.remove(p.getUniqueId());
         if (old != null) lost.put(p.getUniqueId(), old);
         if (old != null) old.cleanup(p);
-        readyAt.remove(p.getUniqueId()); activeUntil.remove(p.getUniqueId());
+        readyAt.remove(p.getUniqueId()); activeUntil.remove(p.getUniqueId()); goldReady.remove(p.getUniqueId()); goldUntil.remove(p.getUniqueId());
         silenced.remove(p.getUniqueId());
         pacified.remove(p.getUniqueId());
         counts.stop(p.getUniqueId());
@@ -281,7 +287,7 @@ public class AbilityManager {
             if (p != null) a.cleanup(p);
             else a.forget(id);
         }
-        readyAt.clear(); activeUntil.clear();
+        readyAt.clear(); activeUntil.clear(); goldReady.clear(); goldUntil.clear();
         silenced.clear();
         pacified.clear();
         counts.clear();
@@ -345,8 +351,32 @@ public class AbilityManager {
         lastTrigger.put(p.getUniqueId(), now);
 
         kr.yellowbear.yellowability.ability.Ability.usedBy(how);
+        if (a.hasGold() && p.getInventory().getItemInMainHand().getType() == org.bukkit.Material.GOLD_INGOT) { // 1.3.2: 금괴 기술은 금괴 우클릭, 쿨타임 따로
+            if (how == Trigger.RIGHT_CLICK) fireGold(p, a);
+            lastTrigger.put(p.getUniqueId(), System.currentTimeMillis());
+            return;
+        }
         fire(p, a, () -> a.use(p, target, hit));
         lastTrigger.put(p.getUniqueId(), System.currentTimeMillis()); // 순간이동처럼 오래 걸린 기술 뒤에 같은 클릭이 또 처리되지 않게
+    }
+
+    /** 1.3.2: 금괴 기술 (쿨타임·지속시간을 철괴 기술과 따로 셈) */
+    private void fireGold(Player p, Ability a) {
+        long now = System.currentTimeMillis();
+        long mute = silenced.getOrDefault(p.getUniqueId(), 0L);
+        if (mute > now) { Msg.bar(p, "§5침묵 중이에요. " + (int) Math.ceil((mute - now) / 1000.0) + "초 남음"); return; }
+        Long ready = goldReady.get(p.getUniqueId());
+        if (ready != null && ready > now) {
+            if (now - usedAt.getOrDefault(p.getUniqueId(), 0L) < 700) return;
+            Msg.bar(p, "§c[금괴] 쿨타임 " + (int) Math.ceil((ready - now) / 1000.0) + "초 남음");
+            return;
+        }
+        if (!a.useGold(p)) return;
+        goldReady.put(p.getUniqueId(), now + a.goldCooldown() * 1000L);
+        if (a.goldDuration() > 0) goldUntil.put(p.getUniqueId(), now + a.goldDuration() * 1000L);
+        usedAt.put(p.getUniqueId(), System.currentTimeMillis());
+        Msg.bar(p, "§b" + a.name() + " §6[금괴] §f사용! §7(쿨타임 " + a.goldCooldown() + "초)");
+        counts.startGold(p, a, now);
     }
 
     /** 쿨타임을 확인하고 기술 실행 */
