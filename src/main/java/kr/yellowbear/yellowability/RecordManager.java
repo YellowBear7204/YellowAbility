@@ -30,15 +30,26 @@ public class RecordManager {
 
     /** 1.3.2: 능력통계 에 남은 옛 id(예: vampnight) 를 새 id 로 합침 */
     private void migrateStats() {
-        boolean changed = false;
+        if (data.getInt("이름버전", 0) >= kr.yellowbear.yellowability.AbilityManager.NAME_VERSION) return; // 1.4.0: 한 번만 (두 번 옮겨지지 않게)
+        kr.yellowbear.yellowability.AbilityManager.backup("기록.yml");
         for (Map.Entry<String, String> r : kr.yellowbear.yellowability.AbilityManager.RENAMED.entrySet()) {
             String o = "능력통계." + r.getKey(), n = "능력통계." + r.getValue();
             if (!data.isConfigurationSection(o)) continue;
             for (String k : List.of("판", "처치", "우승")) data.set(n + "." + k, data.getInt(n + "." + k) + data.getInt(o + "." + k));
             data.set(o, null);
-            changed = true;
         }
-        if (changed) save();
+        // 1.4.0: 플레이어마다 쌓인 능력 횟수·최근 경기도 지금 id 로
+        ConfigurationSection ps = data.getConfigurationSection("플레이어");
+        if (ps != null) for (String id : ps.getKeys(false)) {
+            String base = "플레이어." + id + ".";
+            for (Map.Entry<String, String> r : kr.yellowbear.yellowability.AbilityManager.RENAMED.entrySet()) {
+                String oc = base + "능력횟수." + r.getKey(), orr = base + "능력최근." + r.getKey();
+                if (data.contains(oc)) { data.set(base + "능력횟수." + r.getValue(), data.getInt(base + "능력횟수." + r.getValue()) + data.getInt(oc)); data.set(oc, null); }
+                if (data.contains(orr)) { data.set(base + "능력최근." + r.getValue(), Math.max(data.getInt(base + "능력최근." + r.getValue()), data.getInt(orr))); data.set(orr, null); }
+            }
+        }
+        data.set("이름버전", kr.yellowbear.yellowability.AbilityManager.NAME_VERSION);
+        save();
     }
 
     /** 어시스트 누적 */
@@ -82,17 +93,13 @@ public class RecordManager {
     /** 예전 능력사용.<이름> → 능력횟수.<id> (한 번만). 지금 없는 능력(예: 마법사)은 옮기지 않음 */
     private void migrate(String id) {
         String base = "플레이어." + id + ".";
-        // 1.3.0: 옛 id(star·timestop) 로 쌓인 횟수·최근 경기를 새 id 로 옮김
-        for (Map.Entry<String, String> r : kr.yellowbear.yellowability.AbilityManager.RENAMED.entrySet()) {
-            String oc = base + "능력횟수." + r.getKey(), orr = base + "능력최근." + r.getKey();
-            if (data.contains(oc)) { data.set(base + "능력횟수." + r.getValue(), data.getInt(base + "능력횟수." + r.getValue()) + data.getInt(oc)); data.set(oc, null); }
-            if (data.contains(orr)) { data.set(base + "능력최근." + r.getValue(), Math.max(data.getInt(base + "능력최근." + r.getValue()), data.getInt(orr))); data.set(orr, null); }
-        }
+        // 1.4.0: 옛 id 로 쌓인 횟수·최근 경기는 켤 때 migrateStats 에서 한 번에 옮김
         if (data.getBoolean(base + "능력이전")) return;
         ConfigurationSection old = data.getConfigurationSection(base + "능력사용");
         if (old != null) for (String n : old.getKeys(false)) {
             Ability a = plugin.abilities().find(n.replace('·', '.'));
             if (a == null) a = plugin.abilities().find(n);
+            if (a == null) a = plugin.abilities().find(kr.yellowbear.yellowability.AbilityManager.renamed(n.replace('·', '.'))); // 1.4.0: 옛 이름은 옮길 때만
             if (a == null) continue;
             data.set(base + "능력횟수." + a.id, data.getInt(base + "능력횟수." + a.id) + old.getInt(n));
         }

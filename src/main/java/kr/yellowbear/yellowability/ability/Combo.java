@@ -9,7 +9,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 /** 복서 (B): 근접 피해 4 고정, 맨손이면 맞은 상대 무적 시간 없이 바로바로 */
 public class Combo extends Ability {
     public Combo() {
-        super("combo", "복서", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("boxer", "복서", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "근접 타격 피해가 무엇으로 치든 늘 2 (맨손·검·도끼 모두, 힘·날카로움·치명타도 무시, 갑옷은 평소대로). 맨손으로 때리면 딜레이 없이 클릭할 때마다 바로 피해가 들어감", SAME);
     }
 

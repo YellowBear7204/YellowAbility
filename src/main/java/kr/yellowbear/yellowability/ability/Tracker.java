@@ -14,7 +14,7 @@ import java.util.*;
 /** 길잡이 (F): 적의 방향 알림 */
 public class Tracker extends Ability {
     public Tracker() {
-        super("tracker", "길잡이", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("pathfinder", "길잡이", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "가장 가까운 적의 방향과 거리(최대 100칸)를 화면 아래에 계속 알려 줌", SAME);
     }
 

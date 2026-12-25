@@ -10,7 +10,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 /** 수호천사 (A): 잠시 피해를 받지 않음 */
 public class GuardianAngel extends Ability {
     public GuardianAngel() {
-        super("guardian", "수호천사", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 60, 5,
+        super("guardianangel", "수호천사", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 60, 5,
                 "5초 동안 모든 피해를 받지 않음. 그동안 공격할 수 없음", "5초마다 체력 1 회복");
     }
 

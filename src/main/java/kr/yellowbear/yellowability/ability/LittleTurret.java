@@ -14,7 +14,7 @@ import java.util.*;
 /** 꼬마 포탑 (S): 자동으로 쏘는 포탑 */
 public class LittleTurret extends Ability {
     public LittleTurret() {
-        super("turret", "꼬마 포탑", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 40, 10,
+        super("miniturret", "꼬마 포탑", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 40, 10,
                 "서 있는 곳에 포탑을 10초 동안 세움. 1초마다 12칸 안의 보이는 가장 가까운 적을 쏴서 피해 3", null);
     }
 

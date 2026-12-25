@@ -46,6 +46,8 @@ public class MenuGui implements Listener {
         Screen s = screen("YellowAbility 메뉴");
         Ability mine = plugin.abilities().of(p);
         // 1.0.3: 줄마다 주제 (맨 왼쪽 색 유리 = 줄 이름). 모두가 쓰는 버튼은 위, 관리자 설정은 아래
+        // 1.4.0: 맨 윗줄 가운데에 지금 상황 요약
+        put(s, 4, Material.NAME_TAG, "§6§lYellowAbility §7" + plugin.getDescription().getVersion(), null, "§f게임: " + (g.running() ? "§a진행 중 §7(" + g.state() + ")" : "§7쉬는 중"), "§f접속: §e" + Bukkit.getOnlinePlayers().size() + "명", "§f능력: §e" + plugin.abilities().all().size() + "개 §7(금지 " + plugin.abilities().banned().size() + "개)");
         label(s, 9, "내 능력");
         put(s, 10, Material.NETHER_STAR, "§e내 능력" + (mine != null ? " §f: " + mine.name() : ""), c -> say(p, "ya help"), "지금 내 능력 설명을 다시 봐요.", mine == null ? "§7지금은 가진 능력이 없어요." : null, "§8명령어: /ya help · /ya 도움말");
         if (mine instanceof kr.yellowbear.yellowability.ability.Absorber) put(s, 11, Material.DRAGON_BREATH, "§d흡수한 능력", c -> say(p, "ya absorb"), "처치해서 흡수한 액티브 1개와 패시브 목록을 봐요.", "§8명령어: /ya absorb · /ya 흡수");
@@ -78,9 +80,12 @@ public class MenuGui implements Listener {
             put(s, 40, Material.BLAZE_POWDER, "§a자기장·최종 장소", c -> openZone(p), "자기장 켜기/끄기, 자기장 레벨,", "최종 장소·모이는 인원·최종 구역 크기");
             put(s, 41, Material.COMPASS, "§a표시·알림", c -> openShow(p), "좌표 알림, 탈락자 숨김, 스코어보드, 킬 로그");
             put(s, 42, Material.SUNFLOWER, "§a월드·기타", c -> openWorld(p), "몹 막기, 배고픔 고정, 인벤토리 세이브,", "시간·날씨 고정, 설정 다시 읽기");
-            put(s, 44, Material.STRUCTURE_VOID, "§c능력 금지 관리", c -> openBans(p, 0, null), "추첨에 나오지 않게 할 능력을 골라요.", "§7금지 " + plugin.abilities().banned().size() + "개 / 추첨에 쓰는 능력 " + plugin.abilities().enabled().size() + "개", "§8명령어: /ya ban <능력> · /ya unban <능력> · /ya banlist");
-            put(s, 45, Material.WRITABLE_BOOK, "§a규칙 묶음", c -> openPresets(p), "지금 게임 규칙을 이름으로 저장하고 불러와요.", "§7경기장·위치·금지 목록·기록은 빼요.", "§8명령어: /ya preset save|load|delete <이름> · /ya 규칙 …");
-            put(s, 43, Material.TNT, "§c기록 초기화", c -> openRecords(p, 0), "한 사람 기록 또는 모든 기록(우승·킬 순위)을 지워요.", "§7지우기 전에 한 번 더 묻고, backups 폴더에 백업해요.", "§8명령어: /ya stats reset <닉>|all");
+            put(s, 46, Material.STRUCTURE_VOID, "§c능력 금지 관리", c -> openBans(p, 0, null), "추첨에 나오지 않게 할 능력을 골라요.", "§7금지 " + plugin.abilities().banned().size() + "개 / 추첨에 쓰는 능력 " + plugin.abilities().enabled().size() + "개", "§8명령어: /ya ban <능력> · /ya unban <능력> · /ya banlist");
+            put(s, 47, Material.WRITABLE_BOOK, "§a규칙 묶음", c -> openPresets(p), "지금 게임 규칙을 이름으로 저장하고 불러와요.", "§7경기장·위치·금지 목록·기록은 빼요.", "§8명령어: /ya preset save|load|delete <이름> · /ya 규칙 …");
+            put(s, 51, Material.TNT, "§c기록 초기화", c -> openRecords(p, 0), "한 사람 기록 또는 모든 기록(우승·킬 순위)을 지워요.", "§7지우기 전에 한 번 더 묻고, backups 폴더에 백업해요.", "§8명령어: /ya stats reset <닉>|all");
+            label(s, 45, "§c관리 도구"); // 1.4.0: 금지·규칙 묶음·NPC·기록은 맨 아랫줄
+            int npcs = plugin.npc() == null ? 0 : plugin.npc().list().size();
+            put(s, 50, Material.ARMOR_STAND, "§a시험용 NPC", c -> openNpc(p), "능력을 시험할 움직이지 않는 NPC 를", "소환하고 갑옷을 입히거나 지워요.", "§7지금 " + npcs + "개 · 게임을 시작하면 모두 사라져요.", "§e클릭: 열기", "§8명령어: /ya npc · /ya 엔피시");
         }
         put(s, 49, Material.BARRIER, "§f닫기", c -> p.closeInventory());
         show(p, s);
@@ -538,6 +543,74 @@ public class MenuGui implements Listener {
         nav(s, p, this::openMain);
         show(p, s);
     }
+
+    // ---------- 1.4.0 시험용 NPC ----------
+    private String npcFreeName() { for (int k = 1; ; k++) if (plugin.npc().get("NPC" + k) == null) return "NPC" + k; }
+
+    private void openNpc(Player p) {
+        var nm = plugin.npc();
+        Screen s = screen("관리자 - 시험용 NPC");
+        if (nm == null || !nm.ready()) {
+            put(s, 22, Material.BARRIER, "§c시험용 NPC 를 쓸 수 없어요", null, "이 서버 버전에서는 꺼져 있어요.", "§7" + (nm == null ? "" : nm.why()));
+            nav(s, p, this::openMain); show(p, s); return;
+        }
+        label(s, 9, "소환");
+        put(s, 10, Material.PLAYER_HEAD, "§a스티브로 소환", c -> { run(p, "ya npc spawn " + npcFreeName()); later(p, 10, this::openNpc); }, "내 자리에 NPC 를 불러요 (이름 자동).", "§7스스로 움직이거나 공격하지 않고, 피해·넉백·효과는 받아요.", "§8명령어: /ya npc spawn <이름>");
+        put(s, 11, head(p.getName()), "§a내 스킨으로 소환", c -> { run(p, "ya npc spawn " + npcFreeName() + " " + p.getName()); later(p, 40, this::openNpc); }, "내 닉네임의 스킨을 입힌 NPC 를 불러요.", "§7스킨을 못 찾으면 스티브", "§8명령어: /ya npc spawn <이름> <닉네임>");
+        put(s, 12, Material.WRITABLE_BOOK, "§a다른 닉네임 스킨으로 소환", c -> { p.closeInventory(); Msg.send(p, "§e채팅에 §f/ya npc spawn <이름> <스킨 닉네임> §e을 써 주세요. §7(한글: /ya 엔피시 소환 <이름> <닉네임>)"); }, "이름과 스킨 닉네임을 직접 정해요.", "§e클릭: 채팅 안내");
+        label(s, 18, "전체 갑옷");
+        int slot = 19;
+        for (var e : YaCommand.NPC_ARMOR.entrySet()) {
+            Material m = e.getKey().equals("none") ? Material.BARRIER : Material.valueOf(e.getKey().toUpperCase(java.util.Locale.ROOT) + "_CHESTPLATE");
+            String key = e.getKey(), ko = e.getValue();
+            put(s, slot++, m, "§f모두 " + (key.equals("none") ? "갑옷 벗기기" : ko + " 갑옷"), c -> { run(p, "ya npc armor all " + key); openNpc(p); }, "모든 NPC 에게 한 번에 입혀요.", "§8명령어: /ya npc armor all " + key);
+        }
+        label(s, 27, "NPC 목록");
+        var list = nm.list();
+        for (int i = 0; i < Math.min(17, list.size()); i++) {
+            var n = list.get(i);
+            var v = nm.body(n);
+            String hp = v == null ? "-" : String.format(java.util.Locale.ROOT, "%.1f", v.getHealth());
+            put(s, 28 + i + (i >= 8 ? 1 : 0), n.skinFound() ? head(n.skinName()) : new ItemStack(Material.PLAYER_HEAD), "§e" + n.name(), c -> openNpcOne(p, n.name()),
+                    "스킨: " + (n.skinFound() ? n.skinName() : "스티브"), "체력: §c" + hp, v == null ? "§7(없음)" : "위치: X " + v.getLocation().getBlockX() + " Y " + v.getLocation().getBlockY() + " Z " + v.getLocation().getBlockZ(), "§e클릭: 갑옷·이동·제거");
+        }
+        if (list.isEmpty()) put(s, 31, Material.GRAY_DYE, "§7NPC 가 없어요", null, "위의 소환 버튼으로 불러요.");
+        if (!list.isEmpty()) put(s, 50, Material.TNT, "§c모두 제거", c -> confirm(p, "NPC 모두 제거", "시험용 NPC " + list.size() + "개를 모두 지워요.", "ya npc remove all", this::openNpc, true), "§8명령어: /ya npc remove all");
+        nav(s, p, this::openMain);
+        show(p, s);
+    }
+
+    private void openNpcOne(Player p, String name) {
+        var nm = plugin.npc();
+        var n = nm.get(name);
+        if (n == null) { openNpc(p); return; }
+        Screen s = screen("NPC - " + n.name());
+        var v = nm.body(n);
+        put(s, 4, n.skinFound() ? head(n.skinName()) : new ItemStack(Material.PLAYER_HEAD), "§e" + n.name(), null, "스킨: " + (n.skinFound() ? n.skinName() : "스티브"), "체력: §c" + (v == null ? "-" : String.format(java.util.Locale.ROOT, "%.1f", v.getHealth())));
+        label(s, 18, "갑옷");
+        int slot = 19;
+        for (var e : YaCommand.NPC_ARMOR.entrySet()) {
+            Material m = e.getKey().equals("none") ? Material.BARRIER : Material.valueOf(e.getKey().toUpperCase(java.util.Locale.ROOT) + "_CHESTPLATE");
+            String key = e.getKey();
+            put(s, slot++, m, "§f" + (key.equals("none") ? "갑옷 벗기기" : e.getValue() + " 갑옷"), c -> { run(p, "ya npc armor " + n.name() + " " + key); openNpcOne(p, name); }, "§8명령어: /ya npc armor " + n.name() + " " + key);
+        }
+        label(s, 27, "관리");
+        put(s, 28, Material.ENDER_PEARL, "§a내 자리로 옮기기", c -> { if (v != null) { v.teleport(p.getLocation()); kr.yellowbear.yellowability.npc.NpcManager.face(v, p.getLocation().getYaw()); } openNpcOne(p, name); }, "NPC 를 지금 내 자리로 옮겨요.");
+        put(s, 29, Material.COMPASS, "§aNPC 에게 가기", c -> { if (v != null) { p.closeInventory(); p.teleport(v.getLocation()); } }, "내가 NPC 자리로 가요.");
+        put(s, 30, Material.GOLDEN_APPLE, "§a체력·효과 되돌리기", c -> { if (v != null) { v.setHealth(v.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).getValue()); v.getActivePotionEffects().forEach(x -> v.removePotionEffect(x.getType())); v.setFireTicks(0); } openNpcOne(p, name); }, "체력을 가득 채우고 효과·불을 없애요.");
+        put(s, 34, Material.TNT, "§c이 NPC 제거", c -> confirm(p, "NPC 제거", n.name() + " 을(를) 지워요.", "ya npc remove " + n.name(), this::openNpc, true), "§8명령어: /ya npc remove " + n.name());
+        nav(s, p, this::openNpc);
+        show(p, s);
+    }
+
+    private static ItemStack head(String owner) {
+        ItemStack it = new ItemStack(Material.PLAYER_HEAD);
+        Player on = Bukkit.getPlayerExact(owner); // 접속한 사람만 (이름으로 찾으면 서버가 멈출 수 있어서)
+        if (on != null && it.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta m) { m.setOwningPlayer(on); it.setItemMeta(m); }
+        return it;
+    }
+
+    private void later(Player p, long ticks, Consumer<Player> open) { Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) open.accept(p); }, ticks); }
 
     /** 되돌리기 어려운 버튼은 한 번 더 물어봄 */
     private void confirm(Player p, String what, String why, String command, Consumer<Player> before) { confirm(p, what, why, command, before, false); }

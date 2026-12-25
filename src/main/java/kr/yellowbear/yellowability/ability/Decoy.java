@@ -14,7 +14,7 @@ import java.util.*;
 /** 허수아비 (A): 가짜를 세우고 숨음 */
 public class Decoy extends Ability {
     public Decoy() {
-        super("decoy", "허수아비", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 30, 6,
+        super("scarecrow", "허수아비", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 30, 6,
                 "나와 똑같이 차려입은 허수아비를 6초 동안 세우고, 2초 동안 적에게 안 보임", null);
     }
 

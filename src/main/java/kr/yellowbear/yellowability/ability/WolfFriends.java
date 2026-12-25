@@ -14,7 +14,7 @@ import java.util.*;
 /** 늑대 친구 (S): 늑대 소환 */
 public class WolfFriends extends Ability {
     public WolfFriends() {
-        super("wolves", "늑대 친구", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 60, 15,
+        super("wolffriends", "늑대 친구", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 60, 15,
                 "늑대 2마리를 불러 15초 동안 주변 16칸의 적과 싸우게 함", null);
     }
 

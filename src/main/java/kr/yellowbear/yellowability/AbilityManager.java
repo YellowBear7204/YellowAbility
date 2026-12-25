@@ -73,6 +73,7 @@ public class AbilityManager {
         register(new GuardianAngel());
         register(new Colossus());
         register(new Lumberjack()); // 1.3.3
+        register(new Herobrine()); register(new Trader()); register(new SnowGolem()); // 1.4.0
         register(new Bomber());
         register(new Reflector());
         register(new Reaper());
@@ -156,18 +157,32 @@ public class AbilityManager {
 
     private void register(Ability a) { registry.put(a.id, a); }
 
-    /** 이름이 바뀐 능력의 옛 id·이름 (설정 파일 호환) */
-    private static final Map<String, String> OLD = Map.ofEntries(Map.entry("earthfist", "uppercut"), Map.entry("대지주먹", "uppercut"), Map.entry("메테오", "meteorite"), Map.entry("시간정지", "chronos"), Map.entry("star", "meteorite"), Map.entry("timestop", "chronos"), // 1.3.0: 영어 id star → meteorite, timestop → chronos
-            Map.entry("vampnight", "vampire"), Map.entry("뱀파이어", "vampire"), Map.entry("흡혈", "vampire"), Map.entry("따라가는화살", "homing"), Map.entry("눈가림화살", "blindarrow"), Map.entry("빙결", "freeze")); // 1.3.2: 흡혈+뱀파이어 → 흡혈귀, 따라가는 화살 → 유도 화살, 눈가림 화살 → 실명 화살, 빙결 → 얼음 여왕
-    /** 1.3.0: id 가 바뀐 능력 (옛 id → 새 id). 설정·기록에 남은 옛 id 를 옮길 때 씀 */
-    public static final Map<String, String> RENAMED = Map.of("star", "meteorite", "timestop", "chronos", "vampnight", "vampire"); // 1.3.2: vampnight → vampire
+    /**
+     * 1.4.0: 옛 이름 → 지금 id. 저장 파일(config·기록)에 남은 옛 이름을 한 번 옮길 때만 씀.
+     * 명령어·자동 완성·GUI 에서는 옛 이름을 인식하지 않음 (지금 한글 이름과 지금 영어 id 만)
+     */
+    public static final Map<String, String> RENAMED = Map.ofEntries(Map.entry("earthfist", "irongolem"), Map.entry("uppercut", "irongolem"), Map.entry("star", "meteorite"), Map.entry("timestop", "chronos"), Map.entry("vampnight", "vampire"), Map.entry("bond", "fatebond"), Map.entry("combo", "boxer"), Map.entry("decoy", "scarecrow"), Map.entry("dimension", "dimensionleap"), Map.entry("feather", "lightweight"), Map.entry("freeze", "icequeen"), Map.entry("gravity", "whitehole"), Map.entry("guardian", "guardianangel"), Map.entry("homing", "homingarrow"), Map.entry("hunter", "huntersmark"), Map.entry("lastbell", "doomsdaybell"), Map.entry("lastword", "selfdestruct"), Map.entry("payback", "companion"), Map.entry("quake", "earthquake"), Map.entry("rally", "healingflag"), Map.entry("resting", "breathingexercise"), Map.entry("shade", "stealth"), Map.entry("smoke", "smokescreen"), Map.entry("stone", "stonethrow"), Map.entry("sunlight", "photosynthesis"), Map.entry("thunder", "thunderemperor"), Map.entry("tracker", "pathfinder"), Map.entry("turret", "miniturret"), Map.entry("whirl", "swordsman"), Map.entry("wolves", "wolffriends"));
+    /** 옛 한글 이름 (금지 목록에 한글로 적힌 것 옮기기용) */
+    private static final Map<String, String> OLD_KO = Map.ofEntries(Map.entry("대지주먹", "irongolem"), Map.entry("어퍼컷", "irongolem"), Map.entry("메테오", "meteorite"), Map.entry("시간정지", "chronos"), Map.entry("뱀파이어", "vampire"), Map.entry("흡혈", "vampire"), Map.entry("따라가는화살", "homingarrow"), Map.entry("눈가림화살", "blindarrow"), Map.entry("빙결", "icequeen"));
+    /** 저장 파일의 이름 버전. 이 값이 되면 다시 옮기지 않음 (옛 이름이 다른 능력의 새 이름과 같아도 두 번 옮겨지지 않게) */
+    public static final int NAME_VERSION = 140;
+
+    /** 옛 이름이면 지금 id, 아니면 그대로 */
+    public static String renamed(String s) {
+        String k = s.toLowerCase(Locale.ROOT), n = RENAMED.get(k);
+        if (n == null) n = OLD_KO.get(s.replace(" ", ""));
+        return n == null ? s : n;
+    }
 
     /** 1.3.0: config 의 능력끄기·능력표시이름에 남은 옛 id 를 새 id 로 옮김 */
     public void migrateIds() {
         var c = plugin.getConfig();
-        boolean changed = false;
+        if (c.contains("이름버전", true) && c.getInt("이름버전", 0) >= NAME_VERSION) return; // 1.4.0: 한 번만
+        backup("config.yml");
+        boolean changed = true;
+        c.set("이름버전", NAME_VERSION);
         List<String> off = c.getStringList("능력끄기"), now = new ArrayList<>();
-        for (String s : off) { String n = RENAMED.getOrDefault(s.toLowerCase(Locale.ROOT), s); if (!now.contains(n)) now.add(n); }
+        for (String s : off) { String n = renamed(s); if (!now.contains(n)) now.add(n); }
         if (!now.equals(off)) { c.set("능력끄기", now); changed = true; }
         for (Map.Entry<String, String> e : RENAMED.entrySet()) {
             String from = "능력표시이름." + e.getKey(), to = "능력표시이름." + e.getValue();
@@ -179,6 +194,16 @@ public class AbilityManager {
             changed = true;
         }
         if (changed) plugin.saveConfig();
+    }
+
+    /** 1.4.0: 이름을 옮기기 전에 파일 사본을 원본_수정전/이름변경전 에 남김 (이미 있으면 그대로) */
+    public static void backup(String name) {
+        try {
+            java.io.File dir = YellowAbility.get().getDataFolder(), src = new java.io.File(dir, name), to = new java.io.File(dir, "원본_수정전/이름변경전/" + name);
+            if (!src.isFile() || to.exists()) return;
+            to.getParentFile().mkdirs();
+            java.nio.file.Files.copy(src.toPath(), to.toPath());
+        } catch (Exception e) { YellowAbility.get().getLogger().warning("사본을 남기지 못했어요: " + name + " (" + e.getMessage() + ")"); }
     } // 1.2.1: 메테오 → 운석, 시간 정지 → 크로노스
 
     public Collection<Ability> all() { return registry.values(); }
@@ -226,8 +251,7 @@ public class AbilityManager {
         String k = key.replace(" ", "");
         for (Ability b : registry.values()) if (org.bukkit.ChatColor.stripColor(b.name()).replace(" ", "").equalsIgnoreCase(k)) return b;
         for (Ability b : registry.values()) if (b.name.replace(" ", "").equals(k)) return b;
-        String now = OLD.get(k.toLowerCase(Locale.ROOT));
-        return now == null ? null : registry.get(now);
+        return null; // 1.4.0: 옛 이름은 인식하지 않음
     }
 
     public Ability of(Player p) { return assigned.get(p.getUniqueId()); }

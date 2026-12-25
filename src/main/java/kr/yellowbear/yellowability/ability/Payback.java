@@ -14,7 +14,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 /** 길동무 (C): 나를 죽인 플레이어도 함께 죽음 */
 public class Payback extends Ability {
     public Payback() {
-        super("payback", "길동무", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("companion", "길동무", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "다른 플레이어에게 죽으면 그 처치자도 즉시 함께 죽음 (갑옷·흡수 하트 무시, 처치자 없는 죽음은 발동 안 함, 불사조에게는 안 통함)", SAME);
     }
 

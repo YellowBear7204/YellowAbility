@@ -24,7 +24,7 @@ public class IceBind extends Ability {
     static final String JUMP = "icequeen_jump", SPEED = "icequeen_speed", KB = "icequeen_kb";
 
     public IceBind() {
-        super("freeze", "얼음 여왕", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 50, 0,
+        super("icequeen", "얼음 여왕", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 50, 0,
                 "철괴 좌클릭: 바라보는 적(최대 20칸)을 3초 동안 얼려 그 자리에 꼼짝 못 하게 하고(고개 돌리기·능력 사용만 됨, 일반 공격·활 쏘기는 막힘) 피해 6. 직접 때려도 발동. 금괴 우클릭: 주변 12칸 바닥을 5초 동안 단단한 얼음으로 바꿈. 얼음 위의 자신은 재생 I·넉백 저항 50%·근접 피해 40% 증가, 얼음 위의 적은 점프할 수 없고 이동 속도 50% 감소. 두 기술은 쿨타임을 따로 셈",
                 "구속에 걸리지 않음");
     }

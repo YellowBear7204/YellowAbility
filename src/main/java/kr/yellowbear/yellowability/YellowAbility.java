@@ -16,6 +16,8 @@ public final class YellowAbility extends JavaPlugin {
     private CrashGuard guard;
     private MobControl mobs;
     private MenuGui menu;
+    private kr.yellowbear.yellowability.npc.NpcManager npc;
+    public kr.yellowbear.yellowability.npc.NpcManager npc() { return npc; }
     private Axes axes;
     private SwordBlock shield;
     private ClassicHits hits;
@@ -57,6 +59,8 @@ public final class YellowAbility extends JavaPlugin {
         pm.registerEvents(hits, this);
         shield = new SwordBlock(this);
         pm.registerEvents(shield, this);
+        npc = new kr.yellowbear.yellowability.npc.NpcManager(this); // 1.4.0 시험용 NPC (안 되면 이 기능만 꺼짐)
+        pm.registerEvents(npc, this);
         menu = new MenuGui(this);
         pm.registerEvents(menu, this);
 
@@ -76,6 +80,7 @@ public final class YellowAbility extends JavaPlugin {
     @Override
     public void onDisable() {
         if (menu != null) menu.closeAll();
+        if (npc != null) npc.shutdown(); // 1.4.0: NPC 는 저장하지 않고 화면에서도 지움
         if (side != null) side.clear();
         if (shield != null) shield.endAll(); // 왼손에 있던 물건을 돌려준 뒤에 플레이어를 되돌림
         // 서버가 꺼질 때 게임 중이면 맵·자기장·플레이어를 바로 되돌림

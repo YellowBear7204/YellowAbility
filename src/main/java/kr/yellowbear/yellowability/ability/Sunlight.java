@@ -14,7 +14,7 @@ import java.util.*;
 /** 광합성 (F): 햇빛으로 회복 */
 public class Sunlight extends Ability {
     public Sunlight() {
-        super("sunlight", "광합성", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("photosynthesis", "광합성", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "낮에 하늘이 보이는 곳에 있으면 4초마다 체력 1 회복 (밤 = 마크 시간 12300~23850, 비가 오면 꺼짐)", SAME);
     }
 

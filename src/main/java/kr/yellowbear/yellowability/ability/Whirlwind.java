@@ -14,7 +14,7 @@ import java.util.*;
 /** 검사 (SS, 1.1.1 회오리베기에서 바뀜): 앞쪽 부채꼴 베기 */
 public class Whirlwind extends Ability {
     public Whirlwind() {
-        super("whirl", "검사", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 2, org.bukkit.Material.IRON_SWORD, // 1.3.2: 쿨타임 1초 → 2초
+        super("swordsman", "검사", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 2, org.bukkit.Material.IRON_SWORD, // 1.3.2: 쿨타임 1초 → 2초
                 "앞쪽 5칸을 부채꼴(90도)로 베어 닿은 적 모두에게 들고 있는 그 검의 피해 + 밀쳐 냄", null);
     }
 

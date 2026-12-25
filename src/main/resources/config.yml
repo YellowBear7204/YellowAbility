@@ -99,47 +99,50 @@
   발동인원: 2             # 생존자가 이 수 이하가 되면 최종 장소로 모음 (0: 모으지 않음). /ya final count 로도 바꿈
   크기: 40               # 최종 구역 한 변 길이 (기본 40, 10~500). /ya final size 로도 바꿈
 
-능력끄기: []             # 추첨에서 뺄 능력 id 목록 (예: [thunder])
+능력끄기: []             # 추첨에서 뺄 능력 id 목록 (예: [thunderemperor])
 
 # 능력 이름을 원하는 이름으로 바꿔 보여 줌. "" 이면 기본 이름(오른쪽). 색은 &c 처럼 쓸 수 있음
 # 예: judge: "번개의 심판"   바꾼 뒤 /ya reload
 능력표시이름:
   zeus: ""         # GOD 제우스
-  lastbell: ""     # GOD 종말의 종소리
+  doomsdaybell: ""     # GOD 종말의 종소리
   chronos: ""      # GOD 크로노스 (1.2.1까지 id timestop)
   judge: ""        # GOD 심판자
   sniper: ""       # L 저격수
-  dimension: ""    # SS 차원 도약
+  dimensionleap: ""    # SS 차원 도약
   poseidon: ""     # L 포세이돈
   blackhole: ""    # L 블랙홀
   meteorite: ""    # L 운석 (1.2.1까지 id star)
   phoenix: ""      # L 불사조
   athena: ""       # SS 아테나
   hera: ""         # L 헤라
-  thunder: ""      # SS 뇌제
-  freeze: ""       # SS 얼음 여왕 (1.3.1까지 이름 빙결)
+  thunderemperor: ""      # SS 뇌제
+  icequeen: ""       # SS 얼음 여왕 (1.3.1까지 이름 빙결)
   artemis: ""      # S 아르테미스
   apollo: ""       # SS 아폴론
   giant: ""        # SS 거인
   lumberjack: ""   # S 나무꾼 (1.3.3)
+  herobrine: ""    # GOD 히로빈 (1.4.0)
+  villager: ""     # S 주민 (1.4.0)
+  snowgolem: ""    # B 눈 골렘 (1.4.0)
   hermes: ""       # S 헤르메스
   assassin: ""     # S 암살자
-  gravity: ""      # S 화이트홀 (예전 중력장)
-  quake: ""        # L 지진
+  whitehole: ""      # S 화이트홀 (예전 중력장)
+  earthquake: ""        # L 지진
   stormeye: ""     # SS 폭풍의 눈
-  whirl: ""        # SS 검사 (예전 회오리베기)
+  swordsman: ""        # SS 검사 (예전 회오리베기)
   berserker: ""    # SS 광전사
   wrath: ""        # S 천벌
   masteryi: ""     # SS 마스터 이
-  wolves: ""       # A 늑대 친구
+  wolffriends: ""       # A 늑대 친구
   demeter: ""      # SS 데메테르
   silence: ""      # S 침묵
   bomber: ""       # S 폭탄마
-  homing: ""       # A 유도 화살
+  homingarrow: ""       # A 유도 화살
   ares: ""         # L 아레스
   aphrodite: ""    # SS 아프로디테
-  uppercut: ""     # C 어퍼컷
-  bond: ""         # C 운명의 끈
+  irongolem: ""    # S 철 골렘 (1.3.3까지 어퍼컷, id uppercut)
+  fatebond: ""         # C 운명의 끈
   vampire: ""      # S 흡혈귀 (1.3.2: 뱀파이어 vampnight 를 합침)
   finisher: ""     # A 마무리 일격
   reflect: ""      # C 반사
@@ -147,21 +150,21 @@
   spider: ""       # A 거미
   archer: ""       # A 궁수
   firewall: ""     # A 불의 장막
-  hunter: ""       # A 사냥꾼의 표식
+  huntersmark: ""       # A 사냥꾼의 표식
   swap: ""         # A 자리바꿈
   mace: ""         # S 철퇴
   blastarrow: ""   # A 폭발 화살
   rewind: ""       # A 되감기
   wisp: ""         # A 떠도는 불빛
-  guardian: ""     # A 수호천사
-  decoy: ""        # B 허수아비
-  turret: ""       # S 꼬마 포탑
+  guardianangel: ""     # A 수호천사
+  scarecrow: ""        # B 허수아비
+  miniturret: ""       # S 꼬마 포탑
   hephaestus: ""   # SS 헤파이스토스
   absorb: ""       # A 흡수
   miner: ""        # A 광부
   dwarf: ""        # A 소인
   yasuo: ""        # A 야스오
-  shade: ""        # A 은신
+  stealth: ""        # A 은신
   ram: ""          # B 들이받기
   dionysus: ""     # B 디오니소스
   bees: ""         # B 벌 떼
@@ -172,33 +175,33 @@
   arrowrain: ""    # B 화살비
   gambler: ""      # B 도박사
   disarm: ""       # C 무장 해제
-  combo: ""        # B 복서
-  lastword: ""     # B 자폭
+  boxer: ""        # B 복서
+  selfdestruct: ""     # B 자폭
   randomcrime: ""  # C 묻지마 범죄
   thorns: ""       # C 가시
   blindarrow: ""   # C 실명 화살
   leap: ""         # C 도약
   dizzy: ""        # C 어질어질
-  smoke: ""        # C 연막
+  smokescreen: ""        # C 연막
   warparrow: ""    # B 이동 화살
   ironwall: ""     # C 철벽
   frost: ""        # C 서리
-  payback: ""      # C 길동무
+  companion: ""      # C 길동무
   cleanse: ""      # C 정화
-  rally: ""        # C 회복 깃발
+  healingflag: ""        # C 회복 깃발
   arrowguard: ""   # C 화살 막이
   runner: ""       # C 달리기 선수
   gale: ""         # F 질풍
-  resting: ""      # F 숨쉬기 운동
+  breathingexercise: ""      # F 숨쉬기 운동
   cloudstep: ""    # F 구름 발판
   instinct: ""     # F 위기 본능
-  sunlight: ""     # F 광합성
+  photosynthesis: ""     # F 광합성
   firstaid: ""     # F 응급처치
-  stone: ""        # F 투석
+  stonethrow: ""        # F 투석
   lucky: ""        # F 행운아
-  feather: ""      # F 경량화
+  lightweight: ""      # F 경량화
   glutton: ""      # F 대식가
-  tracker: ""      # F 길잡이
+  pathfinder: ""      # F 길잡이
   swimmer: ""      # F 수영 선수
 
 # 쿨타임·지속시간이 카운트초 이내로 남으면 능력 주인에게 1초마다 알려 줌

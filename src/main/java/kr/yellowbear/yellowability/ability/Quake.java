@@ -17,7 +17,7 @@ public class Quake extends Ability {
     static final long GAP_MS = 1000; // 같은 적을 다시 칠 수 있는 간격
 
     public Quake() {
-        super("quake", "지진", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 60, SEC,
+        super("earthquake", "지진", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 60, SEC,
                 "땅 위에서 쓰면 10초 동안 주변 12칸 안에서 땅에 닿아 있는 적에게 피해 4.5 + 위로 띄움 (공중에 뜬 적은 안 맞음, 같은 적은 1초에 한 번)", "낙하 피해 30% 감소");
     }
 

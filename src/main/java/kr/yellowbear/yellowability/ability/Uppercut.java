@@ -8,15 +8,15 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.util.Vector;
 
-/** 어퍼컷 (C): 철괴로 타격하면 상대를 하늘로 띄움 */
+/** 철 골렘 (S, 1.4.0 옛 어퍼컷. id uppercut → irongolem): 근접 타격 시 30% 확률로 상대를 하늘로 띄움 */
 public class Uppercut extends Ability {
-    static final double CHANCE = 0.10;
+    static final double CHANCE = 0.30; // 1.4.0: 10% → 30%
     public Uppercut() {
-        super("uppercut", "어퍼컷", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "근접 타격 시 10% 확률로 맞은 상대를 높이 띄우고 추가 피해 3", SAME);
+        super("irongolem", "철 골렘", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+                "근접 타격 시 30% 확률로 맞은 상대를 높이 띄우고 추가 피해 3", SAME);
     }
 
-    /** 1.1.1: 직접 때린 근접 타격마다 10% 확률 (아이템 상관없음, 능력 피해에는 안 붙음) */
+    /** 1.1.1: 직접 때린 근접 타격마다 확률 (1.4.0: 30%) (아이템 상관없음, 능력 피해에는 안 붙음) */
     @Override
     public void onAttack(Player p, EntityDamageByEntityEvent e) {
         if (!(e.getEntity() instanceof LivingEntity target) || Math.random() >= CHANCE) return;

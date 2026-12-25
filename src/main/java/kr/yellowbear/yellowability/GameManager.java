@@ -169,6 +169,8 @@ public class GameManager {
         }
         plugin.guard().save();
         initialCount = players.size(); finalSkipSaid = false; finalPending = false; finalSafe.clear();
+        int npcGone = plugin.npc() == null ? 0 : plugin.npc().removeAll(); // 1.4.0: 시험용 NPC 는 게임에서 빠짐
+        if (npcGone > 0) Msg.all("§7시험용 NPC " + npcGone + "개를 지웠어요.");
         state = State.LOADING;
         plugin.rules().deathText(false); // 1.0.1: 게임 중에는 플러그인 처치 문구만
         plugin.restore().start();
@@ -704,8 +706,14 @@ public class GameManager {
             for (ItemStack x : p.getInventory().getContents()) if (x != null && (bound ? BoundItems.bound(x) && x.getType() == it.getType() : x.getType() == it.getType() || tool && a.usesItem(x.getType()))) have += x.getAmount();
             int need = it.getAmount() - have;
             if (need <= 0) continue;
-            ItemStack add = bound ? it.clone() : new ItemStack(it.getType()); add.setAmount(need);
-            p.getInventory().addItem(add);
+            // 1.4.0: 눈 골렘 눈덩이처럼 한 묶음 크기를 바꾼 아이템도 그대로, 그 크기씩 나눠 넣음
+            var im = it.getItemMeta();
+            int stack = im != null && im.hasMaxStackSize() ? im.getMaxStackSize() : it.getMaxStackSize();
+            for (int left = need; left > 0; left -= stack) {
+                ItemStack add = it.clone(); add.setAmount(Math.min(stack, left));
+                int empty = p.getInventory().firstEmpty(); // 합쳐 넣으면 묶음 크기를 넘어 쌓여서 빈칸에 따로
+                if (stack != it.getType().getMaxStackSize() && empty >= 0) p.getInventory().setItem(empty, add); else p.getInventory().addItem(add);
+            }
             got.append(got.length() > 0 ? ", " : "").append(kr.yellowbear.yellowability.ability.Ability.koName(it.getType())).append(" ").append(need).append("개");
         }
         return got.toString();

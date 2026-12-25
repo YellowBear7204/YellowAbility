@@ -11,7 +11,7 @@ import org.bukkit.potion.PotionEffectType;
 /** 연막 (C): 주변 적의 눈을 가림 */
 public class Smoke extends Ability {
     public Smoke() {
-        super("smoke", "연막", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 25, 0,
+        super("smokescreen", "연막", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 25, 0,
                 "주변 6칸 적에게 실명 3초, 자기 주변에 짙은 연기", null);
     }
 

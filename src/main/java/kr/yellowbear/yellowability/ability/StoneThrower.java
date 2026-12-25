@@ -12,7 +12,7 @@ import org.bukkit.util.Vector;
 /** 투석 (F): 돌 던지기 */
 public class StoneThrower extends Ability {
     public StoneThrower() {
-        super("stone", "투석", Grade.F, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 3, 0, // 1.3.0: 쿨타임 4 → 3초
+        super("stonethrow", "투석", Grade.F, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 3, 0, // 1.3.0: 쿨타임 4 → 3초
                 "돌을 던져 맞은 적에게 피해 3, 살짝 밀침", null);
     }
 

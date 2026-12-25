@@ -423,6 +423,6 @@ public abstract class Ability {
     }
 
     public static String koName(org.bukkit.Material m) {
-        return switch (m) { case BOW -> "활"; case CROSSBOW -> "쇠뇌"; case ARROW -> "화살"; case TRIDENT -> "삼지창"; case SNOWBALL -> "눈덩이"; case FISHING_ROD -> "낚싯대"; case SHIELD -> "방패"; case IRON_PICKAXE -> "철 곡괭이"; case IRON_SWORD -> "철 검"; case IRON_AXE -> "철 도끼"; case MACE -> "철퇴"; case DIAMOND -> "다이아몬드"; case OAK_SIGN -> "표지판"; case COOKED_BEEF -> "스테이크"; case IRON_INGOT -> "철괴"; case GOLD_INGOT -> "금괴"; case WIND_CHARGE -> "돌풍구"; case ENDER_PEARL -> "엔더 진주"; default -> m.name().toLowerCase(java.util.Locale.ROOT); };
+        return switch (m) { case BOW -> "활"; case CROSSBOW -> "쇠뇌"; case ARROW -> "화살"; case TRIDENT -> "삼지창"; case SNOWBALL -> "눈덩이"; case FISHING_ROD -> "낚싯대"; case SHIELD -> "방패"; case IRON_PICKAXE -> "철 곡괭이"; case IRON_SWORD -> "철 검"; case IRON_AXE -> "철 도끼"; case MACE -> "철퇴"; case DIAMOND -> "다이아몬드"; case OAK_SIGN -> "표지판"; case COOKED_BEEF -> "스테이크"; case IRON_INGOT -> "철괴"; case GOLD_INGOT -> "금괴"; case WIND_CHARGE -> "돌풍구"; case ENDER_PEARL -> "엔더 진주"; case EMERALD -> "에메랄드"; default -> m.name().toLowerCase(java.util.Locale.ROOT); };
     }
 }

@@ -27,6 +27,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         a("day", "낮"); a("night", "밤"); a("clear", "전부삭제"); a("rain", "비"); a("confirm", "확인"); a("add", "추가"); a("remove", "삭제"); a("list", "보기");
         a("random", "무작위"); a("reroll", "재추첨횟수"); a("duplicate", "중복허용"); a("damage", "밖피해"); a("default", "기본"); a("grade", "등급"); a("all", "전체"); a("spawn", "스폰"); a("points", "지정"); a("on", "켜기"); a("off", "끄기");
         a("astats", "능력통계"); a("revive", "부활"); a("join", "참가"); a("preset", "규칙"); // 1.3.1
+        a("npc", "엔피시", "NPC"); // 1.4.0 시험용 NPC
     }
     /** 1.3.1: 영어 별칭 (옛 이름 → 지금 이름) */
     private static final Map<String, String> EN = Map.of("me", "help", "commands", "ability");
@@ -44,7 +45,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
     }
 
     /** 관리자 전용 명령어 */
-    private static final List<String> ADMIN = List.of("start", "stop", "ob", "skip", "elimination", "team", "alist", "teamsize", "confirmtime", "ban", "unban", "banlist", "arena", "final", "border", "give", "mob", "hunger", "version", "scoreboard", "teamcount", "setspawn", "keepinv", "quitsafe", "shield", "kit", "level", "safe", "coords", "alisthide", "killlog", "durability", "endtp", "time", "weather", "tpall", "startpos", "reload", "reroll", "duplicate", "revive", "join", "preset");
+    private static final List<String> ADMIN = List.of("start", "stop", "ob", "skip", "elimination", "team", "alist", "teamsize", "confirmtime", "ban", "unban", "banlist", "arena", "final", "border", "give", "mob", "hunger", "version", "scoreboard", "teamcount", "setspawn", "keepinv", "quitsafe", "shield", "kit", "level", "safe", "coords", "alisthide", "killlog", "durability", "endtp", "time", "weather", "tpall", "startpos", "reload", "reroll", "duplicate", "revive", "join", "preset", "npc");
 
     /** 도움말 목록: {명령어, 설명, 관리자전용} */
     private static final String[][] HELP = {
@@ -106,6 +107,10 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             {"/ya border bar [on|off] · /ya 자기장 보스바 [켜기|끄기]", "자기장 단계·남은 초를 화면 위 보스바로 보여 주기 (기본 켜짐, 채팅 알림은 그대로)", "a"},
             {"/ya border skiptp [on|off] · /ya 자기장 이동생략 [켜기|끄기]", "최종 인원이 되기 전에 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않기", "a"},
             {"/ya give <닉> <능력> · /ya 부여 <닉> <능력>", "능력 직접 주기 (시험용)", "a"},
+            {"/ya npc spawn <이름> [스킨 닉네임] · /ya 엔피시 소환 <이름> [스킨 닉네임]", "능력 시험용 NPC 소환 (움직이지 않음, 스킨을 안 적거나 못 찾으면 스티브)", "a"},
+            {"/ya npc armor <이름|all> <재질|none> · /ya 엔피시 갑옷 <이름|전체> <재질|없음>", "NPC 갑옷 (가죽·사슬·철·금·다이아·네더라이트)", "a"},
+            {"/ya npc remove <이름|all> · /ya 엔피시 제거 <이름|전체>", "NPC 제거 (게임을 시작해도 모두 사라짐)", "a"},
+            {"/ya npc list · /ya 엔피시 목록", "NPC 목록 (이름·스킨·위치·체력·갑옷)", "a"},
             {"/ya mob [on|off] · /ya 몹 [켜기|끄기]", "저절로 나오는 몹 막기 (게임 전에도 적용)", "a"},
             {"/ya hunger [on|off] · /ya 배고픔 [켜기|끄기]", "배고픔 고정 (게임 전에도 적용)", "a"},
             {"/ya version · /ya 버전", "Minecraft 1.8 방식 항목과 지금 상태 보기", "a"},
@@ -235,6 +240,87 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    // ---------- 1.4.0 시험용 NPC ----------
+
+    static final Map<String, String> NPC_ARMOR = new LinkedHashMap<>();
+    static {
+        NPC_ARMOR.put("none", "없음"); NPC_ARMOR.put("leather", "가죽"); NPC_ARMOR.put("chainmail", "사슬"); NPC_ARMOR.put("iron", "철");
+        NPC_ARMOR.put("golden", "금"); NPC_ARMOR.put("diamond", "다이아"); NPC_ARMOR.put("netherite", "네더라이트");
+    }
+    private static String npcSub(String a) {
+        return switch (a.toLowerCase(Locale.ROOT)) {
+            case "spawn", "소환", "summon" -> "spawn";
+            case "armor", "갑옷" -> "armor";
+            case "remove", "제거", "삭제", "delete" -> "remove";
+            case "list", "목록", "보기" -> "list";
+            default -> "";
+        };
+    }
+    private static String npcArmor(String a) {
+        String l = a.toLowerCase(Locale.ROOT);
+        if (l.equals("chain") || l.equals("gold")) l = l.equals("chain") ? "chainmail" : "golden";
+        if (NPC_ARMOR.containsKey(l)) return l;
+        for (Map.Entry<String, String> e : NPC_ARMOR.entrySet()) if (e.getValue().equals(a)) return e.getKey();
+        return null;
+    }
+
+    private void npc(CommandSender s, String[] args) {
+        var nm = plugin.npc();
+        if (nm == null || !nm.ready()) { Msg.send(s, "§c시험용 NPC 를 이 서버에서 쓸 수 없어요. §7(" + (nm == null ? "꺼짐" : nm.why()) + ")"); return; }
+        String sub = args.length >= 2 ? npcSub(args[1]) : "list";
+        switch (sub) {
+            case "spawn" -> {
+                if (!(s instanceof Player p)) { Msg.send(s, "§c게임 안에서 써 주세요 (내 자리에 소환해요)."); return; }
+                if (args.length < 3) { Msg.send(s, "§c/ya npc spawn <이름> [스킨 닉네임]"); return; }
+                String name = args[2], skin = args.length >= 4 ? args[3] : null;
+                String bad = nm.checkName(name);
+                if (bad != null) { Msg.send(s, "§c" + bad); return; }
+                Msg.send(s, "§7NPC §f" + name + "§7 소환 중" + (skin == null ? " (스킨: 스티브)" : " (스킨 " + skin + " 찾는 중)") + "...");
+                nm.spawn(name, skin, p.getLocation(), n -> {
+                    if (n == null) { Msg.send(s, "§c소환하지 못했어요 (같은 이름이 생겼어요)."); return; }
+                    Msg.send(s, "§aNPC §f" + n.name() + "§a 소환! §7스킨: " + (n.skinFound() ? n.skinName() : "스티브" + (skin != null ? " (" + skin + " 스킨을 못 찾음)" : "")));
+                });
+            }
+            case "armor" -> {
+                if (args.length < 4) { Msg.send(s, "§c/ya npc armor <이름|all> <" + String.join("|", NPC_ARMOR.keySet()) + ">"); return; }
+                String mat = npcArmor(args[3]);
+                if (mat == null) { Msg.send(s, "§c모르는 재질이에요: §f" + args[3] + " §7(" + String.join(", ", NPC_ARMOR.keySet()) + " / " + String.join(", ", NPC_ARMOR.values()) + ")"); return; }
+                List<kr.yellowbear.yellowability.npc.NpcManager.Npc> l = npcTargets(s, args[2]);
+                int k = 0;
+                for (var n : l) if (nm.armor(n, mat)) k++;
+                if (k > 0) Msg.send(s, "§aNPC " + k + "개에 §f" + NPC_ARMOR.get(mat) + (mat.equals("none") ? "§a (갑옷 벗김)" : " 갑옷§a 을 입혔어요."));
+            }
+            case "remove" -> {
+                if (args.length < 3) { Msg.send(s, "§c/ya npc remove <이름|all>"); return; }
+                if (norm(args[2]).equals("all")) { int k = nm.removeAll(); Msg.send(s, "§aNPC " + k + "개를 지웠어요."); return; }
+                var l = npcTargets(s, args[2]);
+                for (var n : l) nm.remove(n);
+                if (!l.isEmpty()) Msg.send(s, "§aNPC §f" + l.get(0).name() + "§a 를 지웠어요.");
+            }
+            case "list" -> {
+                var l = nm.list();
+                if (l.isEmpty()) { Msg.send(s, "§7NPC 가 없어요. §f/ya npc spawn <이름> [스킨 닉네임]"); return; }
+                Msg.send(s, "§6=== 시험용 NPC (" + l.size() + "개) ===");
+                for (var n : l) {
+                    var v = nm.body(n);
+                    String at = v == null ? "§7(없음)" : "X " + v.getLocation().getBlockX() + " Y " + v.getLocation().getBlockY() + " Z " + v.getLocation().getBlockZ();
+                    String hp = v == null ? "-" : String.format(Locale.ROOT, "%.1f", v.getHealth());
+                    String ar = v == null || v.getEquipment() == null || v.getEquipment().getChestplate() == null || v.getEquipment().getChestplate().getType().isAir() ? "없음" : v.getEquipment().getChestplate().getType().name().replace("_CHESTPLATE", "").toLowerCase(Locale.ROOT);
+                    s.sendMessage("§f" + n.name() + " §7스킨 " + (n.skinFound() ? n.skinName() : "스티브") + " §7| " + at + " §7| 체력 §c" + hp + " §7| 갑옷 " + (NPC_ARMOR.getOrDefault(ar, ar)));
+                }
+            }
+            default -> Msg.send(s, "§c/ya npc <spawn|armor|remove|list> §7(한글: 소환·갑옷·제거·목록)");
+        }
+    }
+
+    private List<kr.yellowbear.yellowability.npc.NpcManager.Npc> npcTargets(CommandSender s, String key) {
+        var nm = plugin.npc();
+        if (norm(key).equals("all")) return nm.list();
+        var n = nm.get(key);
+        if (n == null) { Msg.send(s, "§c그 이름의 NPC 가 없어요: §f" + key + " §7(/ya npc list)"); return List.of(); }
+        return List.of(n);
+    }
+
     private void adminCmd(CommandSender s, String sub, String[] args) {
         GameManager g = plugin.game();
         switch (sub) {
@@ -360,6 +446,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 if (rv) plugin.game().revive(s, t); else plugin.game().join(s, t);
             }
             case "preset" -> preset(s, args);
+            case "npc" -> npc(s, args);
             case "reload" -> { plugin.reloadConfig(); plugin.abilities().migrateIds(); Msg.send(s, "§aconfig.yml 을 다시 읽었어요."); }
             default -> {}
         }
@@ -919,12 +1006,18 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 case "revive" -> { if (s.hasPermission("yellowability.admin")) plugin.game().eliminatedOnline().forEach(p -> out.add(p.getName())); }
                 case "join" -> { if (s.hasPermission("yellowability.admin")) plugin.game().outsidersOnline().forEach(p -> out.add(p.getName())); }
                 case "preset" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("저장", "불러오기", "목록", "삭제") : List.of("save", "load", "list", "delete")); }
+                case "npc" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("소환", "갑옷", "제거", "목록") : List.of("spawn", "armor", "remove", "list")); }
                 case "stats" -> { out.add(ko ? "능력" : "ability"); Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName())); if (s.hasPermission("yellowability.admin")) out.add(ko ? "초기화" : "reset"); }
                 case "top" -> { if (s.hasPermission("yellowability.admin")) out.add(ko ? "초기화" : "reset"); }
                 default -> {}
             }
         } else if (args.length == 3 && norm(args[0]).equals("preset") && (norm(args[1]).equals("load") || norm(args[1]).equals("delete") || norm(args[1]).equals("save")) && s.hasPermission("yellowability.admin")) {
             out.addAll(plugin.presets().names());
+        } else if (args.length >= 3 && norm(args[0]).equals("npc") && s.hasPermission("yellowability.admin") && plugin.npc() != null) {
+            String ns = npcSub(args[1]);
+            if (args.length == 3 && (ns.equals("armor") || ns.equals("remove"))) { out.add(ko ? "전체" : "all"); for (var n : plugin.npc().list()) out.add(n.name()); }
+            else if (args.length == 4 && ns.equals("armor")) out.addAll(ko ? NPC_ARMOR.values() : NPC_ARMOR.keySet());
+            else if (args.length == 4 && ns.equals("spawn")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
         } else if (args.length == 3 && norm(args[0]).equals("stats") && norm(args[1]).equals("reset") && s.hasPermission("yellowability.admin")) {
             out.add(ko ? "전체" : "all"); out.addAll(plugin.records().names());
         } else if (args.length == 3 && (norm(args[0]).equals("ban") || norm(args[0]).equals("unban")) && norm(args[1]).equals("grade") && s.hasPermission("yellowability.admin")) {
