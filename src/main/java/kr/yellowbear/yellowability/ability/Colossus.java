@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 public class Colossus extends Ability {
     public Colossus() {
         super("giant", "거인", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "몸 크기 1.3배, 최대 체력 +10(하트 5칸), 근접 피해 10% 증가, 넉백 저항 50%, 이동 속도 15% 감소", SAME);
+                "몸 크기 1.3배, 최대 체력 +10(하트 5칸), 근접 피해 20% 증가, 넉백 저항 50%, 이동 속도 15% 감소", SAME);
     }
 
     @Override
@@ -20,7 +20,7 @@ public class Colossus extends Ability {
     }
 
     @Override
-    public void onAttack(Player p, org.bukkit.event.entity.EntityDamageByEntityEvent e) { e.setDamage(e.getDamage() * 1.1); } // 근접 피해 10% 증가
+    public void onAttack(Player p, org.bukkit.event.entity.EntityDamageByEntityEvent e) { e.setDamage(e.getDamage() * 1.2); } // 1.3.3: 근접 피해 10% → 20% 증가
 
     @Override
     public void reset(Player p) {

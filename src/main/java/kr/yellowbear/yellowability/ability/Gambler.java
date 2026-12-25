@@ -13,17 +13,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** 도박사 (B): 다이아몬드로 때리면 40% 상대 즉사, 60% 자신 사망 */
+/** 도박사 (B): 다이아몬드로 때리면 30% 상대 즉사, 70% 자신 사망 (1.3.3) */
 public class Gambler extends Ability {
     public Gambler() {
         super("gambler", "도박사", Grade.B, Kind.PASSIVE, Effect.INSTANT, null, 0, 0,
-                "다이아몬드를 들고 적 플레이어를 때리면 40% 확률로 상대 즉사, 60% 확률로 자신 사망 (다이아몬드 1개 지급, 쓰지 않음, 버리거나 상자에 넣을 수 없고 죽어도 떨어지지 않음)", SAME);
+                "다이아몬드를 들고 적 플레이어를 때리면 30% 확률로 상대 즉사, 70% 확률로 자신 사망 (다이아몬드 1개 지급, 쓰지 않음, 버리거나 상자에 넣을 수 없고 죽어도 떨어지지 않음)", SAME);
     }
 
     @Override
     public String usage() { return "다이아몬드 타격 (자동)"; } // 1.3.1
 
     private final Random rnd = new Random();
+    /** 1.3.3: 성공 확률(%) 40 → 30 */
+    static final int WIN = 30;
 
     @Override
     public boolean usesItem(Material m) { return m == Material.DIAMOND; }
@@ -39,7 +41,7 @@ public class Gambler extends Ability {
     public void onAttack(Player p, EntityDamageByEntityEvent e) {
         if (!(e.getEntity() instanceof Player t) || p.getInventory().getItemInMainHand().getType() != Material.DIAMOND) return;
         if (plugin().game().invincible(t) || plugin().game().invincible(p)) return;
-        if (rnd.nextInt(100) < 40) {
+        if (rnd.nextInt(100) < WIN) {
             e.setDamage(100000); // 상대 즉사 (처치는 도박사에게)
             t.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, t.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.2);
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.4f);

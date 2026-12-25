@@ -18,7 +18,7 @@ public class Berserker extends Ability {
 
     public Berserker() {
         super("berserker", "광전사", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "체력이 80% 이하면 근접 피해 10% 증가, 60% 이하면 20%, 40% 이하면 30% 증가 + 신속 I, 20% 이하면 50% 증가 + 힘 I + 신속 II (가장 높은 단계 하나만)", SAME);
+                "체력이 80% 이하면 근접 피해 15% 증가, 60% 이하면 25%, 40% 이하면 40% 증가 + 신속 I, 20% 이하면 60% 증가 + 신속 II (가장 높은 단계 하나만)", SAME);
     }
 
     @Override
@@ -28,7 +28,7 @@ public class Berserker extends Ability {
     private double ratio(Player p) { return p.getHealth() / maxHealth(p); }
 
     /** 근접 피해 배율 (가장 높은 단계 하나만) */
-    static double multiplier(double r) { return r <= 0.2 ? 1.5 : r <= 0.4 ? 1.3 : r <= 0.6 ? 1.2 : r <= 0.8 ? 1.1 : 1.0; } // 1.3.1: 80·60·40·20%
+    static double multiplier(double r) { return r <= 0.2 ? 1.6 : r <= 0.4 ? 1.4 : r <= 0.6 ? 1.25 : r <= 0.8 ? 1.15 : 1.0; } // 1.3.3: 15·25·40·60% (80·60·40·20% 단계)
 
     @Override
     public void onAttack(Player p, EntityDamageByEntityEvent e) { e.setDamage(e.getDamage() * multiplier(ratio(p))); }
@@ -41,8 +41,7 @@ public class Berserker extends Ability {
             if (!p.isOnline() || !plugin().abilities().has(p, this)) { reset(p); return; }
             double r = ratio(p);
             boolean on = !p.isDead() && plugin().game().canUseAbility(p);
-            mine(p, PotionEffectType.SPEED, on && r <= 0.4, on && r <= 0.2 ? 1 : 0); // 1.3.1: 40% 신속 I, 20% 신속 II
-            mine(p, PotionEffectType.STRENGTH, on && r <= 0.2, 0);
+            mine(p, PotionEffectType.SPEED, on && r <= 0.4, on && r <= 0.2 ? 1 : 0); // 40% 신속 I, 20% 신속 II (1.3.3: 힘 I 없앰)
         }, 1L, 4L));
     }
 

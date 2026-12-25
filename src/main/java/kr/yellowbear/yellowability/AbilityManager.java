@@ -72,6 +72,7 @@ public class AbilityManager {
         register(new Assassin());
         register(new GuardianAngel());
         register(new Colossus());
+        register(new Lumberjack()); // 1.3.3
         register(new Bomber());
         register(new Reflector());
         register(new Reaper());
@@ -341,7 +342,8 @@ public class AbilityManager {
         Ability a = skillOf(p);
         if (a == null) return;
         if (!a.usesItem(p.getInventory().getItemInMainHand().getType())) return;
-        boolean match = a.triggers(how);
+        boolean gold = a.hasGold() && p.getInventory().getItemInMainHand().getType() == org.bukkit.Material.GOLD_INGOT; // 1.3.3: 금괴 기술은 금괴 우클릭만 (철괴 발동 방식과 상관없이)
+        boolean match = gold ? how == Trigger.RIGHT_CLICK : a.triggers(how);
         if (!match) return;
         if (!plugin.game().canUseAbility(p) || kr.yellowbear.yellowability.ability.TimeLock.locked(p)) return;
 
@@ -351,8 +353,8 @@ public class AbilityManager {
         lastTrigger.put(p.getUniqueId(), now);
 
         kr.yellowbear.yellowability.ability.Ability.usedBy(how);
-        if (a.hasGold() && p.getInventory().getItemInMainHand().getType() == org.bukkit.Material.GOLD_INGOT) { // 1.3.2: 금괴 기술은 금괴 우클릭, 쿨타임 따로
-            if (how == Trigger.RIGHT_CLICK) fireGold(p, a);
+        if (gold) { // 1.3.2: 금괴 기술은 금괴 우클릭, 쿨타임 따로
+            fireGold(p, a);
             lastTrigger.put(p.getUniqueId(), System.currentTimeMillis());
             return;
         }

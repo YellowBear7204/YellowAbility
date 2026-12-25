@@ -15,8 +15,8 @@ import java.util.*;
 
 /**
  * 얼음 여왕 (1.3.2, 옛 빙결. id freeze 그대로).
- * 철괴 좌클릭: 바라보는 적을 3초 동안 얼림 + 피해 6. 철괴 우클릭: 주변 바닥을 5초 동안 단단한 얼음으로.
- * 얼음 위의 자신은 재생 I·넉백 저항 50%·근접 피해 +40%, 얼음 위의 적은 점프 못 함·이동 속도 -50%. 두 기술은 쿨타임 50초를 함께 씀.
+ * 철괴 좌클릭: 바라보는 적을 3초 동안 얼림 + 피해 6. 1.3.3: 금괴 우클릭(철괴 우클릭에서 옮김): 주변 바닥을 5초 동안 단단한 얼음으로.
+ * 얼음 위의 자신은 재생 I·넉백 저항 50%·근접 피해 +40%, 얼음 위의 적은 점프 못 함·이동 속도 -50%. 쿨타임은 철괴 50초·금괴 50초 따로.
  */
 public class IceBind extends Ability {
     static final double HIT = 6, RADIUS = 12, MELEE_UP = 0.4, KB_RES = 0.5, SLOW = 0.5;
@@ -24,23 +24,21 @@ public class IceBind extends Ability {
     static final String JUMP = "icequeen_jump", SPEED = "icequeen_speed", KB = "icequeen_kb";
 
     public IceBind() {
-        super("freeze", "얼음 여왕", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.LEFT_CLICK, 50, 0,
-                "철괴 좌클릭: 바라보는 적(최대 20칸)을 3초 동안 얼려 그 자리에 꼼짝 못 하게 하고(고개 돌리기·능력 사용만 됨, 일반 공격·활 쏘기는 막힘) 피해 6. 직접 때려도 발동. 철괴 우클릭: 주변 12칸 바닥을 5초 동안 단단한 얼음으로 바꿈. 얼음 위의 자신은 재생 I·넉백 저항 50%·근접 피해 40% 증가, 얼음 위의 적은 점프할 수 없고 이동 속도 50% 감소. 두 기술은 쿨타임을 함께 씀",
+        super("freeze", "얼음 여왕", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 50, 0,
+                "철괴 좌클릭: 바라보는 적(최대 20칸)을 3초 동안 얼려 그 자리에 꼼짝 못 하게 하고(고개 돌리기·능력 사용만 됨, 일반 공격·활 쏘기는 막힘) 피해 6. 직접 때려도 발동. 금괴 우클릭: 주변 12칸 바닥을 5초 동안 단단한 얼음으로 바꿈. 얼음 위의 자신은 재생 I·넉백 저항 50%·근접 피해 40% 증가, 얼음 위의 적은 점프할 수 없고 이동 속도 50% 감소. 두 기술은 쿨타임을 따로 셈",
                 "구속에 걸리지 않음");
     }
 
     @Override
-    public boolean triggers(Trigger how) { return how == Trigger.RIGHT_CLICK || how == Trigger.LEFT_CLICK || how == Trigger.HIT; }
+    public String usage() { return "철괴 좌클릭 / 금괴 우클릭"; }
 
+    /** 1.3.3: 얼음 바닥은 금괴 우클릭, 쿨타임 따로 */
     @Override
-    public String usage() { return "철괴 좌클릭 / 철괴 우클릭"; }
-
-    /** 우클릭(얼음 바닥)만 5초 지속. 좌클릭은 바로 끝남 */
+    public int goldCooldown() { return 50; }
     @Override
-    public int duration() { return usedBy() == Trigger.RIGHT_CLICK ? FIELD_SEC : 0; }
-
+    public int goldDuration() { return FIELD_SEC; }
     @Override
-    public String durationText() { return "없음(좌클릭), " + FIELD_SEC + "초(우클릭)"; }
+    public boolean useGold(Player p) { return holds(p) && field(p); }
 
     /** 지금 깔린 얼음 바닥 (쓴 사람 → 블록) */
     private final Map<UUID, TempBlocks.Set> fields = new HashMap<>();
@@ -49,7 +47,7 @@ public class IceBind extends Ability {
 
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
-        return usedBy() == Trigger.RIGHT_CLICK ? field(p) : freeze(p, target);
+        return freeze(p, target);
     }
 
     private boolean freeze(Player p, LivingEntity target) {
@@ -80,7 +78,6 @@ public class IceBind extends Ability {
         }
         if (s.size() == 0) return fail(p, "얼릴 바닥이 없어요");
         fields.put(p.getUniqueId(), s);
-        activate(p, FIELD_SEC);
         w.playSound(p.getLocation(), Sound.BLOCK_GLASS_PLACE, 1.5f, 0.5f);
         w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 1.2f, 0.7f);
         repeat(p, 2, FIELD_SEC * 10, i -> {
