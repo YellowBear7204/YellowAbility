@@ -403,6 +403,7 @@ public final class Fx implements Listener {
             Ability.skillHurt(by, l, b.perSec, false);
             return b.left <= 0;
         });
+        if (!MODS.isEmpty() && tick % 5 == 0) MODS.values().removeIf(Map::isEmpty); // 1.6.2: 빈 칸이 쌓이지 않게
         if (!MODS.isEmpty() && tick % 5 == 0) for (Map.Entry<UUID, Map<String, Mod>> en : MODS.entrySet()) {
             Map<String, Mod> m = en.getValue();
             if (m.isEmpty()) continue;
@@ -460,6 +461,7 @@ public final class Fx implements Listener {
         for (Map.Entry<UUID, Map<String, Mod>> en : MODS.entrySet())
             if (Bukkit.getEntity(en.getKey()) instanceof LivingEntity l) for (Map.Entry<String, Mod> x : en.getValue().entrySet()) Attrs.remove(l, x.getValue().at, x.getKey());
         MODS.clear();
+        STARVE.clear(); // 1.6.2
         for (UUID u : new ArrayList<>(HIDDEN.keySet())) { Player p = Bukkit.getPlayer(u); if (p != null) showName(p); }
         HIDDEN.clear(); HIDE_UNTIL.clear();
         DEATHS.clear(); HURT.clear(); WATCH_HURT.clear();
@@ -517,6 +519,12 @@ public final class Fx implements Listener {
     }
 
     /** 1.6.0: 땅 위 빈 곳 (블록 속이면 위·옆으로 가장 가까운 빈 곳) */
+    /** 1.6.2: 능력으로 옮기기. 플레이어는 순간이동 검사(GameListener)가 따로 있고, 몹은 여기서 자기장 안쪽으로 맞춤 */
+    public static boolean move(Entity e, Location to) {
+        if (!(e instanceof Player)) { Location in = pl().arena().keepInsideMob(to); if (in != null) to = in; }
+        return e.teleport(to);
+    }
+
     public static Location free(Location at) {
         World w = at.getWorld();
         for (int r = 0; r <= 4; r++) for (int dy = 0; dy <= 6; dy++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
@@ -524,6 +532,8 @@ public final class Fx implements Listener {
             Location l = at.clone().add(dx, dy, dz);
             if (l.getBlock().isPassable() && l.clone().add(0, 1, 0).getBlock().isPassable() && w.getWorldBorder().isInside(l)) return l;
         }
-        return at;
+        // 1.6.2: 근처에 빈 곳이 없으면 원래 자리(블록 속)를 돌려주지 않고 그 위치 맨 위 블록 위로
+        Location top = at.clone(); top.setY(w.getHighestBlockYAt(at.getBlockX(), at.getBlockZ()) + 1);
+        return top.getBlock().isPassable() && top.clone().add(0, 1, 0).getBlock().isPassable() ? top : at;
     }
 }

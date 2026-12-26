@@ -26,7 +26,7 @@ public class Hermes extends Ability {
         activate(p, duration());
         p.setAllowFlight(true);
         p.setVelocity(p.getVelocity().setY(0.5));
-        org.bukkit.Bukkit.getScheduler().runTaskLater(plugin(), () -> { if (p.isOnline() && !p.isDead()) p.setFlying(true); }, 3L);
+        org.bukkit.Bukkit.getScheduler().runTaskLater(plugin(), () -> { if (p.isOnline() && !p.isDead() && p.getAllowFlight()) p.setFlying(true); }, 3L); // 1.6.2: 그새 능력을 잃었으면 날지 않음
         p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation().add(0, 0.5, 0), 30, 0.4, 0.2, 0.4, 0.05);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.5f);
         repeat(p, 5, duration() * 4, i -> { if (p.isFlying()) p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation(), 3, 0.2, 0.1, 0.2, 0.01); return true; });

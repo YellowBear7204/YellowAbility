@@ -29,6 +29,7 @@ public final class YellowAbility extends JavaPlugin {
         instance = this;
         saveDefaultConfig();
         restore = new RestoreManager(this);
+        kr.yellowbear.yellowability.ability.TempBlocks.recover(); // 1.6.2: 지난번에 남은 임시 블록부터 되돌림
         guard = new CrashGuard(this);
         arena = new ArenaManager(this);
         records = new RecordManager(this);
@@ -86,6 +87,7 @@ public final class YellowAbility extends JavaPlugin {
         if (side != null) side.clear();
         if (shield != null) shield.endAll(); // 왼손에 있던 물건을 돌려준 뒤에 플레이어를 되돌림
         // 서버가 꺼질 때 게임 중이면 맵·자기장·플레이어를 바로 되돌림
+        kr.yellowbear.yellowability.ability.TempBlocks.restoreAll(); // 1.6.2: 경기 밖에서 쓴 임시 블록도 되돌림
         if (game != null) game.shutdown();
         if (abilities != null) abilities.clearAll(); // 게임 밖에서 받은 능력의 속성도 되돌림
     }

@@ -42,13 +42,16 @@ public class Hera extends Ability {
         return true;
     }
 
+    /** 1.6.2: 나눠 준 피해는 다시 나누지 않음 (헤라 둘이 서로 맹세해도 한 번만) */
+    private static boolean sharing;
+
     @Override
     public void onDamaged(Player p, EntityDamageEvent e) {
         LivingEntity t = sworn.get(p.getUniqueId());
-        if (t == null || !active(p) || e.getCause() == EntityDamageEvent.DamageCause.VOID || e.getCause() == EntityDamageEvent.DamageCause.KILL) return;
+        if (t == null || !active(p) || sharing || e.getCause() == EntityDamageEvent.DamageCause.VOID || e.getCause() == EntityDamageEvent.DamageCause.KILL) return;
         double half = e.getDamage() * 0.5;
         e.setDamage(half);
-        if (half >= 0.5) Bukkit.getScheduler().runTask(plugin(), () -> { if (p.isOnline() && !t.isDead() && t.getWorld() == p.getWorld()) hurt(p, t, half); });
+        if (half >= 0.5) Bukkit.getScheduler().runTask(plugin(), () -> { if (p.isOnline() && !t.isDead() && t.getWorld() == p.getWorld()) { sharing = true; try { hurt(p, t, half); } finally { sharing = false; } } });
     }
 
     @Override

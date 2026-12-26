@@ -32,6 +32,7 @@ public class Pinball extends Ability {
         t.getWorld().playSound(t.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.5f, 1.6f);
         repeat(p, 1, 60, i -> {
             if (!t.isValid() || t.isDead()) return false;
+            if (!hostile(p, t)) return false; // 1.6.2: 무적이 되거나 더 이상 적이 아니면 굴러가기를 멈춤
             if (i < 2) return true;
             t.getWorld().spawnParticle(Particle.CRIT, t.getLocation().add(0, 0.5, 0), 2, 0.2, 0.2, 0.2, 0);
             if (vel[0].lengthSquared() < 0.0025) return false;

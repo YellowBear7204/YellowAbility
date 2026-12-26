@@ -53,7 +53,7 @@ public class Anchor extends Ability {
             Tie now = tie(t);
             if (now == null || !t.isValid()) return false;
             for (int k = 0; k < 24; k++) { double a = Math.PI * 2 * k / 24; at.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, at.getX() + Math.cos(a) * R, at.getY() + 0.1, at.getZ() + Math.sin(a) * R, 1, 0, 0, 0, 0); }
-            if (!(t instanceof Player) && t.getLocation().distanceSquared(at) > R * R) t.teleport(pull(at, t.getLocation()));
+            if (!(t instanceof Player) && t.getLocation().distanceSquared(at) > R * R) Fx.move(t, pull(at, t.getLocation()));
             return true;
         });
         return true;

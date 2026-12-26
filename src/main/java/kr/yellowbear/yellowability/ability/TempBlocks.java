@@ -39,6 +39,7 @@ public final class TempBlocks implements Listener {
             ALL.put(b, st);
             blocks.add(b);
             b.setBlockData(data, false);
+            saveLater();
             return true;
         }
 
@@ -47,7 +48,61 @@ public final class TempBlocks implements Listener {
             blocks.sort(Comparator.comparingInt(Block::getY).reversed());
             for (Block b : blocks) { BlockState st = ALL.remove(b); if (st != null) st.update(true, false); }
             blocks.clear();
+            saveLater();
         }
+    }
+
+    // 1.6.2: 경기 밖(/ya give)에서 쓴 임시 블록도 서버가 꺼지거나 멈춘 뒤 되돌아가게 원래 블록을 파일에 적어 둠
+    private static java.io.File file() { return new java.io.File(YellowAbility.get().getDataFolder(), "임시블록.yml"); }
+
+    private static boolean saving;
+    /** 한 번에 블록 수백 개를 바꿔도 파일은 한 틱에 한 번만 씀 */
+    private static void saveLater() {
+        if (saving) return;
+        saving = true;
+        try { org.bukkit.Bukkit.getScheduler().runTask(YellowAbility.get(), () -> { saving = false; save(); }); }
+        catch (IllegalStateException off) { saving = false; save(); } // 플러그인이 꺼지는 중
+    }
+
+    private static void save() {
+        org.bukkit.configuration.file.YamlConfiguration y = new org.bukkit.configuration.file.YamlConfiguration();
+        List<String> l = new ArrayList<>();
+        for (Map.Entry<Block, BlockState> e : ALL.entrySet()) {
+            Block b = e.getKey();
+            l.add(b.getWorld().getName() + ";" + b.getX() + ";" + b.getY() + ";" + b.getZ() + ";" + e.getValue().getBlockData().getAsString());
+        }
+        y.set("블록", l);
+        try { if (!l.isEmpty() || file().exists()) y.save(file()); } catch (java.io.IOException ex) { YellowAbility.get().getLogger().warning("임시 블록 기록을 저장하지 못했어요: " + ex.getMessage()); }
+    }
+
+    /** 서버가 꺼질 때: 남은 임시 블록을 모두 되돌림 */
+    public static void restoreAll() {
+        if (ALL.isEmpty()) return;
+        List<Block> l = new ArrayList<>(ALL.keySet());
+        l.sort(Comparator.comparingInt(Block::getY).reversed());
+        for (Block b : l) { BlockState st = ALL.remove(b); if (st != null) st.update(true, false); }
+        save();
+    }
+
+    /** 서버를 켤 때: 지난번에 되돌리지 못한 임시 블록(서버가 갑자기 멈춘 경우)을 되돌림 */
+    public static int recover() {
+        if (!file().exists()) return 0;
+        org.bukkit.configuration.file.YamlConfiguration y = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file());
+        List<String> l = y.getStringList("블록");
+        if (l.isEmpty()) return 0;
+        int n = 0;
+        for (String s : l) {
+            String[] a = s.split(";", 5);
+            if (a.length < 5) continue;
+            org.bukkit.World w = org.bukkit.Bukkit.getWorld(a[0]);
+            if (w == null) continue;
+            try { w.getBlockAt(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3])).setBlockData(org.bukkit.Bukkit.createBlockData(a[4]), false); n++; }
+            catch (IllegalArgumentException ignored) { }
+        }
+        y.set("블록", new ArrayList<String>());
+        try { y.save(file()); } catch (java.io.IOException ignored) { }
+        if (n > 0) YellowAbility.get().getLogger().info("지난번에 남은 임시 블록 " + n + "개를 되돌렸어요.");
+        return n;
     }
 
     public static boolean isTemp(Block b) { return ALL.containsKey(b); }

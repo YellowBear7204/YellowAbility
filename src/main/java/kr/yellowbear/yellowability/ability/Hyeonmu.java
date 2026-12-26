@@ -44,6 +44,7 @@ public class Hyeonmu extends Ability {
             }
             for (Entity e : c.getWorld().getNearbyEntities(c, R + 2, R + 2, R + 2)) {
                 if (!(e instanceof Projectile pr) || pr.getShooter() == p || e.getLocation().distanceSquared(c) > R * R) continue;
+                if (pr.getShooter() instanceof Player s && plugin().game().sameTeam(p.getUniqueId(), s.getUniqueId())) continue; // 1.6.2: 같은 팀이 쏜 것은 그대로
                 if (pr.getShooter() instanceof Entity s && s.getLocation().distanceSquared(c) <= R * R) continue;
                 c.getWorld().spawnParticle(Particle.CRIT, e.getLocation(), 6, 0.1, 0.1, 0.1, 0.1);
                 e.remove();

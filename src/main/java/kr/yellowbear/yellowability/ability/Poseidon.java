@@ -111,7 +111,7 @@ public class Poseidon extends Ability {
         int k = 0;
         for (LivingEntity t : foes) {
             double a = Math.PI * 2 * k++ / Math.max(1, foes.size());
-            t.teleport(new Location(w, mid.getX() + Math.cos(a) * 4, y0 + 1, mid.getZ() + Math.sin(a) * 4, t.getLocation().getYaw(), t.getLocation().getPitch()));
+            Fx.move(t, new Location(w, mid.getX() + Math.cos(a) * 4, y0 + 1, mid.getZ() + Math.sin(a) * 4, t.getLocation().getYaw(), t.getLocation().getPitch()));
             t.setFallDistance(0);
         }
         w.playSound(mid, Sound.ITEM_TRIDENT_THUNDER, 1.2f, 0.8f);

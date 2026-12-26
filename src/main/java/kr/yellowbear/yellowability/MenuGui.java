@@ -82,8 +82,8 @@ public class MenuGui implements Listener {
             put(s, 13, Material.RED_CONCRETE, "§c재추첨", c -> say(p, "ya no"), "능력을 다시 뽑아요. 결과는 자동으로 확정돼요.", "§7남은 기회 " + g.rerollsLeft(p) + "회", "§8명령어: /ya no");
         }
         boolean ob = g.isOb(p);
-        if (admin(p)) put(s, 14, ob ? Material.ENDER_EYE : Material.ENDER_PEARL, "§e관전: " + (ob ? "§a[켜짐]" : "§c[꺼짐]"), c -> { run(p, "ya ob"); openMain(p); },
-                ob ? "다음 게임 추첨에서 빠져요." : "다음 게임에 참가해요.", "§e클릭: 바꾸기", "§8명령어: /ya ob · /ya 관전");
+        if (admin(p)) put(s, 14, ob ? Material.ENDER_EYE : Material.ENDER_PEARL, "§e다음 게임 불참: " + (ob ? "§a[켜짐]" : "§c[꺼짐]"), c -> { run(p, "ya ob"); openMain(p); },
+                ob ? "다음 게임 추첨에서 빠져요." : "다음 게임에 참가해요.", "§e클릭: 바꾸기", "§8명령어: /ya ob · /ya 불참");
         label(s, 18, "정보");
         put(s, 19, Material.CLOCK, "§f게임 상태", c -> say(p, "ya status"), "지금 단계와 생존자를 봐요.", "§8명령어: /ya status · /ya 상태");
         put(s, 20, Material.PAPER, "§f내 기록", c -> say(p, "ya stats"), "참가·우승·킬·어시스트, 많이 쓴 능력을 봐요.", "§8명령어: /ya stats · /ya 기록");
@@ -165,7 +165,7 @@ public class MenuGui implements Listener {
         put(s, 33, on > 0 ? Material.EMERALD : Material.GRAY_DYE, (on > 0 ? "§a" : "§7") + "중간 참가 (" + on + "명)", on > 0 ? c -> openPick(p, false) : null, "이번 게임에 참가하지 않은 사람을 넣어요.", "§7무작위 능력 자동 확정, 팀전이면 가장 적은 팀, 3초 무적", fight ? (on > 0 ? "§e클릭: 플레이어 고르기" : "§7참가하지 않은 접속자가 없어요.") : "§7게임(준비·전투) 중에만 돼요.", "§8명령어: /ya join <닉> · /ya 참가 <닉>");
         put(s, 41, Material.BLAZE_ROD, "§a능력 주기", c -> openPlayers(p, 0, true), "플레이어를 고르고 능력을 골라요. (시험용)", "§e클릭: 플레이어 고르기", "§8명령어: /ya give <닉> <능력> · /ya 부여 <닉> <능력>");
         put(s, 42, Material.OAK_SIGN, "§a참가 제외·포함", c -> openPlayers(p, 0, false), "다른 사람을 다음 게임에서 빼거나 넣어요.", "§e클릭: 플레이어 고르기", "§8명령어: /ya ob <닉> · /ya 관전 <닉>");
-        put(s, 43, Material.WRITABLE_BOOK, "§f플레이어별 능력", c -> say(p, "ya alist"), "누가 어떤 능력을 가졌는지 채팅으로 봐요.", "§8명령어: /ya alist · /ya 목록");
+        put(s, 43, Material.WRITABLE_BOOK, "§f플레이어별 능력", c -> say(p, "ya alist"), "누가 어떤 능력을 가졌는지 채팅으로 봐요.", "§8명령어: /ya alist · /ya 능력자목록");
         nav(s, p, this::openMain);
         show(p, s);
     }
@@ -204,7 +204,7 @@ public class MenuGui implements Listener {
         }, "스코어보드 맨 아래 줄에 보일 글이에요.", "§e좌클릭: 채팅으로 쓰기 §7/ §e우클릭: 줄 빼기", "§8명령어: /ya scoreboard address <글>|clear · /ya 스코어보드 주소 <글>|지우기");
         label(s, 27, "채팅·목록");
         sw(s, p, 28, "킬 로그", "killlog", plugin.getConfig().getBoolean("킬로그", true), true, "처치하면 승리 문구, 끄면 승리 줄 없이 능력·탈락 줄만 나와요. 마크 기본 사망 문구는 늘 숨겨요.", this::openShow);
-        sw(s, p, 29, "탈락자 숨김", "alisthide", plugin.getConfig().getBoolean("탈락자숨김", true), true, "/ya alist 에서 탈락한 사람을 빼요.", this::openShow);
+        sw(s, p, 29, "탈락자 숨김", "alist hide", plugin.getConfig().getBoolean("탈락자숨김", true), true, "능력자 목록에서 탈락한 사람을 빼요.", this::openShow);
         nav(s, p, this::openMain);
         show(p, s);
     }
@@ -305,6 +305,65 @@ public class MenuGui implements Listener {
             if (asking.remove(p.getUniqueId(), k) && p.isOnline()) { Msg.send(p, "§760초가 지나서 그만뒀어요."); if (cancel != null) cancel.run(); }
         }, 20L * 60);
     }
+
+    // ---------- 1.6.2: 모루 창으로 글자 받기 (Spigot·Paper 공통 API) ----------
+    private record AnvilAsk(Consumer<String> then, Runnable cancel) {}
+    private final Map<UUID, AnvilAsk> anvils = new HashMap<>();
+
+    /** 모루 창을 열어 이름 칸에 쓴 글자를 받음. 오른쪽 결과 칸을 누르면 then, 닫으면 cancel */
+    private void askAnvil(Player p, String now, Consumer<String> then, Runnable cancel) {
+        p.closeInventory();
+        org.bukkit.inventory.InventoryView v = null;
+        try { v = org.bukkit.inventory.MenuType.ANVIL.create(p, "능력 이름 검색"); p.openInventory(v); } catch (Throwable ex) { v = null; } // 1.21.1 Spigot·Paper 공통 (안 되면 채팅으로)
+        if (v == null || !(v.getTopInventory() instanceof org.bukkit.inventory.AnvilInventory inv)) { askChat(p, "찾을 능력 이름(일부만 써도 돼요)", then, cancel); return; }
+        ItemStack paper = new ItemStack(Material.PAPER);
+        ItemMeta m = paper.getItemMeta();
+        m.setDisplayName(now == null || now.isBlank() ? "능력 이름" : now);
+        m.setLore(List.of("§7이 이름을 지우고 찾을 능력 이름을 쓴 뒤", "§7오른쪽 칸을 누르세요. §8(닫으면 그만둬요)"));
+        paper.setItemMeta(m);
+        inv.setItem(0, paper);
+        anvils.put(p.getUniqueId(), new AnvilAsk(then, cancel));
+    }
+
+    /** 이름을 쓸 때마다 오른쪽 칸에 결과를 보여 줌 (경험치는 들지 않음) */
+    @EventHandler
+    public void onAnvilType(org.bukkit.event.inventory.PrepareAnvilEvent e) {
+        if (!anvils.containsKey(e.getView().getPlayer().getUniqueId())) return;
+        String t = e.getInventory().getRenameText();
+        ItemStack r = new ItemStack(Material.NAME_TAG);
+        ItemMeta m = r.getItemMeta();
+        m.setDisplayName("§e찾기: §f" + (t == null || t.isBlank() ? "(전체)" : t.trim()));
+        m.setLore(List.of("§7누르면 이 이름으로 찾아요."));
+        r.setItemMeta(m);
+        e.setResult(r);
+        Bukkit.getScheduler().runTask(plugin, () -> { if (e.getInventory().getViewers().contains(e.getView().getPlayer())) e.getInventory().setRepairCost(0); });
+    }
+
+    @EventHandler
+    public void onAnvilClick(InventoryClickEvent e) {
+        if (!(e.getWhoClicked() instanceof Player p) || !anvils.containsKey(p.getUniqueId()) || !(e.getView().getTopInventory() instanceof org.bukkit.inventory.AnvilInventory inv)) return;
+        e.setCancelled(true);
+        if (e.getRawSlot() != 2) return;
+        String t = inv.getRenameText();
+        AnvilAsk k = anvils.remove(p.getUniqueId());
+        inv.clear();
+        Bukkit.getScheduler().runTask(plugin, () -> { if (!p.isOnline()) return; p.closeInventory(); String q = t == null ? "" : t.trim(); k.then().accept(q.equals("능력 이름") ? "" : q); });
+    }
+
+    @EventHandler
+    public void onAnvilDrag(InventoryDragEvent e) { if (anvils.containsKey(e.getWhoClicked().getUniqueId()) && e.getView().getTopInventory() instanceof org.bukkit.inventory.AnvilInventory) e.setCancelled(true); }
+
+    @EventHandler
+    public void onAnvilClose(org.bukkit.event.inventory.InventoryCloseEvent e) {
+        if (!(e.getInventory() instanceof org.bukkit.inventory.AnvilInventory inv) || !(e.getPlayer() instanceof Player p)) return;
+        AnvilAsk k = anvils.remove(p.getUniqueId());
+        if (k == null) return;
+        inv.clear(); // 종이가 플레이어에게 돌아가지 않게
+        if (k.cancel() != null) Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline()) k.cancel().run(); });
+    }
+
+    @EventHandler
+    public void onAnvilQuit(org.bukkit.event.player.PlayerQuitEvent e) { anvils.remove(e.getPlayer().getUniqueId()); }
 
     /** 누를 때마다 다음 값으로 */
     private void cycle(Screen s, Player p, int slot, Material m, String name, String cmd, String now, List<String> en, List<String> ko, List<String> koArg, Consumer<Player> again) {
@@ -580,11 +639,13 @@ public class MenuGui implements Listener {
         st.add("§f검색: §e" + (v.search() == null ? "없음" : v.search()));
         st.add("§f찾은 능력: §e" + all.size() + "개");
         List<String> sl = new ArrayList<>(st);
-        sl.add("§e좌클릭: 이름으로 찾기 (채팅)");
+        sl.add("§e좌클릭: 이름으로 찾기 (모루 창)");
+        sl.add("§eShift+클릭: 채팅으로 찾기");
         if (v.search() != null) sl.add("§e우클릭: 검색 지우기");
         sl.add("§7띄어쓰기는 상관없고, 이름 일부만 써도 돼요.");
         put(s, 50, Material.NAME_TAG, "§e이름 검색: " + (v.search() == null ? "§7없음" : "§f" + v.search()), c -> {
-            if (c.isRightClick()) { openList(p, cur.search(null)); return; }
+            if (c == ClickType.RIGHT) { openList(p, cur.search(null)); return; }
+            if (!c.isShiftClick()) { askAnvil(p, cur.search(), q -> openList(p, cur.search(q)), () -> openList(p, cur)); return; } // 1.6.2
             askChat(p, "찾을 능력 이름(일부만 써도 돼요)", q -> openList(p, cur.search(q)), () -> openList(p, cur));
         }, sl.toArray(new String[0]));
         if (v.mode() == Mode.BAN) {
@@ -945,7 +1006,7 @@ public class MenuGui implements Listener {
             boolean draw = g.state() == GameManager.State.DRAW, prep = g.state() == GameManager.State.PREP;
             chatRow(p, "§c관리자", g.running() ? null : "§a[개인전 시작]", "/ya start solo", "개인전 시작", g.running() ? null : "§a[팀전 시작]", "/ya start team", "팀전 시작 (3명부터)",
                     draw ? "§a[모두 확정]" : null, "/ya skip", "추첨 중 모두 능력 확정", prep ? "§a[무적 스킵]" : null, "/ya safe skip", "남은 무적 시간 끝내기", g.running() ? "§c[게임 종료]" : null, "/ya stop", "게임을 멈추고 맵·플레이어를 되돌려요");
-            chatRow(p, "", "§e[관전 켜기/끄기]", "/ya ob", "다음 게임 추첨에서 빠지기·참가", "§e[플레이어별 능력]", "/ya alist", "누가 어떤 능력인지", "§e[금지 목록]", "/ya banlist", "금지한 능력");
+            chatRow(p, "", "§e[불참 켜기/끄기]", "/ya ob", "다음 게임 추첨에서 빠지기·참가", "§e[플레이어별 능력]", "/ya alist", "누가 어떤 능력인지", "§e[금지 목록]", "/ya banlist", "금지한 능력");
             p.sendMessage("§7다른 관리자 설정 화면은 관전자가 아닐 때 /ya menu 로 열어요.");
         }
         p.sendMessage("§6━━━━━━━━━━━━━━━━━━━━━━━━");
@@ -970,25 +1031,58 @@ public class MenuGui implements Listener {
     private void watchChat(Player p, List<Player> list, int page) {
         GameManager g = plugin.game();
         int pages = Math.max(1, (list.size() + WATCH_PER - 1) / WATCH_PER), now = Math.max(0, Math.min(page, pages - 1));
-        p.sendMessage("§e----- 관전: 누르면 이동" + (pages > 1 ? " §7(" + (now + 1) + "/" + pages + "쪽)" : "") + " §e-----");
+        p.sendMessage("§e----- 관전: 이름을 누르면 이동" + (pages > 1 ? " §7(" + (now + 1) + "/" + pages + "쪽)" : "") + " §e-----");
+        if (list.isEmpty()) p.sendMessage("§7살아 있는 사람이 없어요.");
         int i = now * WATCH_PER;
         for (Player t : list.subList(now * WATCH_PER, Math.min(list.size(), now * WATCH_PER + WATCH_PER))) {
             org.bukkit.Location l = t.getLocation();
+            String far = l.getWorld() == p.getWorld() ? " §7| §f" + (int) l.distance(p.getLocation()) + "칸" : ""; // 1.6.2: 나와의 거리
             net.md_5.bungee.api.chat.TextComponent c = new net.md_5.bungee.api.chat.TextComponent(net.md_5.bungee.api.chat.TextComponent.fromLegacyText("§f" + (++i) + ". " + (g.teamMode() ? g.teamColor(t).toString() : "§f") + t.getName()
-                    + " §7| §c체력 §f" + Math.round(t.getHealth() * 10) / 10.0 + " §7| §fX " + l.getBlockX() + " Y " + l.getBlockY() + " Z " + l.getBlockZ() + " §a[이동]"));
+                    + " §7| §c체력 §f" + Math.round(t.getHealth() * 10) / 10.0 + far + " §7| §fX " + l.getBlockX() + " Y " + l.getBlockY() + " Z " + l.getBlockZ() + " §a[이동]"));
             c.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/ya watch " + t.getName()));
+            c.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT, new net.md_5.bungee.api.chat.hover.content.Text("§7눌러서 " + t.getName() + "에게 이동")));
             p.spigot().sendMessage(c);
         }
         if (pages > 1) chatRow(p, "", now > 0 ? "§e[이전 쪽]" : null, "/ya watch " + now, (now) + "쪽 보기", now < pages - 1 ? "§e[다음 쪽]" : null, "/ya watch " + (now + 2), (now + 2) + "쪽 보기");
+        if (!list.isEmpty()) chatRow(p, "", "§b[다음 사람]", "/ya watch next", "살아 있는 다음 사람에게 차례로 이동", "§7[새로 고침]", "/ya watch " + (now + 1), "체력·위치를 다시 보기"); // 1.6.2
+        p.sendMessage("§7숫자 키 1(관전 메뉴)로도 사람에게 갈 수 있어요. Shift 두 번: 이 목록");
         p.sendMessage("§e-----------------");
     }
+
+    private final Map<UUID, UUID> lastWatched = new HashMap<>();
 
     /** /ya watch <닉> */
     public void watchTo(Player p, String name) {
         if (name.matches("\\d{1,2}")) { openWatch(p, Integer.parseInt(name) - 1); return; } // 1.6.1: /ya watch <쪽> (닉네임은 3글자 이상이라 겹치지 않음)
         Player t = Bukkit.getPlayerExact(name);
+        if (name.equalsIgnoreCase("next") && (t == null || !plugin.game().isAlive(t))) { // 1.6.2: 살아 있는 다음 사람에게 차례로
+            List<Player> list = plugin.game().alivePlayers();
+            if (list.isEmpty()) { Msg.send(p, "§7살아 있는 사람이 없어요."); return; }
+            UUID last = lastWatched.get(p.getUniqueId());
+            int at = 0;
+            for (int i = 0; i < list.size(); i++) if (list.get(i).getUniqueId().equals(last)) at = (i + 1) % list.size();
+            t = list.get(at);
+        }
         if (t == null || !plugin.game().isAlive(t)) { Msg.send(p, "§c그 사람은 지금 게임 중이 아니에요."); return; }
-        p.teleport(t.getLocation()); Msg.bar(p, "§f" + t.getName() + " §7에게 이동했어요.");
+        lastWatched.put(p.getUniqueId(), t.getUniqueId());
+        p.teleport(watchSpot(t)); Msg.bar(p, "§f" + t.getName() + " §7에게 이동했어요.");
+    }
+
+    /** 1.6.2: 그 사람 몸속(머리 안)이 아니라 조금 뒤·위에서 그 사람을 바라보는 자리. 막혀 있으면 더 가까이, 그래도 막히면 머리 위 */
+    private static org.bukkit.Location watchSpot(Player t) {
+        org.bukkit.Location base = t.getLocation();
+        org.bukkit.util.Vector back = base.getDirection().setY(0);
+        if (back.lengthSquared() < 1e-4) back = new org.bukkit.util.Vector(0, 0, 1); else back.normalize();
+        org.bukkit.util.Vector eye = t.getEyeLocation().toVector();
+        for (double d : new double[]{3.0, 2.0, 1.2}) {
+            org.bukkit.Location c = base.clone().subtract(back.clone().multiply(d)).add(0, 0.6, 0);
+            if (!c.getBlock().isPassable() || !c.clone().add(0, 1, 0).getBlock().isPassable() || !c.clone().add(0, 2, 0).getBlock().isPassable()) continue;
+            c.setDirection(eye.clone().subtract(c.toVector().add(new org.bukkit.util.Vector(0, 1.62, 0))));
+            return c;
+        }
+        org.bukkit.Location up = base.clone().add(0, 1.2, 0);
+        if (up.clone().add(0, 1, 0).getBlock().isPassable() && up.clone().add(0, 2, 0).getBlock().isPassable()) { up.setPitch(60f); return up; }
+        return base;
     }
 
     // ---------- 저장한 경기장 ----------
@@ -1093,19 +1187,6 @@ public class MenuGui implements Listener {
         p.openInventory(s.inv);
     }
 
-    private static Material icon(Grade g) {
-        return switch (g) {
-            case GOD -> Material.YELLOW_CONCRETE;
-            case L -> Material.LIME_CONCRETE;
-            case SS -> Material.RED_CONCRETE;
-            case S -> Material.ORANGE_CONCRETE;
-            case A -> Material.MAGENTA_CONCRETE;
-            case B -> Material.LIGHT_BLUE_CONCRETE;
-            case C -> Material.LIGHT_GRAY_CONCRETE;
-            case F -> Material.BLACK_CONCRETE;
-        };
-    }
-
     /** 설명을 띄어쓰기에서 나눔 (한 줄 약 30글자) */
     private static List<String> wrap(String text, String color) { return wrapLine(color + text, LORE_WIDTH); }
 
@@ -1159,6 +1240,6 @@ public class MenuGui implements Listener {
 
     /** 플러그인이 꺼질 때 열린 화면을 닫음 (막는 코드가 없어져 아이템을 꺼낼 수 있게 되는 것 방지) */
     public void closeAll() {
-        for (Player p : Bukkit.getOnlinePlayers()) if (p.getOpenInventory().getTopInventory().getHolder() instanceof Screen) p.closeInventory();
+        for (Player p : Bukkit.getOnlinePlayers()) if (p.getOpenInventory().getTopInventory().getHolder() instanceof Screen || anvils.containsKey(p.getUniqueId())) p.closeInventory();
     }
 }

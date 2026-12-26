@@ -289,7 +289,7 @@ public class ArenaManager {
         finalStarted = false; reachedFinal = false; shrinkBegan = false;
         finalAt = null;
         poly = polygon(w);
-        polyLocked = false; polyTarget = null;
+        polyLocked = false; polyTarget = null; sqTarget = null;
         if (poly != null) { // 다각형: 다각형을 덮는 정사각형에서 시작해 최종 장소(최종 구역이 다각형 안에 다 들어가는 가장 가까운 곳) 쪽으로 줄어듦
             Location f = finalLocation(w);
             double[] bx = Zone.box(poly);
@@ -433,6 +433,7 @@ public class ArenaManager {
         if (polyMode) { tx = polyTarget[0]; tz = polyTarget[1]; last = Math.max(last, fin); // 직접 만든 자기장: 최종 구역 크기에서 멈추고 월드보더로
             if (Math.abs(tx - f.getX()) > 0.01 || Math.abs(tz - f.getZ()) > 0.01) for (var op : Bukkit.getOnlinePlayers()) if (op.isOp()) Msg.send(op, "§e최종 장소 둘레가 경기장 밖으로 나가서, 최종 구역이 경기장 안에 다 들어가는 가장 가까운 곳(X " + (int) Math.floor(tx) + " Z " + (int) Math.floor(tz) + ")을 향해 줄어들어요."); }
         else if (tx != f.getX() || tz != f.getZ()) for (var op : Bukkit.getOnlinePlayers()) if (op.isOp()) Msg.send(op, "§e최종 장소가 경기장 밖이라, 경기장 안 가장 가까운 곳(X " + (int) tx + " Z " + (int) tz + ")을 향해 줄어들어요.");
+        sqTarget = polyMode ? null : new double[]{tx, tz};
         final double endSize = last;
         final double fx = tx, fz = tz, sx = center.getX(), sz = center.getZ(), s0 = size;
         final int total = plan.size();
@@ -506,6 +507,8 @@ public class ArenaManager {
 
     /** 최종 구역: 고정 크기 */
     private boolean polyLocked;
+    /** 1.6.2: 네모 자기장이 줄어드는 목표 (최종 장소를 경기장 안으로 당긴 곳) */
+    private double[] sqTarget;
     private double[] polyTarget;
 
     /** 최종 구역(한 변 2h)이 다각형 안에 다 들어가는, 최종 장소에서 가장 가까운 중심 */
@@ -541,7 +544,12 @@ public class ArenaManager {
     /** 최종 장소로 모일 곳: 이미 월드보더로 바뀌었으면 그 중심 */
     public Location finalPoint(World w) {
         Location f = finalLocation(w);
-        if (!polyLocked || borderWorld != w) return f;
+        if (!polyLocked || borderWorld != w) {
+            // 1.6.2: 최종 장소가 경기장 밖이면 자기장이 줄어든 곳(경기장 안 가장 가까운 곳)으로 모음
+            if (!polyLocked && sqTarget != null && borderWorld == w && (Math.abs(sqTarget[0] - f.getX()) > 0.01 || Math.abs(sqTarget[1] - f.getZ()) > 0.01))
+                return new Location(w, sqTarget[0], w.getHighestBlockYAt((int) Math.floor(sqTarget[0]), (int) Math.floor(sqTarget[1])) + 1, sqTarget[1], f.getYaw(), f.getPitch());
+            return f;
+        }
         WorldBorder b = w.getWorldBorder();
         double x = b.getCenter().getX(), z = b.getCenter().getZ();
         return new Location(w, x, w.getHighestBlockYAt((int) Math.floor(x), (int) Math.floor(z)) + 1, z, f.getYaw(), f.getPitch());
@@ -600,7 +608,7 @@ public class ArenaManager {
         cancelTasks();
         if (zoneTask != null) { zoneTask.cancel(); zoneTask = null; }
         for (java.util.UUID id : shown.keySet()) { var p = Bukkit.getPlayer(id); if (p != null) p.setWorldBorder(null); }
-        shown.clear(); outCount.clear(); clearGlass(); poly = null; polyLocked = false; polyTarget = null;
+        shown.clear(); outCount.clear(); clearGlass(); poly = null; polyLocked = false; polyTarget = null; sqTarget = null;
         if (borderWorld == null) return;
         WorldBorder b = borderWorld.getWorldBorder();
         b.setCenter(oldCenter); b.setSize(oldSize); b.setDamageAmount(oldDamage);
@@ -654,6 +662,12 @@ public class ArenaManager {
     /** 순간이동(능력·엔더 진주·명령 등) 도착지가 자기장 밖이면 가장 가까운 안쪽 안전한 곳, 아니면 null */
     public Location keepInside(org.bukkit.entity.Player p, Location to) {
         if (borderWorld == null || to == null || to.getWorld() != borderWorld || !guarded(p) || edge(to.getX(), to.getZ()) >= -0.05) return null;
+        return safeAt(to.getX(), to.getZ(), to);
+    }
+
+    /** 1.6.2: 몹을 능력으로 옮길 때도 자기장 밖이면 가장 가까운 안쪽으로 (게임 중에만). 안쪽이면 null */
+    public Location keepInsideMob(Location to) {
+        if (borderWorld == null || to == null || to.getWorld() != borderWorld || !plugin.game().running() || edge(to.getX(), to.getZ()) >= -0.05) return null;
         return safeAt(to.getX(), to.getZ(), to);
     }
 

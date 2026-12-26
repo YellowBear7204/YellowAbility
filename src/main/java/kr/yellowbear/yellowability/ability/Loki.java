@@ -20,14 +20,15 @@ public class Loki extends Ability {
 
     public Loki() {
         super("loki", "로키", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 60, 0,
-                "15칸 안 적들의 자리를 서로 무작위로 뒤섞음\n- 적이 1명뿐이면 나와 자리를 바꿈\n- 뒤섞인 적: 멀미 3초",
+                "15칸 안 적들의 자리를 서로 무작위로 뒤섞음\n- 적이 1명뿐이면 나와 자리를 바꿈\n- 벽 너머의 적은 뒤섞지 않음\n- 뒤섞인 적: 멀미 3초",
                 "받는 피해를 15% 확률로 무시 (환영)");
     }
 
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
         List<LivingEntity> ts = enemies(p, R);
-        if (ts.isEmpty()) return fail(p, R + "칸 안에 적이 없어요");
+        ts.removeIf(t -> !p.hasLineOfSight(t)); // 1.6.2: 벽 너머 적은 뒤섞지 않음
+        if (ts.isEmpty()) return fail(p, R + "칸 안에 보이는 적이 없어요");
         List<LivingEntity> who = new ArrayList<>(ts);
         if (who.size() == 1) who.add(p);
         List<Location> spots = new ArrayList<>();
@@ -38,7 +39,7 @@ public class Loki extends Ability {
             LivingEntity t = who.get(i);
             Location l = to.get(i).clone(); l.setYaw(t.getLocation().getYaw()); l.setPitch(t.getLocation().getPitch());
             t.getWorld().spawnParticle(Particle.WITCH, t.getLocation().add(0, 1, 0), 20, 0.3, 0.6, 0.3, 0);
-            t.teleport(l);
+            Fx.move(t, l);
             if (t != p) effect(t, PotionEffectType.NAUSEA, 3, 1);
         }
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1.5f, 1f);

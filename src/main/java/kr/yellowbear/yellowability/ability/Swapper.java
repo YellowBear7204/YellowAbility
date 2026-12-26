@@ -28,7 +28,7 @@ public class Swapper extends Ability {
         from.setDirection(theirs.toVector().subtract(mine.toVector()).setY(0));
         for (Location l : List.of(mine, theirs)) l.getWorld().spawnParticle(Particle.PORTAL, l.clone().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.4);
         p.teleport(to); p.setFallDistance(0);
-        t.teleport(from); t.setFallDistance(0);
+        Fx.move(t, from); t.setFallDistance(0);
         effect(t, PotionEffectType.SLOWNESS, 2, 1);
         p.getWorld().playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.4f);
         return true;

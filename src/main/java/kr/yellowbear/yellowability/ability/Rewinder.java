@@ -34,7 +34,7 @@ public class Rewinder extends Ability {
         if (q == null || q.size() < 6 || q.getFirst().at().getWorld() != p.getWorld()) return fail(p, "아직 되감을 수 없어요 (5초가 지나야 해요)");
         Spot s = q.getFirst();
         p.getWorld().spawnParticle(Particle.REVERSE_PORTAL, p.getLocation().add(0, 1, 0), 80, 0.4, 0.8, 0.4, 0.1);
-        p.teleport(s.at());
+        p.teleport(Fx.free(s.at())); // 1.6.2: 그사이 블록이 생겼으면 가까운 빈자리로
         p.setFallDistance(0);
         if (s.health() > p.getHealth()) p.setHealth(Math.min(maxHealth(p), s.health()));
         p.getWorld().playSound(s.at(), Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.8f);

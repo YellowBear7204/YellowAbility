@@ -66,7 +66,7 @@ public class Portal extends Ability {
                     if (now - passed.getOrDefault(l.getUniqueId(), 0L) < 2000) continue;
                     passed.put(l.getUniqueId(), now);
                     Location dst = to.clone(); dst.setYaw(l.getLocation().getYaw()); dst.setPitch(l.getLocation().getPitch());
-                    l.teleport(Fx.free(dst));
+                    Fx.move(l, Fx.free(dst));
                     l.getWorld().playSound(dst, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.2f);
                 }
             }

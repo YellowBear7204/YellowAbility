@@ -215,7 +215,7 @@ public class GameManager {
             Bukkit.broadcastMessage("§a총 인원수 " + players.size() + "명");
             List<String> obs = new ArrayList<>();
             for (Player p : Bukkit.getOnlinePlayers()) if (excluded.contains(p.getUniqueId())) obs.add(p.getName());
-            if (!obs.isEmpty()) Bukkit.broadcastMessage("§7관전: " + String.join(", ", obs));
+            if (!obs.isEmpty()) Bukkit.broadcastMessage("§7불참: " + String.join(", ", obs));
             Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━");
             later(40, () -> { arenaDue[0] = true; showArena.run(); });
         });
@@ -807,21 +807,25 @@ public class GameManager {
         if (need < 2 || practice || !plugin.arena().active() || plugin.arena().finalStarted() || initialCount <= need) return; // 0: 모으지 않음, 자기장 꺼짐도
         if (alive.size() > need || alive.size() < 2) return;
         // 자기장 레벨: 마지막 단계에서 이미 최종 구역 크기까지 다 줄었으면 모으지 않음 (이미 그 안에 있음)
-        if (plugin.arena().levelOn() && plugin.arena().reachedFinal() && plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true)) {
-            if (!finalSkipSaid) { finalSkipSaid = true; Msg.all("§6최종 인원 " + alive.size() + "명! §7자기장이 이미 최종 구역 크기라 이동하지 않아요."); }
-            return;
-        }
-        if (finalPending) return;
+        if (finalPending) return; // 1.6.2: 이미 이동 예약됨 → 10초 뒤 다시 확인 (예전에는 '이동하지 않아요' 라고 한 뒤에도 옮겼음)
+        if (skipFinal()) return;
         // 1.2.1: 바로 옮기지 않고 10초 뒤 이동, 5초부터 카운트, 옮긴 뒤 3초 무적
         finalPending = true;
         int no = matchNo;
         Msg.all("§6" + FINAL_WAIT + "초 뒤 최종 장소로 이동됩니다.");
         for (int s = 5; s >= 1; s--) { final int left = s; later((FINAL_WAIT - s) * 20, () -> {
-            if (no != matchNo || !running() || plugin.arena().finalStarted()) return;
+            if (no != matchNo || !running() || plugin.arena().finalStarted() || skipFinal()) return; // 1.6.2: 기다리는 사이 자기장이 최종 크기까지 다 줄면 세지 않고 알림
             Msg.all("§e" + left + "초 전");
             for (Player q : Bukkit.getOnlinePlayers()) q.playSound(q.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
         }); }
-        later(FINAL_WAIT * 20, () -> { finalPending = false; if (no == matchNo && running() && state == State.BATTLE && alive.size() >= 2 && !plugin.arena().finalStarted()) moveToFinal(); });
+        later(FINAL_WAIT * 20, () -> { finalPending = false; if (no == matchNo && running() && state == State.BATTLE && alive.size() >= 2 && !plugin.arena().finalStarted() && !skipFinal()) moveToFinal(); });
+    }
+
+    /** 자기장 레벨: 마지막 단계에서 이미 최종 구역 크기까지 다 줄었으면 모으지 않음 (이미 그 안에 있음). 처음 한 번만 알림 */
+    private boolean skipFinal() {
+        if (!(plugin.arena().levelOn() && plugin.arena().reachedFinal() && plugin.getConfig().getBoolean("자기장레벨.최종크기면이동생략", true))) return false;
+        if (!finalSkipSaid) { finalSkipSaid = true; Msg.all("§6최종 인원 " + alive.size() + "명! §7자기장이 이미 최종 구역 크기라 이동하지 않아요."); }
+        return true;
     }
 
     /** 1.2.1: 지금 살아 있는 사람을 최종 장소로 (기다리는 사이 죽은 사람은 빠짐) */
@@ -830,6 +834,7 @@ public class GameManager {
         Msg.titleAll("§6§l최종 구역!", "§f생존자 " + alive.size() + "명을 최종 장소로 모읍니다");
         if (plugin.abilities().find("reaper") instanceof kr.yellowbear.yellowability.ability.Reaper r) r.endAll(); // 1.3.1
         kr.yellowbear.yellowability.ability.Anchor.untieAll(); // 1.6.1: 닻에 묶인 사람도 풀고 옮김
+        plugin.arena().startFinal(at); // 1.6.2: 최종 자기장을 먼저 세움 → 옛 경계 밖에 있는 최종 장소라도 모두 한 칸에 겹쳐 끝에 몰리지 않음
         long until = System.currentTimeMillis() + FINAL_SAFE * 1000L;
         int i = 0;
         for (UUID id : alive) {
@@ -844,7 +849,6 @@ public class GameManager {
             p.setFireTicks(0);
         }
         Msg.all("§a최종 장소로 이동했습니다. §f" + FINAL_SAFE + "초 동안 무적이에요.");
-        plugin.arena().startFinal(at);
     }
 
     /** 지정한 높이에서 가장 가까운, 설 수 있는 높이 (지붕·나무 위로 올라가지 않게) */

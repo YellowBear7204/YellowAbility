@@ -69,7 +69,7 @@ public class Summoner extends Ability {
         }
         if (q == null) return fail(p, wrote ? "표지판에 적은 이름의 살아 있는 참가자가 없어요." : "표지판에 플레이어 이름을 적으세요.");
         if (plugin().game().invincible(q)) return fail(p, q.getName() + "님은 지금 무적이라 불러올 수 없어요.");
-        Location to = b.getLocation().add(0.5, 0, 0.5);
+        Location to = Fx.free(b.getLocation().add(0.5, 0, 0.5)); // 1.6.2: 표지판 칸이 막혀 있으면 가까운 빈자리로
         to.setYaw(q.getLocation().getYaw()); to.setPitch(q.getLocation().getPitch());
         q.getWorld().spawnParticle(Particle.PORTAL, q.getLocation().add(0, 1, 0), 40, 0.3, 0.6, 0.3, 0.3);
         if (!q.teleport(to)) return fail(p, q.getName() + "님을 지금은 불러올 수 없어요."); // 1.3.1: 이동이 막히면 쿨타임 안 돎
