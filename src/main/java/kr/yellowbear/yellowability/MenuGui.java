@@ -369,10 +369,13 @@ public class MenuGui implements Listener {
     }
 
     /** 능력 목록. to 가 있으면 고른 능력을 그 플레이어에게 줌 */
-    private void openAbilities(Player p, int page, String to) {
-        List<Ability> all = plugin.abilities().byGrade();
+    private void openAbilities(Player p, int page, String to) { openAbilities(p, page, to, null); }
+    /** 1.6.0: only 가 있으면 그 등급만 */
+    private void openAbilities(Player p, int page, String to, Grade only) {
+        List<Ability> all = new ArrayList<>();
+        for (Ability a : plugin.abilities().byGrade()) if (only == null || a.grade == only) all.add(a);
         int pages = pages(all.size()), now = Math.max(0, Math.min(page, pages - 1));
-        Screen s = screen((to == null ? "능력 목록" : to + "에게 줄 능력") + " (" + (now + 1) + "/" + pages + ")");
+        Screen s = screen((to == null ? "능력 목록" : to + "에게 줄 능력") + " (" + (only == null ? "" : only.name() + " ") + (now + 1) + "/" + pages + ")");
         for (int i = 0; i < PER_PAGE && now * PER_PAGE + i < all.size(); i++) {
             Ability a = all.get(now * PER_PAGE + i);
             List<String> lore = new ArrayList<>(List.of(a.tag() + " " + a.rankText(), "§f능력 사용: §7" + a.usage()));
@@ -382,9 +385,10 @@ public class MenuGui implements Listener {
             lore.add("§c쿨타임: §f" + a.cooldownText() + " §7/ §c지속시간: §f" + a.durationText());
             if (plugin.abilities().isOff(a)) lore.add("§c금지됨: 추첨에 안 나와요.");
             lore.add(to == null ? "§e클릭: 채팅으로 자세히 보기" : "§e클릭: 이 능력 주기");
-            put(s, i, icon(a.grade), "§b" + a.name(), c -> say(p, to == null ? "ya info " + a.id : "ya give " + to + " " + a.id), lore.toArray(new String[0]));
+            put(s, i, icon(a.grade), (plugin.abilities().isNew(a) ? "§e(New) " : "") + "§b" + a.name(), c -> say(p, to == null ? "ya info " + a.id : "ya give " + to + " " + a.id), lore.toArray(new String[0])); // 1.6.0: 최근 버전 능력 (New)
         }
-        arrows(s, now, pages, n -> openAbilities(p, n, to));
+        gradeButton(s, only, g -> openAbilities(p, 0, to, g));
+        arrows(s, now, pages, n -> openAbilities(p, n, to, only));
         nav(s, p, to == null ? this::openMain : q -> openPlayers(q, 0, true));
         show(p, s);
     }
@@ -448,10 +452,12 @@ public class MenuGui implements Listener {
     }
 
     /** 1.3.1: 능력 통계 (우승률 순) */
-    private void openAbilityStats(Player p, int page) {
-        var all = plugin.records().abilityStats();
+    private void openAbilityStats(Player p, int page) { openAbilityStats(p, page, null); }
+    private void openAbilityStats(Player p, int page, Grade only) {
+        var all = new ArrayList<>(plugin.records().abilityStats());
+        if (only != null) all.removeIf(st -> st.ability().grade != only); // 1.6.0: 등급 고르기
         int pages = pages(all.size()), now = Math.max(0, Math.min(page, pages - 1));
-        Screen s = screen("능력 통계 (" + (now + 1) + "/" + pages + ")");
+        Screen s = screen("능력 통계 (" + (only == null ? "" : only.name() + " ") + (now + 1) + "/" + pages + ")");
         for (int i = 0; i < PER_PAGE && now * PER_PAGE + i < all.size(); i++) {
             var st = all.get(now * PER_PAGE + i); int rank = now * PER_PAGE + i + 1;
             put(s, i, icon(st.ability().grade), "§e" + rank + ". §b" + org.bukkit.ChatColor.stripColor(st.ability().name()), null, st.ability().rankText(),
@@ -459,7 +465,8 @@ public class MenuGui implements Listener {
         }
         if (all.isEmpty()) put(s, 22, Material.BARRIER, "§7아직 능력 기록이 없어요.", null);
         put(s, 50, Material.PAPER, "§f우승률 높은 순", null, "판 수는 예전 기록까지 세요.", "우승·킬은 1.3.1부터 쌓여요.", "§8명령어: /ya stats ability [쪽] · /ya 능력통계 [쪽]");
-        arrows(s, now, pages, n -> openAbilityStats(p, n));
+        gradeButton(s, only, g -> openAbilityStats(p, 0, g));
+        arrows(s, now, pages, n -> openAbilityStats(p, n, only));
         nav(s, p, this::openMain);
         show(p, s);
     }
@@ -809,6 +816,14 @@ public class MenuGui implements Listener {
     private void nav(Screen s, Player p, Consumer<Player> to) {
         put(s, 48, Material.OAK_DOOR, "§f뒤로", c -> to.accept(p), "앞 화면으로 돌아가요.");
         put(s, 49, Material.BARRIER, "§f닫기", c -> p.closeInventory());
+    }
+
+    /** 1.6.0: 등급 고르기 단추 (46번 칸). 좌클릭 다음 등급, 우클릭 이전 등급, 전체 → GOD → … → F → 전체 */
+    private void gradeButton(Screen s, Grade only, Consumer<Grade> go) {
+        Grade next = only == null ? GRADES.get(0) : only.ordinal() + 1 < GRADES.size() ? GRADES.get(only.ordinal() + 1) : null;
+        Grade prev = only == null ? GRADES.get(GRADES.size() - 1) : only.ordinal() > 0 ? GRADES.get(only.ordinal() - 1) : null;
+        put(s, 46, Material.HOPPER, "§e등급: " + (only == null ? "§f전체" : only.label), c -> go.accept(c.isRightClick() ? prev : next), "전체 → GOD → L → … → F → 전체",
+                "§e좌클릭: 다음 등급 (" + (next == null ? "전체" : next.name()) + ")", "§e우클릭: 이전 등급 (" + (prev == null ? "전체" : prev.name()) + ")");
     }
 
     private void arrows(Screen s, int now, int pages, Consumer<Integer> go) {

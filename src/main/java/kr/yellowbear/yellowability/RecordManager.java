@@ -30,8 +30,11 @@ public class RecordManager {
 
     /** 1.3.2: 능력통계 에 남은 옛 id(예: vampnight) 를 새 id 로 합침 */
     private void migrateStats() {
-        if (data.getInt("이름버전", 0) >= kr.yellowbear.yellowability.AbilityManager.NAME_VERSION) return; // 1.4.0: 한 번만 (두 번 옮겨지지 않게)
+        int ver = data.getInt("이름버전", 0);
+        if (ver >= kr.yellowbear.yellowability.AbilityManager.NAME_VERSION) return; // 1.4.0: 한 번만 (두 번 옮겨지지 않게)
         kr.yellowbear.yellowability.AbilityManager.backup("기록.yml");
+        reuse160();
+        if (ver >= 140) { data.set("이름버전", kr.yellowbear.yellowability.AbilityManager.NAME_VERSION); save(); return; }
         for (Map.Entry<String, String> r : kr.yellowbear.yellowability.AbilityManager.RENAMED.entrySet()) {
             String o = "능력통계." + r.getKey(), n = "능력통계." + r.getValue();
             if (!data.isConfigurationSection(o)) continue;
@@ -50,6 +53,20 @@ public class RecordManager {
         }
         data.set("이름버전", kr.yellowbear.yellowability.AbilityManager.NAME_VERSION);
         save();
+    }
+
+    /** 1.6.0: 옛 swamp·tracker 기록을 옛능력통계 로 떼어 냄 (새 늪·추적자 통계에 섞이지 않게) */
+    private void reuse160() {
+        for (String id : kr.yellowbear.yellowability.AbilityManager.REUSED) {
+            String o = "능력통계." + id;
+            if (data.isConfigurationSection(o)) { data.set("옛능력통계." + id, data.getConfigurationSection(o).getValues(true)); data.set(o, null); }
+        }
+        ConfigurationSection ps = data.getConfigurationSection("플레이어");
+        if (ps != null) for (String pid : ps.getKeys(false)) for (String id : kr.yellowbear.yellowability.AbilityManager.REUSED)
+            for (String k : List.of("능력횟수.", "능력최근.")) {
+                String o = "플레이어." + pid + "." + k + id;
+                if (data.contains(o)) { data.set("플레이어." + pid + ".옛" + k + id, data.get(o)); data.set(o, null); }
+            }
     }
 
     /** 어시스트 누적 */
@@ -97,8 +114,8 @@ public class RecordManager {
         if (data.getBoolean(base + "능력이전")) return;
         ConfigurationSection old = data.getConfigurationSection(base + "능력사용");
         if (old != null) for (String n : old.getKeys(false)) {
-            Ability a = plugin.abilities().find(n.replace('·', '.'));
-            if (a == null) a = plugin.abilities().find(n);
+            Ability a = kr.yellowbear.yellowability.AbilityManager.RENAMED.containsKey(n.toLowerCase(java.util.Locale.ROOT)) ? null : plugin.abilities().find(n.replace('·', '.')); // 1.6.0: tracker 같은 옛 id 는 옛 뜻으로
+            if (a == null && !kr.yellowbear.yellowability.AbilityManager.RENAMED.containsKey(n.toLowerCase(java.util.Locale.ROOT))) a = plugin.abilities().find(n);
             if (a == null) a = plugin.abilities().find(kr.yellowbear.yellowability.AbilityManager.renamed(n.replace('·', '.'))); // 1.4.0: 옛 이름은 옮길 때만
             if (a == null) continue;
             data.set(base + "능력횟수." + a.id, data.getInt(base + "능력횟수." + a.id) + old.getInt(n));

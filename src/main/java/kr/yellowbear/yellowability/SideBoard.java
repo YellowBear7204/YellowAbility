@@ -66,7 +66,9 @@ public class SideBoard {
                 c.setColor(t.getColor()); c.setPrefix(t.getPrefix());
                 c.setAllowFriendlyFire(t.allowFriendlyFire()); c.setCanSeeFriendlyInvisibles(t.canSeeFriendlyInvisibles());
             }
+            if (c.getOption(Team.Option.NAME_TAG_VISIBILITY) != t.getOption(Team.Option.NAME_TAG_VISIBILITY)) c.setOption(Team.Option.NAME_TAG_VISIBILITY, t.getOption(Team.Option.NAME_TAG_VISIBILITY)); // 1.6.0: 이름표 숨김 (장산범·달걀귀신)
             for (String e : t.getEntries()) if (!c.hasEntry(e)) c.addEntry(e);
+            for (String e : new ArrayList<>(c.getEntries())) if (!t.hasEntry(e)) c.removeEntry(e);
         }
     }
 

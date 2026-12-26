@@ -36,7 +36,7 @@ public class Regen implements Listener {
             if (p.isDead() || p.getGameMode() == GameMode.SPECTATOR || p.getGameMode() == GameMode.CREATIVE) continue;
             var a = p.getAttribute(Attribute.GENERIC_MAX_HEALTH);
             double max = a == null ? 20 : a.getValue(), h = p.getHealth();
-            if (h <= 0 || h >= max) continue;
+            if (h <= 0 || h >= max || kr.yellowbear.yellowability.ability.Fx.blockRegen(p)) continue; // 1.6.0: 놀부·하데스
             p.setHealth(Math.min(max, h + amount()));
         }
     }

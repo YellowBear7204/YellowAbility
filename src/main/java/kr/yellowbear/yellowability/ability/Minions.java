@@ -56,6 +56,39 @@ final class Minions implements Listener {
         });
     }
 
+    /**
+     * 1.6.0: 플레이어 look 의 모습을 한 부하 (손오공 분신·헬 망자). look 이 null 이면 이름 없는 스티브.
+     * NPC 를 못 쓰는 서버면 그 사람 머리를 쓴 좀비로 (오류 없이)
+     */
+    static org.bukkit.entity.Zombie likeness(Ability a, Player p, org.bukkit.Location at, Player look, String shown, double hp, double hit, int sec) {
+        boolean[] ok = {false};
+        org.bukkit.entity.Zombie z = a.track(p, at.getWorld().spawn(at, org.bukkit.entity.Zombie.class, m -> {
+            m.setAdult();
+            m.setCanBreakDoors(false);
+            m.setSilent(true);
+            m.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).setBaseValue(hp);
+            m.setHealth(hp);
+            m.getAttribute(org.bukkit.attribute.Attribute.GENERIC_ATTACK_DAMAGE).setBaseValue(hit);
+            var sp = m.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MOVEMENT_SPEED);
+            if (sp != null) sp.setBaseValue(0.3);
+            var eq = m.getEquipment();
+            if (eq != null) { eq.clear(); eq.setHelmetDropChance(0); eq.setItemInMainHandDropChance(0); }
+            ok[0] = YellowAbility.get().npc() != null && YellowAbility.get().npc().disguise(m, look, shown);
+            if (!ok[0]) {
+                m.setCustomName(shown);
+                m.setCustomNameVisible(true);
+                if (eq != null && look != null) {
+                    org.bukkit.inventory.ItemStack head = new org.bukkit.inventory.ItemStack(org.bukkit.Material.PLAYER_HEAD);
+                    if (head.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta sm) { sm.setOwningPlayer(look); head.setItemMeta(sm); }
+                    eq.setHelmet(head);
+                }
+            }
+        }));
+        if (ok[0]) z.addScoreboardTag("ya_likeness");
+        own(a, p, z, sec);
+        return z;
+    }
+
     static int count(Player p) {
         int n = 0;
         for (Map.Entry<UUID, Own> e : OWNER.entrySet()) if (e.getValue().owner().equals(p.getUniqueId()) && Bukkit.getEntity(e.getKey()) instanceof Entity x && x.isValid()) n++;
@@ -83,6 +116,12 @@ final class Minions implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onBurn(EntityCombustEvent e) { if (OWNER.containsKey(e.getEntity().getUniqueId()) && !(e instanceof org.bukkit.event.entity.EntityCombustByEntityEvent)) e.setCancelled(true); }
+
+    /** 1.6.0: 모습을 바꾼 몹이 없어지면 모습 등록도 뺌 */
+    @EventHandler
+    public void onGone(org.bukkit.event.entity.EntityRemoveEvent e) {
+        if (e.getEntity().getScoreboardTags().contains("ya_likeness") && YellowAbility.get().npc() != null) YellowAbility.get().npc().undisguise(e.getEntity());
+    }
 
     @EventHandler
     public void onDeath(EntityDeathEvent e) {

@@ -103,7 +103,7 @@ public class GameManager {
     /** 접속·부활·경기 끝처럼 배고픔이 바로 바뀌는 때까지 맞춤. 1초마다 */
     public void keepFood() {
         int f = fixedFood();
-        if (f > 0) for (Player p : Bukkit.getOnlinePlayers()) if (!p.isDead() && p.getFoodLevel() != f) p.setFoodLevel(f);
+        if (f > 0) for (Player p : Bukkit.getOnlinePlayers()) if (!p.isDead() && p.getFoodLevel() != f && !kr.yellowbear.yellowability.ability.Fx.starving(p)) p.setFoodLevel(f); // 1.6.0: 탄탈로스·판도라 허기 중에는 빼고, 끝나면 다시 맞춤
     }
 
     /** 패시브(상시 효과 등)가 켜지는 단계. 기술과 달리 준비 시간부터. 추첨 중에는 능력이 드러나지 않게 꺼 둠 */
@@ -1183,7 +1183,7 @@ public class GameManager {
     /** 이 플러그인이 만든 팀 지우기. 서버가 갑자기 꺼진 뒤 남은 팀은 다음에 켤 때 지움 */
     public void removeTeams() {
         Scoreboard sb = Bukkit.getScoreboardManager().getMainScoreboard();
-        for (Team t : new ArrayList<>(sb.getTeams())) if (t.getName().matches("ya_\\d+")) t.unregister();
+        for (Team t : new ArrayList<>(sb.getTeams())) if (t.getName().matches("ya_h?\\d+|ya_hide")) t.unregister();
     }
 
     private void restorePlayer(Player p, boolean giveBack) {

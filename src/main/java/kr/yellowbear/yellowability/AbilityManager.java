@@ -29,6 +29,33 @@ public class AbilityManager {
         counts.moveReady(p.getUniqueId(), n);
     }
 
+    /** 1.6.0: 쿨타임을 sec 초 늘림 (쿨타임이 없었으면 지금부터 sec 초). 음수면 줄임 */
+    public void addCooldown(Player p, double sec) {
+        long now = System.currentTimeMillis();
+        Long r = readyAt.get(p.getUniqueId());
+        long base = r == null || r < now ? now : r;
+        if (sec < 0 && base == now) return;
+        long n = Math.max(now, base + Math.round(sec * 1000));
+        readyAt.put(p.getUniqueId(), n);
+        counts.moveReady(p.getUniqueId(), n);
+    }
+
+    /** 1.6.0: 쿨타임을 처음부터 다시 (시간 도둑) */
+    public void restartCooldown(Player p) {
+        Ability a = of(p);
+        if (a == null || a.cooldown <= 0) return;
+        long n = System.currentTimeMillis() + a.cooldown * 1000L;
+        readyAt.put(p.getUniqueId(), n);
+        counts.moveReady(p.getUniqueId(), n);
+    }
+
+    /** 1.6.0: 쿨타임이 끝나는 때를 정함 (도플갱어). at 이 지금보다 앞이면 쿨타임 없음 */
+    public void setReady(Player p, long at) {
+        if (at <= System.currentTimeMillis()) { readyAt.remove(p.getUniqueId()); counts.moveReady(p.getUniqueId(), System.currentTimeMillis()); return; }
+        readyAt.put(p.getUniqueId(), at);
+        counts.moveReady(p.getUniqueId(), at);
+    }
+
     public long cooldownLeft(Player p) { Long r = readyAt.get(p.getUniqueId()); long l = r == null ? 0 : r - System.currentTimeMillis(); return l > 0 ? (l + 999) / 1000 : 0; }
 
     /** 남은 지속시간 (초, 올림) */
@@ -157,9 +184,83 @@ public class AbilityManager {
         register(new kr.yellowbear.yellowability.ability.Shotgun()); // 1.3.0
         register(new kr.yellowbear.yellowability.ability.Summoner()); // 1.3.0
         register(new kr.yellowbear.yellowability.ability.Flash()); // 1.3.0
+        addedIn = "1.6.0"; // 1.6.0: 여기서부터 1.6.0에 들어온 능력 (다음 버전에서 새 능력을 넣으면 그 앞에 이 줄만 하나 더)
+        // 1.6.0 GOD
+        register(new Odin()); register(new Ra()); register(new Hades()); register(new Wukong()); register(new Yama());
+        register(new Ragnarok()); register(new Anubis()); register(new GravityLord()); register(new Jormungandr()); register(new Kali());
+        register(new Nyx()); register(new Thanatos()); register(new Nidhogg()); register(new Hel()); register(new Tezcatlipoca());
+        register(new Nuke()); register(new SavePoint()); register(new BloodMoon()); register(new Libra()); register(new Apep());
+        // 1.6.0 L
+        register(new Thor()); register(new Loki()); register(new Gumiho()); register(new Baekho()); register(new Susanoo());
+        register(new Medusa()); register(new Sphinx()); register(new GiantHand()); register(new Overclock()); register(new Achilles());
+        register(new Siren()); register(new Hypnos()); register(new Nemesis()); register(new Merlin()); register(new Cuchulainn());
+        register(new Genie()); register(new Jeoseung()); register(new Imugi()); register(new Arthur()); register(new Freyja());
+        register(new Hydra()); register(new Faust()); register(new Einherjar()); register(new Baldur()); register(new Quetzalcoatl());
+        // 1.6.0 SS
+        register(new Midas()); register(new Horus()); register(new Heimdall()); register(new Tyr()); register(new Osiris());
+        register(new TimeThief()); register(new Valkyrie()); register(new Cinderella()); register(new Zhuge()); register(new Orochi());
+        register(new Nike()); register(new GiantSlayer()); register(new Puppeteer()); register(new LavaField()); register(new GlassCannon());
+        register(new BountyHunter()); register(new Immunity()); register(new CursedBlade()); register(new Perseus()); register(new Atlas());
+        register(new Janus()); register(new Helios()); register(new Inversion()); register(new Stasis()); register(new Possession());
+        // 1.6.0 S
+        register(new TimeBomb()); register(new Dokkaebi()); register(new Bulgasari()); register(new Anchor()); register(new PlagueDoctor());
+        register(new Ghost()); register(new Dullahan()); register(new Beowulf()); register(new Banshee()); register(new Cheoyong());
+        register(new CorpseExplosion()); register(new Spy()); register(new Lubu()); register(new Sisyphus()); register(new ChainLightning());
+        register(new Guillotine()); register(new Ishtar()); register(new Troll()); register(new Talos()); register(new Ullr());
+        register(new GrappleHook()); register(new Tengu()); register(new Oni()); register(new Minotaur()); register(new Griffin());
+        register(new Garuda()); register(new Leech()); register(new Pitfall()); register(new Grudge()); register(new Heracles());
+        register(new Nuwa()); register(new Shiva()); register(new Surtr()); register(new Fenrir()); register(new Prometheus());
+        // 1.6.0 A
+        register(new Sansin()); register(new Swamp()); register(new Avenger()); register(new Jangsanbeom()); register(new Jester());
+        register(new Portal()); register(new Rampart()); register(new Werewolf()); register(new RobinHood()); register(new Eodeuksini());
+        register(new Geuseundae()); register(new Jekyll()); register(new Gargoyle()); register(new Chimera()); register(new Chameleon());
+        register(new Momentum()); register(new ScoutArrow()); register(new Stimpack()); register(new Manticore()); register(new Mimic());
+        register(new Gremlin()); register(new Ghoul()); register(new DualWield()); register(new LateBloomer()); register(new Decay());
+        register(new Magnet()); register(new ThunderStep()); register(new SwordThrow()); register(new WeaponSwap()); register(new Kraken());
+        register(new Gilgamesh()); register(new Seth()); register(new Cerberus()); register(new Hecate()); register(new Sekhmet());
+        // 1.6.0 B
+        register(new Jiangshi()); register(new Sentinel()); register(new Molt()); register(new Shuriken()); register(new ShieldBearer());
+        register(new Drummer()); register(new IceRink()); register(new StaticCharge()); register(new Turtle()); register(new Echo());
+        register(new Balloon()); register(new Ungnyeo()); register(new Pinocchio()); register(new Persephone()); register(new Theseus());
+        register(new Changgwi()); register(new Mulgwisin()); register(new Ojakgyo()); register(new JackOLantern()); register(new Alibaba());
+        register(new Banana()); register(new Roll()); register(new Flashbang()); register(new Tantalus()); register(new Leprechaun());
+        register(new Piercing()); register(new BloodBurst()); register(new Hourglass()); register(new Ignite()); register(new Pandora());
+        register(new Moirai()); register(new Asura()); register(new FirstStrike()); register(new Warmup()); register(new Nolbu());
+        // 1.6.0 C
+        register(new Candle()); register(new Footprints()); register(new Smith()); register(new PiggyBank()); register(new Miser());
+        register(new Bait()); register(new Peek()); register(new Tiptoe()); register(new EarlyBird()); register(new Riposte());
+        register(new LightningRod()); register(new Roster()); register(new Dalgyal()); register(new Kappa()); register(new FryingPan());
+        register(new Centaur()); register(new Bastet()); register(new Ladder()); register(new Grit()); register(new Insomnia());
+        register(new GasMask()); register(new Shover()); register(new Taunt()); register(new QuickHand()); register(new Meditation());
+        // 1.6.0 추가 33
+        register(new JadeEmperor()); register(new Foresight()); register(new ParallelWorld());
+        register(new Dangun()); register(new Hyeonmu()); register(new Doppelganger()); register(new DecisiveBlow());
+        register(new Daedalus()); register(new Voodoo()); register(new RedLight()); register(new Icarus()); register(new Samjogo());
+        register(new Installment()); register(new Pinball()); register(new Jangseung()); register(new Jumong()); register(new Basilisk()); register(new ShrinkRay());
+        register(new Yutnori()); register(new Kangtaegong()); register(new Metronome()); register(new Clockwork()); register(new MoonLady()); register(new LoanShark());
+        register(new ShepherdBoy()); register(new Exorcist()); register(new RubberBand()); register(new AstralBody()); register(new Heungbu());
+        register(new Umbrella()); register(new TimeCapsule()); register(new MoonRabbit()); register(new Salamander());
     }
 
-    private void register(Ability a) { registry.put(a.id, a); }
+    private void register(Ability a) { a.since = addedIn; registry.put(a.id, a); }
+
+    /** 1.6.0: 지금 등록하는 능력이 들어온 버전 (빈 값 = 1.5.0까지의 능력) */
+    private String addedIn = "";
+
+    /** 1.6.0: 가장 최근에 능력이 들어온 버전. GUI 능력 목록에서 이 버전 능력 이름 앞에 (New) */
+    public String newestVersion() {
+        String best = "";
+        for (Ability a : registry.values()) if (newer(a.since, best)) best = a.since;
+        return best;
+    }
+    private static boolean newer(String a, String b) {
+        if (a.isEmpty()) return false; if (b.isEmpty()) return true;
+        String[] x = a.split("\\."), y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) { int p = i < x.length ? Integer.parseInt(x[i]) : 0, q = i < y.length ? Integer.parseInt(y[i]) : 0; if (p != q) return p > q; }
+        return false;
+    }
+    /** 1.6.0: 가장 최근 버전에 들어온 능력인지 */
+    public boolean isNew(Ability a) { return !a.since.isEmpty() && a.since.equals(newestVersion()); }
 
     /**
      * 1.4.0: 옛 이름 → 지금 id. 저장 파일(config·기록)에 남은 옛 이름을 한 번 옮길 때만 씀.
@@ -169,7 +270,9 @@ public class AbilityManager {
     /** 옛 한글 이름 (금지 목록에 한글로 적힌 것 옮기기용) */
     private static final Map<String, String> OLD_KO = Map.ofEntries(Map.entry("대지주먹", "irongolem"), Map.entry("어퍼컷", "irongolem"), Map.entry("메테오", "meteorite"), Map.entry("시간정지", "chronos"), Map.entry("뱀파이어", "vampire"), Map.entry("흡혈", "vampire"), Map.entry("따라가는화살", "homingarrow"), Map.entry("눈가림화살", "blindarrow"), Map.entry("빙결", "icequeen"));
     /** 저장 파일의 이름 버전. 이 값이 되면 다시 옮기지 않음 (옛 이름이 다른 능력의 새 이름과 같아도 두 번 옮겨지지 않게) */
-    public static final int NAME_VERSION = 140;
+    public static final int NAME_VERSION = 160;
+    /** 1.6.0: 예전 버전에서 다른 능력이 쓰던 id 를 새 능력이 다시 씀 (swamp = 1.1.0까지 늪, tracker = 1.3.x까지 추적자→길잡이). 1.6.0 이 처음 켜질 때 옛 설정·기록을 새 능력과 섞이지 않게 떼어 냄 */
+    public static final List<String> REUSED = List.of("swamp", "tracker");
 
     /** 옛 이름이면 지금 id, 아니면 그대로 */
     public static String renamed(String s) {
@@ -181,10 +284,13 @@ public class AbilityManager {
     /** 1.3.0: config 의 능력끄기·능력표시이름에 남은 옛 id 를 새 id 로 옮김 */
     public void migrateIds() {
         var c = plugin.getConfig();
-        if (c.contains("이름버전", true) && c.getInt("이름버전", 0) >= NAME_VERSION) return; // 1.4.0: 한 번만
+        int ver = c.contains("이름버전", true) ? c.getInt("이름버전", 0) : 0;
+        if (ver >= NAME_VERSION) return; // 1.4.0: 한 번만
         backup("config.yml");
         boolean changed = true;
         c.set("이름버전", NAME_VERSION);
+        if (ver >= 140) { reuse160(c); plugin.saveConfig(); return; } // 1.6.0: 1.4.0 옮기기는 이미 끝남
+        reuse160(c);
         List<String> off = c.getStringList("능력끄기"), now = new ArrayList<>();
         for (String s : off) { String n = renamed(s); if (!now.contains(n)) now.add(n); }
         if (!now.equals(off)) { c.set("능력끄기", now); changed = true; }
@@ -198,6 +304,13 @@ public class AbilityManager {
             changed = true;
         }
         if (changed) plugin.saveConfig();
+    }
+
+    /** 1.6.0: 옛 swamp·tracker 의 금지·표시 이름을 새 늪·추적자에 쓰지 않음 */
+    private static void reuse160(org.bukkit.configuration.file.FileConfiguration c) {
+        List<String> off = new ArrayList<>(c.getStringList("능력끄기"));
+        if (off.removeIf(s -> REUSED.contains(s.toLowerCase(Locale.ROOT)))) c.set("능력끄기", off);
+        for (String id : REUSED) if (c.contains("능력표시이름." + id, true)) c.set("능력표시이름." + id, "");
     }
 
     /** 1.4.0: 이름을 옮기기 전에 파일 사본을 원본_수정전/이름변경전 에 남김 (이미 있으면 그대로) */
@@ -261,7 +374,7 @@ public class AbilityManager {
     public Ability of(Player p) { return assigned.get(p.getUniqueId()); }
     /** 기술로 쓰는 능력 (흡수: 가져온 액티브) */
     /** 이 능력을 가졌는지 (원래 능력 또는 흡수한 능력) */
-    public boolean has(Player p, Ability a) { Ability o = of(p); return o == a || (o instanceof kr.yellowbear.yellowability.ability.Absorber ab && ab.owns(p, a)); }
+    public boolean has(Player p, Ability a) { Ability o = of(p); return o == a || (o instanceof kr.yellowbear.yellowability.ability.Absorber ab && ab.owns(p, a)) || (o instanceof kr.yellowbear.yellowability.ability.Doppelganger dg && dg.owns(p, a)); }
     public Ability skillOf(Player p) { Ability a = of(p); return a == null ? null : a.activeFor(p); }
 
     /** 지금 능력을 가진 모든 플레이어 */
@@ -305,9 +418,12 @@ public class AbilityManager {
         Attrs.strip(p);
         Ability a = of(p);
         if (a != null && !plugin.game().drawing()) a.onGain(p);
+        kr.yellowbear.yellowability.ability.Fx.reapply(p); // 1.6.0: 다른 능력이 건 경기 동안 속성
+        plugin.game().attackDelay(p); // 1.6.0: strip 이 공격 딜레이 없음(old_combat)까지 지워서 다시 걸어 줌 (도플갱어 복귀 뒤 딜레이가 생기던 문제)
     }
 
     public void clearAll() {
+        kr.yellowbear.yellowability.ability.Fx.clearAll(); // 1.6.0
         kr.yellowbear.yellowability.ability.TimeLock.freeAll(); kr.yellowbear.yellowability.ability.MeteorFire.clearAll(); kr.yellowbear.yellowability.ability.TideWater.clearAll();
         lost.clear();
         for (UUID id : new ArrayList<>(assigned.keySet())) {
@@ -409,6 +525,7 @@ public class AbilityManager {
         usedAt.put(p.getUniqueId(), System.currentTimeMillis());
         Msg.bar(p, "§b" + a.name() + " §6[" + a.secondLabel() + "] §f사용! §7(쿨타임 " + a.goldCooldown() + "초)");
         counts.startGold(p, a, now);
+        kr.yellowbear.yellowability.ability.Ability.announceUse(p, a);
     }
 
     /** 쿨타임을 확인하고 기술 실행 */
@@ -416,6 +533,7 @@ public class AbilityManager {
         long now = System.currentTimeMillis();
         long mute = silenced.getOrDefault(p.getUniqueId(), 0L);
         if (mute > now) { Msg.bar(p, "§5침묵 중이에요. " + (int) Math.ceil((mute - now) / 1000.0) + "초 남음"); return; }
+        if (a.recast(p)) { usedAt.put(p.getUniqueId(), System.currentTimeMillis()); return; } // 1.6.0: 지속 중 다시 우클릭 (세이브 포인트·포탈·테세우스)
         Long ready = readyAt.get(p.getUniqueId());
         if (ready != null && ready > now) {
             if (now - usedAt.getOrDefault(p.getUniqueId(), 0L) < 700) return; // 버튼을 누르고 있을 때 '사용!' 표시가 바로 덮이지 않게
@@ -428,5 +546,6 @@ public class AbilityManager {
         usedAt.put(p.getUniqueId(), System.currentTimeMillis());
         Msg.bar(p, "§b" + a.name() + " §f사용! §7(쿨타임 " + a.cooldown + "초)");
         counts.start(p, a, now);
+        kr.yellowbear.yellowability.ability.Ability.announceUse(p, a); // 1.6.0: 헤임달
     }
 }

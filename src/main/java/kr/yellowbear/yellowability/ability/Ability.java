@@ -23,6 +23,8 @@ public abstract class Ability {
     public final String id;        // 영문 id (설정·명령어용)
     public final String name;      // 기본 한글 이름 (보여 줄 때는 name() 사용)
     public final Grade grade;
+    /** 1.6.0: 이 능력이 들어온 버전 (AbilityManager 가 등록할 때 정함, 빈 값 = 1.5.0까지) */
+    public String since = "";
     public final Kind kind;        // 액티브 / 패시브
     public final Effect effect;    // 자동 / 수동 / 즉발 / 지속
     public final Trigger trigger;  // 발동 방식 (패시브 능력은 null)
@@ -81,6 +83,14 @@ public abstract class Ability {
     /** 죽을 만큼의 피해를 받을 때 (e 를 취소하면 살아남음) */
     public void onFatal(Player p, EntityDamageEvent e) {}
 
+    private static final List<java.util.function.BiConsumer<Player, Ability>> USE_WATCH = new ArrayList<>();
+    /** 1.6.0: 누군가 기술을 썼을 때 (헤임달) */
+    public static void watchUse(java.util.function.BiConsumer<Player, Ability> w) { USE_WATCH.add(w); }
+    public static void announceUse(Player p, Ability a) { for (var w : USE_WATCH) try { w.accept(p, a); } catch (RuntimeException ex) { YellowAbility.get().getLogger().warning("기술 사용 알림 오류: " + ex); } }
+
+    /** 1.6.0: 쿨타임 확인 전에 부름. 지속 중 다시 쓰는 기술(다시 우클릭)을 처리했으면 true (쿨타임은 그대로) */
+    public boolean recast(Player p) { return false; }
+
     /** 다른 플레이어를 처치했을 때 */
     public void onKill(Player p, Player victim) {}
 
@@ -137,9 +147,71 @@ public abstract class Ability {
     }
 
     /** 피해를 줄 수 있는 상대인지 */
-    protected boolean hostile(Player p, Entity e) {
-        return e != p && e instanceof LivingEntity t && !(t instanceof ArmorStand) && !t.isDead()
-                && !(t instanceof Player q && q.getGameMode() == org.bukkit.GameMode.SPECTATOR) && plugin().game().canHarm(p, t);
+    protected boolean hostile(Player p, Entity e) { return harmable(p, e); }
+
+    /** 1.6.0: hostile 의 static 판 (Fx 처럼 능력 밖에서 쓸 때) */
+    /** 1.6.0: 다른 사람의 모습을 대신하는 몹 (멀린의 양). 기술 대상에서 빠짐 (맞으면 안의 사람이 대신 맞음) */
+    public static final String SHELL = "ya_shell";
+
+    public static boolean harmable(Player p, Entity e) {
+        return e != p && e instanceof LivingEntity t && !(t instanceof ArmorStand) && !t.isDead() && !Fx.untouchable(t) && !t.getScoreboardTags().contains(SHELL)
+                && !(t instanceof Player q && q.getGameMode() == org.bukkit.GameMode.SPECTATOR) && YellowAbility.get().game().canHarm(p, t);
+    }
+
+    /** 1.6.0: 능력 밖(출혈 등)에서 주는 기술 피해. pierce 면 갑옷 무시 */
+    public static boolean skillHurt(Player p, LivingEntity t, double damage, boolean pierce) {
+        if (!harmable(p, t)) return false;
+        boolean before = dealing;
+        dealing = true;
+        Attrs.add(t, Attribute.GENERIC_KNOCKBACK_RESISTANCE, "sting", 1, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER);
+        try {
+            t.setNoDamageTicks(0);
+            if (pierce) t.damage(damage, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.MAGIC).withCausingEntity(p).withDirectEntity(p).build());
+            else t.damage(damage, p);
+        } finally { dealing = before; Attrs.remove(t, Attribute.GENERIC_KNOCKBACK_RESISTANCE, "sting"); }
+        return true;
+    }
+
+    /** 1.6.0: 거리 상관없이 모든 적 플레이어 (같은 월드) */
+    protected List<Player> enemyPlayers(Player p) {
+        List<Player> l = new ArrayList<>();
+        for (Player q : p.getWorld().getPlayers()) if (hostile(p, q)) l.add(q);
+        return l;
+    }
+
+    /** 1.6.0: 앞쪽 원뿔 안의 적 (range 칸, 전체 각도 degrees) */
+    protected List<LivingEntity> cone(Player p, double range, double degrees) { return cone(p, p.getEyeLocation().getDirection(), range, degrees); }
+
+    protected List<LivingEntity> cone(Player p, org.bukkit.util.Vector dir, double range, double degrees) {
+        List<LivingEntity> l = new ArrayList<>();
+        Location eye = p.getEyeLocation();
+        org.bukkit.util.Vector d = dir.clone().normalize();
+        double cos = Math.cos(Math.toRadians(degrees / 2));
+        for (LivingEntity t : enemies(p, range + 1)) {
+            org.bukkit.util.Vector to = t.getLocation().add(0, t.getHeight() / 2, 0).toVector().subtract(eye.toVector());
+            double len = to.length();
+            if (len > range + 0.5) continue;
+            if (len < 1.2 || to.normalize().dot(d) >= cos) l.add(t);
+        }
+        return l;
+    }
+
+    /** 1.6.0: from 이 victim 의 등 뒤(뒤쪽 120도)인지 */
+    public static boolean behind(LivingEntity victim, Location from) {
+        org.bukkit.util.Vector face = victim.getLocation().getDirection().setY(0);
+        org.bukkit.util.Vector to = from.toVector().subtract(victim.getLocation().toVector()).setY(0);
+        if (face.lengthSquared() < 1e-6 || to.lengthSquared() < 1e-6) return false;
+        return face.normalize().dot(to.normalize()) <= -0.5;
+    }
+
+    /** 1.6.0: viewer 가 target 을 바라보고 있는지 (시선과 target 사이 각도가 deg 이하, 벽에 가리면 아님) */
+    public static boolean looksAt(LivingEntity viewer, Location target, double deg) {
+        Location eye = viewer.getEyeLocation();
+        org.bukkit.util.Vector to = target.toVector().subtract(eye.toVector());
+        double len = to.length();
+        if (len < 0.01) return true;
+        if (to.normalize().dot(eye.getDirection().normalize()) < Math.cos(Math.toRadians(deg))) return false;
+        return eye.getWorld().rayTraceBlocks(eye, to, len, FluidCollisionMode.NEVER, true) == null;
     }
 
     /** 바라보는 상대 (벽은 통과하지 않음). clicked 가 있으면 그 상대. 없으면 null */
@@ -209,7 +281,8 @@ public abstract class Ability {
 
     /** 1.4.1: 기술로 적을 밀거나 띄우거나 끌어당김. 무통증(넉백 저항 100%)인 적 플레이어는 움직이지 않음 */
     protected static boolean shove(Player p, org.bukkit.entity.Entity t, org.bukkit.util.Vector v) {
-        if (t != p && (Painless.immune(t) || Warden.immune(t) )) return false; // 1.5.0: 워든도 넉백 저항 100%
+        if (t != p && (Painless.immune(t) || Warden.immune(t) )) return false;
+        if (t != p && t instanceof LivingEntity l && Fx.factor(l, "knock") <= 0) return false; // 1.6.0: 탈로스 등 // 1.5.0: 워든도 넉백 저항 100%
         t.setVelocity(v);
         return true;
     }
@@ -277,7 +350,7 @@ public abstract class Ability {
     protected static double maxHealth(Player p) { return p.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue(); }
 
     protected static void heal(Player p, double amount) {
-        if (!p.isDead()) p.setHealth(Math.min(maxHealth(p), p.getHealth() + amount));
+        if (!p.isDead() && !Fx.noHeal(p)) p.setHealth(Math.min(maxHealth(p), p.getHealth() + amount)); // 1.6.0: 하데스 명계·에인헤랴르는 회복 불가
     }
 
     protected static void effect(LivingEntity t, PotionEffectType type, double sec, int level) {

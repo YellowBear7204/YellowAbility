@@ -33,7 +33,9 @@ public final class Attrs {
     public static void strip(LivingEntity e) {
         String ns = new NamespacedKey(YellowAbility.get(), "x").getNamespace();
         for (Attribute at : new Attribute[]{Attribute.GENERIC_MAX_HEALTH, Attribute.GENERIC_KNOCKBACK_RESISTANCE, Attribute.GENERIC_EXPLOSION_KNOCKBACK_RESISTANCE, Attribute.GENERIC_JUMP_STRENGTH,
-                Attribute.GENERIC_SCALE, Attribute.GENERIC_MOVEMENT_SPEED, Attribute.GENERIC_ATTACK_SPEED}) {
+                Attribute.GENERIC_SCALE, Attribute.GENERIC_MOVEMENT_SPEED, Attribute.GENERIC_ATTACK_SPEED,
+                Attribute.GENERIC_ARMOR, Attribute.GENERIC_ARMOR_TOUGHNESS, Attribute.GENERIC_ATTACK_DAMAGE, Attribute.PLAYER_ENTITY_INTERACTION_RANGE, Attribute.GENERIC_GRAVITY,
+                Attribute.GENERIC_SAFE_FALL_DISTANCE, Attribute.GENERIC_FALL_DAMAGE_MULTIPLIER, Attribute.PLAYER_SNEAKING_SPEED, Attribute.GENERIC_STEP_HEIGHT, Attribute.GENERIC_MAX_ABSORPTION}) {
             AttributeInstance in = e.getAttribute(at);
             if (in == null) continue;
             for (AttributeModifier m : new ArrayList<>(in.getModifiers())) if (ns.equals(m.getKey().getNamespace())) in.removeModifier(m);

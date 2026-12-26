@@ -1,5 +1,6 @@
 # YellowAbility 설정 (1.21.1 Spigot/Paper)
 # 시간 단위는 모두 초
+이름버전: 160            # 저장 파일 이름 버전 (손대지 마세요)
 
 추첨:
   확정대기시간: 180      # 이 시간 안에 예/아니오를 안 누르면 자동 확정 (30~600, /ya confirmtime)
@@ -222,6 +223,240 @@
   glutton: ""      # F 대식가
   pathfinder: ""      # F 길잡이
   swimmer: ""      # F 수영 선수
+  # 1.6.0 새 능력
+  odin: ""        # GOD 오딘
+  ra: ""          # GOD 라
+  hades: ""       # GOD 하데스
+  wukong: ""      # GOD 손오공
+  yama: ""        # GOD 염라대왕
+  ragnarok: ""    # GOD 라그나로크
+  anubis: ""      # GOD 아누비스
+  gravitylord: "" # GOD 중력 지배자
+  jormungandr: "" # GOD 요르문간드
+  kali: ""        # GOD 칼리
+  nyx: ""         # GOD 닉스
+  thanatos: ""    # GOD 타나토스
+  nidhogg: ""     # GOD 니드호그
+  hel: ""         # GOD 헬
+  tezcatlipoca: "" # GOD 테스카틀리포카
+  nuke: ""        # GOD 핵 공격
+  savepoint: ""   # GOD 세이브 포인트
+  bloodmoon: ""   # GOD 핏빛 달
+  libra: ""       # GOD 천칭
+  apep: ""        # GOD 아펩
+  jadeemperor: "" # GOD 옥황상제
+  foresight: ""   # GOD 예지
+  parallelworld: "" # GOD 평행세계
+  thor: ""        # L 토르
+  loki: ""        # L 로키
+  gumiho: ""      # L 구미호
+  baekho: ""      # L 백호
+  susanoo: ""     # L 스사노오
+  medusa: ""      # L 메두사
+  sphinx: ""      # L 스핑크스
+  gianthand: ""   # L 거인의 손
+  overclock: ""   # L 과부하
+  achilles: ""    # L 아킬레우스
+  siren: ""       # L 세이렌
+  hypnos: ""      # L 히프노스
+  nemesis: ""     # L 네메시스
+  merlin: ""      # L 멀린
+  cuchulainn: ""  # L 쿠훌린
+  genie: ""       # L 지니
+  jeoseung: ""    # L 저승사자
+  imugi: ""       # L 이무기
+  arthur: ""      # L 아서 왕
+  freyja: ""      # L 프레이야
+  hydra: ""       # L 히드라
+  faust: ""       # L 파우스트
+  einherjar: ""   # L 에인헤랴르
+  baldur: ""      # L 발두르
+  quetzalcoatl: "" # L 케찰코아틀
+  dangun: ""      # L 단군
+  hyeonmu: ""     # L 현무
+  doppelganger: "" # L 도플갱어
+  decisiveblow: "" # L 일격필살
+  midas: ""       # SS 미다스
+  horus: ""       # SS 호루스
+  heimdall: ""    # SS 헤임달
+  tyr: ""         # SS 티르
+  osiris: ""      # SS 오시리스
+  timethief: ""   # SS 시간 도둑
+  valkyrie: ""    # SS 발키리
+  cinderella: ""  # SS 신데렐라
+  zhuge: ""       # SS 제갈량
+  orochi: ""      # SS 야마타노오로치
+  nike: ""        # SS 니케
+  giantslayer: "" # SS 거인 사냥꾼
+  puppeteer: ""   # SS 꼭두각시술사
+  lavafield: ""   # SS 용암 지대
+  glasscannon: "" # SS 유리 대포
+  bountyhunter: "" # SS 현상금 사냥꾼
+  immunity: ""    # SS 면역
+  cursedblade: "" # SS 저주받은 검
+  perseus: ""     # SS 페르세우스
+  atlas: ""       # SS 아틀라스
+  janus: ""       # SS 야누스
+  helios: ""      # SS 헬리오스
+  inversion: ""   # SS 반전
+  stasis: ""      # SS 정지장
+  possession: ""  # SS 빙의
+  daedalus: ""    # SS 다이달로스
+  voodoo: ""      # SS 부두술사
+  redlight: ""    # SS 무궁화 꽃이
+  icarus: ""      # SS 이카로스
+  samjogo: ""     # SS 삼족오
+  timebomb: ""    # S 시한폭탄
+  dokkaebi: ""    # S 도깨비
+  bulgasari: ""   # S 불가사리
+  anchor: ""      # S 닻
+  plaguedoctor: "" # S 역병 의사
+  ghost: ""       # S 유령
+  dullahan: ""    # S 듈라한
+  beowulf: ""     # S 베오울프
+  banshee: ""     # S 밴시
+  cheoyong: ""    # S 처용
+  corpseexplosion: "" # S 시체 폭발
+  spy: ""         # S 스파이
+  lubu: ""        # S 여포
+  sisyphus: ""    # S 시시포스
+  chainlightning: "" # S 연쇄 번개
+  guillotine: ""  # S 단두대
+  ishtar: ""      # S 이슈타르
+  troll: ""       # S 트롤
+  talos: ""       # S 탈로스
+  ullr: ""        # S 울르
+  grapplehook: "" # S 갈고리
+  tengu: ""       # S 텐구
+  oni: ""         # S 오니
+  minotaur: ""    # S 미노타우로스
+  griffin: ""     # S 그리폰
+  garuda: ""      # S 가루다
+  leech: ""       # S 거머리
+  pitfall: ""     # S 구덩이
+  grudge: ""      # S 울분
+  heracles: ""    # S 헤라클레스
+  nuwa: ""        # S 여와
+  shiva: ""       # S 시바
+  surtr: ""       # S 수르트
+  fenrir: ""      # S 펜리르
+  prometheus: ""  # S 프로메테우스
+  installment: "" # S 할부
+  pinball: ""     # S 핀볼
+  jangseung: ""   # S 장승
+  jumong: ""      # S 주몽
+  basilisk: ""    # S 바실리스크
+  shrinkray: ""   # S 축소 광선
+  sansin: ""      # A 산신령
+  swamp: ""       # A 늪 (옛 이름 swamp 와 다른 새 능력)
+  avenger: ""     # A 복수자
+  jangsanbeom: "" # A 장산범
+  jester: ""      # A 광대
+  portal: ""      # A 포탈
+  rampart: ""     # A 성벽
+  werewolf: ""    # A 늑대인간
+  robinhood: ""   # A 로빈 후드
+  eodeuksini: ""  # A 어둑시니
+  geuseundae: ""  # A 그슨대
+  jekyll: ""      # A 지킬과 하이드
+  gargoyle: ""    # A 가고일
+  chimera: ""     # A 키메라
+  chameleon: ""   # A 카멜레온
+  momentum: ""    # A 가속
+  scoutarrow: ""  # A 탐지 화살
+  stimpack: ""    # A 전투 자극제
+  manticore: ""   # A 만티코어
+  mimic: ""       # A 미믹
+  gremlin: ""     # A 그렘린
+  ghoul: ""       # A 구울
+  dualwield: ""   # A 쌍검
+  latebloomer: "" # A 대기만성
+  decay: ""       # A 쇠약
+  magnet: ""      # A 자석
+  thunderstep: "" # A 천둥 발걸음
+  swordthrow: ""  # A 검 던지기
+  weaponswap: ""  # A 무기 교체술
+  kraken: ""      # A 크라켄
+  gilgamesh: ""   # A 길가메시
+  seth: ""        # A 세트
+  cerberus: ""    # A 케르베로스
+  hecate: ""      # A 헤카테
+  sekhmet: ""     # A 세크메트
+  yutnori: ""     # A 윷놀이
+  kangtaegong: "" # A 강태공
+  metronome: ""   # A 메트로놈
+  clockwork: ""   # A 태엽 인형
+  moonlady: ""    # A 항아
+  loanshark: ""   # A 사채업자
+  jiangshi: ""    # B 강시
+  sentinel: ""    # B 파수꾼
+  molt: ""        # B 허물벗기
+  shuriken: ""    # B 수리검
+  shieldbearer: "" # B 방패병
+  drummer: ""     # B 북치기
+  icerink: ""     # B 빙판
+  static: ""      # B 정전기
+  turtle: ""      # B 거북이
+  echo: ""        # B 메아리
+  balloon: ""     # B 풍선
+  ungnyeo: ""     # B 웅녀
+  pinocchio: ""   # B 피노키오
+  persephone: ""  # B 페르세포네
+  theseus: ""     # B 테세우스
+  changgwi: ""    # B 창귀
+  mulgwisin: ""   # B 물귀신
+  ojakgyo: ""     # B 오작교
+  jackolantern: "" # B 잭 오 랜턴
+  alibaba: ""     # B 알리바바
+  banana: ""      # B 바나나 껍질
+  roll: ""        # B 구르기
+  flashbang: ""   # B 섬광탄
+  tantalus: ""    # B 탄탈로스
+  leprechaun: ""  # B 레프러콘
+  piercing: ""    # B 관통
+  bloodburst: ""  # B 혈폭
+  hourglass: ""   # B 모래시계
+  ignite: ""      # B 발화
+  pandora: ""     # B 판도라
+  moirai: ""      # B 모이라이
+  asura: ""       # B 아수라
+  firststrike: "" # B 선빵
+  warmup: ""      # B 예열
+  nolbu: ""       # B 놀부
+  shepherdboy: "" # B 양치기 소년
+  exorcist: ""    # B 퇴마사
+  rubberband: ""  # B 고무줄
+  astralbody: ""  # B 유체 이탈
+  heungbu: ""     # B 흥부
+  candle: ""      # C 촛불
+  tracker: ""     # C 추적자 (옛 id tracker 였던 길잡이는 지금 pathfinder)
+  smith: ""       # C 대장장이
+  piggybank: ""   # C 저금통
+  miser: ""       # C 구두쇠
+  bait: ""        # C 미끼
+  peek: ""        # C 엿보기
+  tiptoe: ""      # C 까치발
+  earlybird: ""   # C 아침형 인간
+  riposte: ""     # C 되받아치기
+  lightningrod: "" # C 피뢰침
+  roster: ""      # C 출석부
+  dalgyal: ""     # C 달걀귀신
+  kappa: ""       # C 캇파
+  fryingpan: ""   # C 프라이팬
+  centaur: ""     # C 켄타우로스
+  bastet: ""      # C 바스테트
+  ladder: ""      # C 사다리
+  grit: ""        # C 끈기
+  insomnia: ""    # C 불면증
+  gasmask: ""     # C 방독면
+  shove: ""       # C 밀치기
+  taunt: ""       # C 도발
+  quickhand: ""   # C 잰손
+  meditation: ""  # C 명상
+  umbrella: ""    # C 우산
+  timecapsule: "" # C 타임캡슐
+  moonrabbit: ""  # C 달토끼
+  salamander: ""  # C 살라만더
 
 # 쿨타임·지속시간이 카운트초 이내로 남으면 능력 주인에게 1초마다 알려 줌
 카운트표시: true

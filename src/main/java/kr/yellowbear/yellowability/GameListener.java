@@ -39,7 +39,7 @@ public class GameListener implements Listener {
         if (!game().canHarm(attacker, victim)) e.setCancelled(true);
     }
 
-    static Player attacker(Entity d) {
+    public static Player attacker(Entity d) {
         if (d instanceof Player p) return p;
         if (d instanceof Projectile pr && pr.getShooter() instanceof Player p) return p;
         if (d instanceof TNTPrimed t && t.getSource() instanceof Player p) return p;
@@ -121,6 +121,7 @@ public class GameListener implements Listener {
     public void onFood(FoodLevelChangeEvent e) {
         if (!(e.getEntity() instanceof Player p)) return;
         int fixed = game().fixedFood();
+        if (fixed > 0 && kr.yellowbear.yellowability.ability.Fx.starving(p)) return; // 1.6.0: 허기 재앙 중에는 고정하지 않음
         if (fixed > 0) e.setFoodLevel(fixed); // 먹으면 포화도·음식 효과는 그대로 들어가고 배고픔만 고정
         else if (game().invincible(p) && e.getFoodLevel() < p.getFoodLevel()) e.setCancelled(true); // 무적 중에는 줄지 않음
     }
@@ -216,7 +217,7 @@ public class GameListener implements Listener {
     @EventHandler
     public void onSneak(org.bukkit.event.player.PlayerToggleSneakEvent e) {
         Player p = e.getPlayer();
-        if (!e.isSneaking() || p.getGameMode() != GameMode.SPECTATOR || !game().running() || game().alivePlayers().isEmpty()) return;
+        if (!e.isSneaking() || p.getGameMode() != GameMode.SPECTATOR || kr.yellowbear.yellowability.ability.Ghost.phasing(p) || !game().running() || game().alivePlayers().isEmpty()) return;
         long now = System.currentTimeMillis();
         Long before = lastSneak.put(p.getUniqueId(), now);
         if (before != null && now - before <= 500) { lastSneak.remove(p.getUniqueId()); plugin.menu().openWatch(p, 0); }
@@ -226,7 +227,7 @@ public class GameListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onChatFormat(AsyncPlayerChatEvent e) {
         Player p = e.getPlayer();
-        if (game().running() && p.getGameMode() == GameMode.SPECTATOR) {
+        if (game().running() && p.getGameMode() == GameMode.SPECTATOR && !kr.yellowbear.yellowability.ability.Ghost.phasing(p)) {
             e.setFormat("§7[관전자]%1$s: §f%2$s");
             e.getRecipients().removeIf(q -> q.getGameMode() != GameMode.SPECTATOR); // 콘솔 기록은 그대로 남음
             return;

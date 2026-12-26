@@ -56,7 +56,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             {"/ya yes · /ya 예", "추첨된 능력 확정", ""},
             {"/ya no · /ya 아니오", "재추첨 (1회, 결과는 자동 확정)", ""},
             {"/ya ob [닉] · /ya 관전 [닉]", "다음 게임 추첨에서 빠지기/다시 참가 (닉을 쓰면 다른 사람 빼기/넣기)", "a"},
-            {"/ya info [쪽|능력] · /ya 정보 [쪽|능력]", "전체 능력 목록 (한 쪽에 10개, 능력을 쓰면 하나 자세히)", ""},
+            {"/ya info [등급] [쪽|능력] · /ya 정보 [등급] [쪽|능력]", "전체 능력 목록 (한 쪽에 10개, 등급을 쓰면 그 등급만, 능력을 쓰면 하나 자세히)", ""},
             {"/ya status · /ya 상태", "지금 게임 단계·생존자", ""},
             {"/ya watch [닉] · /ya 관전이동 [닉]", "관전자: 살아 있는 사람 목록 (누르면 그 자리로, Shift 두 번으로도)", ""},
             {"/ya stats [닉] · /ya 기록 [닉]", "플레이어 기록 (참가·우승·킬·어시스트·많이 쓴 능력)", ""},
@@ -172,15 +172,18 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 lines.forEach(s::sendMessage);
             }
             case "info" -> {
-                if (args.length >= 2 && !args[1].matches("\\d{1,3}")) { showInfo(s, rest(args, 1)); break; }
-                List<Ability> list = plugin.abilities().byGrade();
+                kr.yellowbear.yellowability.ability.Grade only = null; int at = 1; // 1.6.0: /ya info <등급> [쪽]
+                if (args.length >= 2) for (kr.yellowbear.yellowability.ability.Grade gr : kr.yellowbear.yellowability.ability.Grade.values()) if (gr.name().equalsIgnoreCase(args[1])) { only = gr; at = 2; }
+                if (only == null && args.length >= 2 && !args[1].matches("\\d{1,3}")) { showInfo(s, rest(args, 1)); break; }
+                List<Ability> list = new ArrayList<>(plugin.abilities().byGrade());
+                if (only != null) { kr.yellowbear.yellowability.ability.Grade og = only; list.removeIf(x -> x.grade != og); }
                 boolean all = !(s instanceof Player); // 콘솔은 한 번에, 플레이어는 채팅이 넘치지 않게 10개씩
-                int pages = all ? 1 : (list.size() + 9) / 10, page = Math.max(1, Math.min(pages, page(args, 1)));
-                Msg.send(s, "§6=== 능력 목록 (" + list.size() + "개)" + (all ? "" : " " + page + "/" + pages + "쪽") + " ===");
+                int pages = all ? 1 : Math.max(1, (list.size() + 9) / 10), page = Math.max(1, Math.min(pages, page(args, at)));
+                Msg.send(s, "§6=== 능력 목록" + (only == null ? "" : " " + only.name() + " 등급") + " (" + list.size() + "개)" + (all ? "" : " " + page + "/" + pages + "쪽") + " ===");
                 for (Ability a : all ? list : list.subList((page - 1) * 10, Math.min(list.size(), page * 10)))
                     s.sendMessage(a.rankText() + " §b" + a.name() + " " + a.tag() + " §c쿨타임: §f" + a.cooldownText() + " §7/ §c지속시간: §f" + a.durationText() + " §7/ §f사용: " + a.usage() + " §7(" + a.id + ")"
                             + (plugin.abilities().isOff(a) ? " §c[금지]" : ""));
-                if (page < pages) s.sendMessage("§7다음 쪽: /ya info " + (page + 1));
+                if (page < pages) s.sendMessage("§7다음 쪽: /ya info " + (only == null ? "" : only.name() + " ") + (page + 1));
             }
             case "status" -> g.info(s);
             case "watch" -> {
@@ -1046,7 +1049,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 case "tpall" -> { if (s.hasPermission("yellowability.admin")) out.add(ko ? "확인" : "confirm"); }
                 case "startpos" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("무작위", "스폰", "지정", "추가", "보기", "삭제", "전부삭제") : List.of("random", "spawn", "points", "add", "list", "remove", "clear")); }
                 case "ban", "unban" -> { if (s.hasPermission("yellowability.admin")) { boolean ban = norm(args[0]).equals("ban"); if (!ban) out.add(ko ? "전체" : "all"); out.add(ko ? "등급" : "grade"); for (Ability a : plugin.abilities().all()) if (plugin.abilities().isOff(a) != ban) out.add(ko ? org.bukkit.ChatColor.stripColor(a.name()).replace(" ", "") : a.id); } }
-                case "info" -> { for (Ability a : plugin.abilities().all()) out.add(ko ? org.bukkit.ChatColor.stripColor(a.name()).replace(" ", "") : a.id); }
+                case "info" -> { for (kr.yellowbear.yellowability.ability.Grade gr : kr.yellowbear.yellowability.ability.Grade.values()) out.add(gr.name()); for (Ability a : plugin.abilities().all()) out.add(ko ? org.bukkit.ChatColor.stripColor(a.name()).replace(" ", "") : a.id); }
                 case "ob" -> { if (s.hasPermission("yellowability.admin")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName())); }
                 case "give" -> Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
                 case "revive" -> { if (s.hasPermission("yellowability.admin")) plugin.game().eliminatedOnline().forEach(p -> out.add(p.getName())); }

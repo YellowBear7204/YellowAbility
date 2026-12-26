@@ -187,6 +187,36 @@ public final class NpcManager implements Listener {
         return true;
     }
 
+    /**
+     * 1.6.0: 몹 body 를 플레이어 as 의 모습으로 보이게 (손오공 분신·헬 망자). 소환 콜백(월드에 넣기 전) 안에서 불러야 처음부터 그 모습.
+     * NPC 를 못 쓰는 서버면 false (그대로 몹 모습)
+     */
+    public boolean disguise(Entity body, Player as, String shown) {
+        if (!ready()) return false;
+        try {
+            String value = null, sig = null;
+            if (as != null) {
+                com.mojang.authlib.GameProfile g = (com.mojang.authlib.GameProfile) as.getClass().getMethod("getProfile").invoke(as);
+                for (com.mojang.authlib.properties.Property t : g.getProperties().get("textures")) { value = prop(t, "value"); sig = prop(t, "signature"); break; }
+            }
+            UUID id = value == null ? NpcPackets.steveId() : UUID.randomUUID();
+            packets.add(body.getEntityId(), new NpcPackets.Look(id, NpcPackets.profile(id, shown.length() > NAME_MAX ? shown.substring(0, NAME_MAX) : shown, value, sig)));
+            return true;
+        } catch (Throwable e) { return false; }
+    }
+
+    /** 1.6.0: 몹을 지운 뒤 모습 등록도 뺌 */
+    public void undisguise(Entity body) {
+        if (!ready()) return;
+        int id = body.getEntityId();
+        Bukkit.getScheduler().runTaskLater(plugin, () -> packets.remove(id), 5L);
+    }
+
+    private static String prop(Object p, String name) throws Exception {
+        try { return (String) p.getClass().getMethod(name).invoke(p); }
+        catch (NoSuchMethodException e) { return (String) p.getClass().getMethod("get" + Character.toUpperCase(name.charAt(0)) + name.substring(1)).invoke(p); }
+    }
+
     public boolean remove(Npc n) {
         if (npcs.remove(n.name().toLowerCase(Locale.ROOT)) == null) return false;
         Villager v = body(n);
