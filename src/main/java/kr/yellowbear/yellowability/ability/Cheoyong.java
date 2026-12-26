@@ -21,7 +21,7 @@ public class Cheoyong extends Ability {
     private static boolean resisting;
 
     public Cheoyong() {
-        super("cheoyong", "처용", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 35, 0,
+        super("cheoyong", "처용", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 35, 0,
                 "내게 걸린 나쁜 효과를 가장 가까운 적에게 모두 옮김 (15칸 안)\n- 이후 10초 동안 나쁜 효과에 걸리지 않음",
                 null);
     }

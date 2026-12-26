@@ -28,7 +28,7 @@ public class Tengu extends Ability {
     private static boolean listening;
 
     public Tengu() {
-        super("tengu", "텐구", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 20, SEC,
+        super("tengu", "텐구", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 20, SEC,
                 "2초 동안 부채 바람으로 앞에서 날아오는 투사체를 쏜 사람에게 되돌려 보냄",
                 "공중에서 한 번 더 점프");
     }

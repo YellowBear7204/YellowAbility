@@ -26,7 +26,7 @@ public class Wukong extends Ability {
     private static boolean listening;
 
     public Wukong() {
-        super("wukong", "손오공", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 75, SEC,
+        super("wukong", "손오공", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 75, SEC,
                 "나와 똑같이 생긴 분신 3체를 부름 (10초 동안)\n- 분신: 가장 가까운 적을 쫓아가 때림 (피해 4)\n- 분신은 한 대 맞으면 연기와 함께 사라짐",
                 "낙하 피해 없음 + 근접 공격 거리 +1칸 (여의봉)");
     }

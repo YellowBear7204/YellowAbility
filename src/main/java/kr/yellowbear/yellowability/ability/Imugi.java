@@ -18,7 +18,7 @@ public class Imugi extends Ability {
     private final Map<UUID, Integer> kills = new HashMap<>();
 
     public Imugi() {
-        super("imugi", "이무기", Grade.L, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("imugi", "이무기", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "플레이어를 3명 처치하면 용이 됨\n- 용이 되기 전: 근접 피해 -1\n- 용이 된 뒤: 최대 체력 +10, 근접 피해 +3, 화염 피해 없음\n- 전체 알림: \"(닉네임)님이 용이 되어 승천했습니다.\"", SAME);
     }
 

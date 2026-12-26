@@ -11,7 +11,7 @@ public class Insomnia extends Ability {
     private static boolean resisting;
 
     public Insomnia() {
-        super("insomnia", "불면증", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("insomnia", "불면증", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "실명·멀미·어둠에 걸리지 않음\n- 잠드는 능력 효과도 받지 않음", SAME);
     }
 

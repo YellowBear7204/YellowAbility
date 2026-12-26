@@ -16,7 +16,7 @@ public class Rampart extends Ability {
     static final int RANGE = 10, SEC = 6;
 
     public Rampart() {
-        super("rampart", "성벽", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 25, SEC,
+        super("rampart", "성벽", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 25, SEC,
                 "바라보는 곳에 돌벽을 세움 (최대 " + RANGE + "칸, 폭 5 × 높이 3, 6초 동안)\n- 빈 칸에만 생기고, 끝나면 사라짐\n- 벽은 부술 수 없음",
                 null);
     }

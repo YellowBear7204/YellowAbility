@@ -642,7 +642,8 @@ public class ArenaManager {
     }
 
     private boolean guarded(org.bukkit.entity.Player p) {
-        return plugin.game().fighting(p) && p.getGameMode() != org.bukkit.GameMode.SPECTATOR && p.getGameMode() != org.bukkit.GameMode.CREATIVE;
+        return plugin.game().fighting(p) && p.getGameMode() != org.bukkit.GameMode.SPECTATOR && p.getGameMode() != org.bukkit.GameMode.CREATIVE
+                && !kr.yellowbear.yellowability.ability.Reaper.dueling(p); // 1.6.1: 사신 결투장(80칸 위)에 있는 동안은 자기장 피해·이동 없음
     }
 
     /** 자기장 밖이면 true (게임 중 경기장 월드에서만) */
@@ -685,7 +686,7 @@ public class ArenaManager {
             double d = edge(x, z);
             // 1.1.1: 월드보더는 2칸 이상, 직접 만든 자기장(빨간 유리 벽)은 1칸 이상 밖이면 피해 + 가장 가까운 안쪽으로 이동. 그보다 가까우면 이동 없이 피해 + 안쪽으로 밀치기
             double hurt = plugin.getConfig().getDouble("경기장.자기장피해", 2.0); // 1.3.1: 설정으로 (기본 2)
-            if (d <= -(v != null ? GLASS_OUT : FAR_OUT)) { zoneHurt(p, hurt); p.teleport(safeAt(x, z, l)); outCount.remove(id); continue; }
+            if (d <= -(v != null ? GLASS_OUT : FAR_OUT)) { zoneHurt(p, hurt); kr.yellowbear.yellowability.ability.Fx.systemTeleport(p, safeAt(x, z, l)); outCount.remove(id); continue; }
             if (!slow) continue;
             if (d > 0.35) { outCount.remove(id); continue; }
             zoneHurt(p, hurt); // 1.4.1: 0.5초마다 → 간격(기본 1.5초)마다

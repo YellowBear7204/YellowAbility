@@ -32,7 +32,7 @@ public class Possession extends Ability {
         Fx.safe(p, SEC + 0.2);
         Fx.disarm(p, SEC);
         p.setCollidable(false);
-        for (Player v : Bukkit.getOnlinePlayers()) if (v != p) v.hidePlayer(plugin(), p);
+        Vis.hideAll(p, "possession"); // 1.6.1: 숨김은 Vis 에서 함께 셈 (관전자에게는 보임)
         p.getWorld().spawnParticle(Particle.SOUL, p.getLocation().add(0, 1, 0), 20, 0.3, 0.6, 0.3, 0.02);
         p.getWorld().playSound(t.getLocation(), Sound.ENTITY_VEX_CHARGE, 1.5f, 0.6f);
         Bukkit.getScheduler().runTaskLater(plugin(), () -> { if (INSIDE.contains(p.getUniqueId())) out(p, null); }, SEC * 20L + 5); // 중간에 끊겨도 나옴
@@ -53,7 +53,7 @@ public class Possession extends Ability {
         if (!INSIDE.remove(p.getUniqueId())) return;
         Fx.unsafe(p);
         p.setCollidable(true);
-        for (Player v : Bukkit.getOnlinePlayers()) if (v != p) v.showPlayer(plugin(), p);
+        Vis.showAll(p, "possession");
         Location at = p.getLocation();
         if (t != null) at = t.getLocation().clone().subtract(t.getLocation().getDirection().setY(0).normalize().multiply(1.2));
         Location to = Fx.free(at);

@@ -14,7 +14,7 @@ public class Cuchulainn extends Ability {
     static final double HURT = 12;
 
     public Cuchulainn() {
-        super("cuchulainn", "쿠훌린", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 50, 0,
+        super("cuchulainn", "쿠훌린", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 50, 0,
                 "바라보는 적에게 반드시 맞는 창을 던짐 (최대 " + RANGE + "칸)\n- 1.5초 뒤 벽이 있어도 돌아서 맞음\n- 피해 12",
                 null);
     }

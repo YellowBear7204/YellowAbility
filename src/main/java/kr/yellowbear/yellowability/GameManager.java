@@ -443,7 +443,7 @@ public class GameManager {
         no.setBold(true);
         if (left > 0) {
             no.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ya no"));
-            no.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text("다른 능력 뽑기, 결과는 자동 확정 (/ya no)")));
+            no.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text(left > 1 ? "다른 능력 뽑기 (/ya no)" : "다른 능력 뽑기, 결과는 자동 확정 (/ya no)")));
         }
         p.spigot().sendMessage(new ComponentBuilder().append(help).append(yes).append(no).create());
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
@@ -475,10 +475,12 @@ public class GameManager {
         rerolls.put(p.getUniqueId(), left - 1);
         Ability old = plugin.abilities().of(p);
         plugin.abilities().assign(p, null == old ? pick(null) : pickExcept(p, old));
-        confirmed.add(p.getUniqueId());
         Msg.send(p, "§e재추첨했어요. §7(남은 기회 " + (left - 1) + "회)");
-        announceConfirm(p);
         plugin.abilities().of(p).describe("새 능력").forEach(p::sendMessage);
+        // 1.6.1: 재추첨 기회가 남아 있으면 다시 고를 수 있음 (/ya reroll 로 정한 횟수만큼). 마지막 재추첨 결과는 바로 확정
+        if (left - 1 > 0) { showDraw(p); return; }
+        confirmed.add(p.getUniqueId());
+        announceConfirm(p);
         checkAllConfirmed();
     }
 
@@ -827,6 +829,7 @@ public class GameManager {
         Location at = plugin.arena().finalPoint(world);
         Msg.titleAll("§6§l최종 구역!", "§f생존자 " + alive.size() + "명을 최종 장소로 모읍니다");
         if (plugin.abilities().find("reaper") instanceof kr.yellowbear.yellowability.ability.Reaper r) r.endAll(); // 1.3.1
+        kr.yellowbear.yellowability.ability.Anchor.untieAll(); // 1.6.1: 닻에 묶인 사람도 풀고 옮김
         long until = System.currentTimeMillis() + FINAL_SAFE * 1000L;
         int i = 0;
         for (UUID id : alive) {
@@ -836,7 +839,7 @@ public class GameManager {
             Location l = at.clone().add(Math.cos(ang) * 4, 0, Math.sin(ang) * 4);
             l.setY(standY(l, at.getBlockY()));
             l.setDirection(at.toVector().subtract(l.toVector()));
-            p.teleport(l);
+            kr.yellowbear.yellowability.ability.Fx.systemTeleport(p, l);
             finalSafe.put(id, until);
             p.setFireTicks(0);
         }
@@ -986,7 +989,7 @@ public class GameManager {
         plugin.axes().apply(p);
         attackDelay(p);
         if (fixedFood() > 0) p.setFoodLevel(fixedFood());
-        p.teleport(safeInside());
+        kr.yellowbear.yellowability.ability.Fx.systemTeleport(p, safeInside());
         Msg.all("§a" + p.getName() + "§f님이 부활했어요! §7(능력: " + a.name() + ", 남은 인원수 " + alive.size() + "명)");
     }
 
@@ -1018,7 +1021,7 @@ public class GameManager {
         plugin.axes().apply(p);
         attackDelay(p);
         if (fixedFood() > 0) p.setFoodLevel(fixedFood());
-        p.teleport(safeInside());
+        kr.yellowbear.yellowability.ability.Fx.systemTeleport(p, safeInside());
         if (state == State.BATTLE) finalSafe.put(id, System.currentTimeMillis() + FINAL_SAFE * 1000L);
         Msg.send(p, "§a게임에 중간 참가했어요! §f능력: §b" + a.name() + "§f(" + a.rankText() + "§f) §7(/ya help 로 설명)");
         Msg.all("§a" + p.getName() + "§f님이 게임에 중간 참가했어요!" + (teamMode ? " " + TEAM_COLORS[team.get(id)] + gameTeamNames[team.get(id)] + "팀" : "") + " §7(" + FINAL_SAFE + "초 무적, 남은 인원수 " + alive.size() + "명)");
@@ -1287,7 +1290,7 @@ public class GameManager {
         if (!running()) { Msg.send(s, "§7진행 중인 게임이 없어요."); return; }
         StringBuilder sb = new StringBuilder();
         for (UUID id : alive) sb.append(names.get(id)).append(away.contains(id) ? "(접속 끊김)" : "").append(" ");
-        Msg.send(s, "§f단계: §e" + state + " §f모드: §e" + (teamMode ? "팀전" : "개인전") + " §f생존: §e" + alive.size()
+        Msg.send(s, "§f단계: §e" + MenuGui.stateKo(state) + " §f모드: §e" + (teamMode ? "팀전" : "개인전") + " §f생존: §e" + alive.size()
                 + "명 §7" + sb.toString().trim());
         Msg.send(s, "§f자기장 기준: §e" + plugin.arena().baseText(world));
     }

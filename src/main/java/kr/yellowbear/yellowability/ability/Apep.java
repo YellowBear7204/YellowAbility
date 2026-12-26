@@ -79,7 +79,7 @@ public class Apep extends Ability {
             if (t.getWorld() != p.getWorld() || t.getLocation().distanceSquared(in) > 0.01) t.teleport(in);
             t.setFallDistance(0);
             return true;
-        });
+        }, () -> { if (INSIDE.containsKey(t.getUniqueId()) && t.isValid()) spit(t, p.isValid() && !p.isDead() ? p : null); }); // 1.6.1: 내가 죽거나 능력을 잃으면 바로 뱉음
         return true;
     }
 
@@ -99,7 +99,7 @@ public class Apep extends Ability {
     }
 
     private void hide(LivingEntity t, boolean hide) {
-        if (t instanceof Player q) { for (Player v : Bukkit.getOnlinePlayers()) if (v != q) { if (hide) v.hidePlayer(plugin(), q); else v.showPlayer(plugin(), q); } }
+        if (t instanceof Player q) { if (hide) Vis.hideAll(q, "apep"); else Vis.showAll(q, "apep"); } // 1.6.1: 숨김은 Vis 에서 함께 셈 (관전자·새로 들어온 사람 포함)
         else t.setInvisible(hide);
     }
 
@@ -115,7 +115,7 @@ public class Apep extends Ability {
         @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
         public void onDrop(PlayerDropItemEvent e) { if (inside(e.getPlayer())) e.setCancelled(true); }
         @EventHandler
-        public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { for (UUID u : INSIDE.keySet()) if (Bukkit.getPlayer(u) instanceof Player q) e.getPlayer().hidePlayer(plugin(), q); }
+        public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { } // 1.6.1: Vis 가 처리
         @EventHandler
         public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
             if (inside(e.getPlayer())) spit(e.getPlayer(), null);

@@ -24,6 +24,7 @@ public class Libra extends Ability {
         for (Player q : p.getWorld().getPlayers()) {
             if (q.isDead() || q.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
             if (plugin().game().running() && !plugin().game().isAlive(q)) continue;
+            if ((q != p && plugin().game().invincible(q))) continue; // 1.6.1: 무적 시간인 사람은 빠짐
             l.add(q);
         }
         return l;

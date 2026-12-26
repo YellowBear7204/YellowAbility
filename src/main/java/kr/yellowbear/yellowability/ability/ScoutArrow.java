@@ -25,7 +25,7 @@ public class ScoutArrow extends Ability {
     private static boolean listening;
 
     public ScoutArrow() {
-        super("scoutarrow", "탐지 화살", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 25, 0,
+        super("scoutarrow", "탐지 화살", Grade.B, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 25, 0,
                 "다음 화살이 탐지 화살이 됨\n- 화살이 박힌 곳 12칸 안의 적: 발광 6초",
                 null);
     }

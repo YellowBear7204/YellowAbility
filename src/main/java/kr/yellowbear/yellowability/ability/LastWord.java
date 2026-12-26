@@ -20,6 +20,7 @@ public class LastWord extends Ability {
 
     @Override
     public void onFatal(Player p, EntityDamageEvent e) {
+        if (e.isCancelled()) return; // 1.6.1: 다른 능력(세이브 포인트 등)이 이미 살렸으면 터지지 않음
         var inv = p.getInventory();
         if (inv.getItemInMainHand().getType() == Material.TOTEM_OF_UNDYING || inv.getItemInOffHand().getType() == Material.TOTEM_OF_UNDYING) return; // 토템으로 살아남음
         org.bukkit.Location c = p.getLocation().add(0, 1, 0);
@@ -43,6 +44,7 @@ public class LastWord extends Ability {
             game.holdWin(p.getUniqueId());
             org.bukkit.Bukkit.getScheduler().runTaskLater(plugin(), () -> game.releaseWin(p.getUniqueId()), 2L);
         }
+        // 1.6.1: 자폭끼리 만나도 끝없이 터지지 않음 (AbilityListener.onFatal 이 같은 사람의 죽음 처리에 다시 들어오지 않음)
         for (LivingEntity t : enemies(p, R)) hurt(p, t, damageAt(t.getLocation().distance(p.getLocation()))); // 처치는 자폭 능력자에게
         MeteorFire.crater(p.getLocation(), R, DEPTH, 1, LastWord::dropOf); // 1.2.1: 운석처럼 그릇 모양 구덩이 (반지름 8칸, 가운데 깊이 5칸), 부서진 블록은 아이템으로
     }

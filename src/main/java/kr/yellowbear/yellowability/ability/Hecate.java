@@ -9,7 +9,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 /** 헤카테 (A, 1.6.0): 철괴 우클릭 = 바라보는 적(12칸)에게 6초 동안 저주, 방어구 효과 30% 감소 */
 public class Hecate extends Ability {
     public Hecate() {
-        super("hecate", "헤카테", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, 6,
+        super("hecate", "헤카테", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, 6,
                 "바라보는 적에게 저주를 검 (최대 12칸, 6초 동안)\n- 대상의 방어구 효과가 30% 줄어듦",
                 null);
     }

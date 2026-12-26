@@ -194,7 +194,7 @@ public class GameListener implements Listener {
         plugin.abilities().refresh(e.getPlayer()); game().onJoin(e.getPlayer()); game().attackDelay(e.getPlayer()); plugin.axes().apply(e.getPlayer()); }
 
     /** 순간이동(능력·엔더 진주·후렴과 등) 도착지가 자기장 밖이면 가장 가까운 안쪽으로 */
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) // 1.6.1: 닻·사신 결투장(HIGH)이 바뀐 도착지로 검사하도록 먼저
     public void onTeleportZone(org.bukkit.event.player.PlayerTeleportEvent e) {
         plugin.arena().forgetGlass(e.getPlayer());
         Location to = plugin.arena().keepInside(e.getPlayer(), e.getTo());

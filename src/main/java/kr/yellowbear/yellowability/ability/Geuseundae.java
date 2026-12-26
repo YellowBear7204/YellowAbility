@@ -16,7 +16,7 @@ public class Geuseundae extends Ability {
     private final Map<UUID, Integer> grown = new HashMap<>();
 
     public Geuseundae() {
-        super("geuseundae", "그슨대", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("geuseundae", "그슨대", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "근접 공격에 맞을 때마다 몸이 커짐\n- 맞을 때마다 몸 크기 +4%, 최대 체력 +1 (최대 10번)\n- 커진 몸은 경기 끝까지 유지", SAME);
         Fx.onClear(grown::clear);
     }

@@ -14,7 +14,7 @@ public class Eodeuksini extends Ability {
     private final Map<UUID, Long> seen = new HashMap<>();
 
     public Eodeuksini() {
-        super("eodeuksini", "어둑시니", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("eodeuksini", "어둑시니", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "적이 나를 쳐다볼수록 강해짐\n- 15칸 안의 적이 나를 보고 있으면 1초마다 근접 피해 +1 (최대 +4)\n- 아무도 안 보면 3초 뒤 처음으로", SAME);
     }
 

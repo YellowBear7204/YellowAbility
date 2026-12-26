@@ -12,6 +12,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import kr.yellowbear.yellowability.YellowAbility;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,13 +27,16 @@ public class Anchor extends Ability {
     private static boolean listening;
 
     public Anchor() {
-        super("anchor", "닻", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, SEC,
+        super("anchor", "닻", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, SEC,
                 "바라보는 적을 그 자리에 닻으로 묶음 (최대 " + RANGE + "칸, 5초 동안)\n- 묶인 자리에서 4칸 밖으로 나갈 수 없음 (순간이동도 막힘)",
                 null);
     }
 
     @Override
     public void onGain(Player p) { if (!listening) { listening = true; Bukkit.getPluginManager().registerEvents(new Chain(), plugin()); Fx.onClear(TIED::clear); } }
+
+    /** 1.6.1: 최종 구역으로 옮기기 직전에 모두 풂 */
+    public static void untieAll() { TIED.clear(); }
 
     static Tie tie(org.bukkit.entity.Entity e) { Tie t = TIED.get(e.getUniqueId()); return t != null && t.until() > System.currentTimeMillis() ? t : null; }
 
@@ -70,6 +74,7 @@ public class Anchor extends Ability {
             if (TIED.isEmpty() || e.getTo() == null) return;
             Tie t = tie(e.getPlayer());
             if (t == null || t.at().getWorld() != e.getTo().getWorld()) return;
+            if (YellowAbility.get().arena().outside(e.getFrom())) return; // 1.6.1: 자기장 밖에 있으면 안쪽으로 걸어 돌아갈 수 있게
             double dx = e.getTo().getX() - t.at().getX(), dz = e.getTo().getZ() - t.at().getZ();
             if (dx * dx + dz * dz <= R * R) return;
             Location back = e.getFrom().clone();
@@ -81,6 +86,8 @@ public class Anchor extends Ability {
         @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
         public void onTeleport(PlayerTeleportEvent e) {
             if (TIED.isEmpty() || e.getTo() == null) return;
+            // 1.6.1: 최종 구역·자기장·부활·관리자 이동(/tp 포함)은 막지 않음
+            if (Fx.systemTeleporting() || e.getCause() == PlayerTeleportEvent.TeleportCause.COMMAND) { TIED.remove(e.getPlayer().getUniqueId()); return; } // 옮겨지면 닻이 풀림 (새 자리에 묶여 못 움직이지 않게)
             Tie t = tie(e.getPlayer());
             if (t == null || t.at().getWorld() != e.getTo().getWorld()) return;
             double dx = e.getTo().getX() - t.at().getX(), dz = e.getTo().getZ() - t.at().getZ();

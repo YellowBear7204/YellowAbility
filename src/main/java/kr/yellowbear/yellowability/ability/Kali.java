@@ -14,7 +14,7 @@ public class Kali extends Ability {
     static final double R = 15, LOW = 6;
 
     public Kali() {
-        super("kali", "칼리", Grade.GOD, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 80, 0,
+        super("kali", "칼리", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 80, 0,
                 "15칸 안에서 체력 6 이하인 적을 모두 처형함\n- 방어구·흡수 체력 무시\n- 처형할 적이 없으면 쓸 수 없음 (쿨타임 안 돎)",
                 "플레이어를 처치하면 체력 4 회복");
     }

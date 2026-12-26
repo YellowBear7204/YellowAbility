@@ -18,13 +18,14 @@ public class Phoenix extends Ability {
         super("phoenix", "불사조", Grade.L, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "죽을 때 체력 10으로 되살아남 (경기마다 1번)\n- 불꽃이 주변 5칸으로 퍼짐\n- 맞은 적: 피해 8 + 불 5초",
                 "재생 I이 항상 걸려 있음\n- 낙하 피해와 불 피해(불·불붙음·용암)를 받지 않음\n- 길동무의 능력에 당하지 않음");
+        Fx.onClear(used::clear);
     }
 
     private final Set<UUID> used = new HashSet<>();
 
     @Override
     public void onFatal(Player p, EntityDamageEvent e) {
-        if (!used.add(p.getUniqueId())) return;
+        if (e.isCancelled() || !used.add(p.getUniqueId())) return; // 1.6.1: 다른 능력이 이미 살렸으면 횟수를 쓰지 않음
         e.setCancelled(true);
         p.setHealth(Math.min(maxHealth(p), 10));
         p.setFireTicks(0);
@@ -65,5 +66,5 @@ public class Phoenix extends Ability {
     }
 
     @Override
-    public void forget(UUID u) { super.forget(u); used.remove(u); }
+    public void forget(UUID u) { super.forget(u); } // 1.6.1: 경기마다 한 사람 1번 (도플갱어로 다시 베껴도). 경기 끝에만 비움
 }

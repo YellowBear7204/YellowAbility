@@ -25,7 +25,7 @@ public class Hades extends Ability {
     private final Map<UUID, Integer> kills = new HashMap<>();
 
     public Hades() {
-        super("hades", "하데스", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 90, SEC,
+        super("hades", "하데스", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 90, SEC,
                 "내 주변 8칸을 명계로 만듦 (8초 동안, 자리에 고정)\n- 안의 적: 시듦 II + 어떤 방법으로도 체력 회복 불가",
                 "플레이어를 처치할 때마다 최대 체력 +2 (최대 +10)");
     }

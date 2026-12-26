@@ -273,6 +273,8 @@ public class AbilityManager {
     public static final int NAME_VERSION = 160;
     /** 1.6.0: 예전 버전에서 다른 능력이 쓰던 id 를 새 능력이 다시 씀 (swamp = 1.1.0까지 늪, tracker = 1.3.x까지 추적자→길잡이). 1.6.0 이 처음 켜질 때 옛 설정·기록을 새 능력과 섞이지 않게 떼어 냄 */
     public static final List<String> REUSED = List.of("swamp", "tracker");
+    /** 1.6.1: 위 옛 능력의 한글 이름 */
+    public static final List<String> REUSED_KO = List.of("늪", "추적자");
 
     /** 옛 이름이면 지금 id, 아니면 그대로 */
     public static String renamed(String s) {
@@ -290,9 +292,9 @@ public class AbilityManager {
         boolean changed = true;
         c.set("이름버전", NAME_VERSION);
         if (ver >= 140) { reuse160(c); plugin.saveConfig(); return; } // 1.6.0: 1.4.0 옮기기는 이미 끝남
-        reuse160(c);
+        // 1.6.1: 옛 이름 옮기기(tracker → pathfinder 등)를 먼저 하고, 남은 옛 swamp·tracker 를 그다음에 뗌
         List<String> off = c.getStringList("능력끄기"), now = new ArrayList<>();
-        for (String s : off) { String n = renamed(s); if (!now.contains(n)) now.add(n); }
+        for (String s : off) { String n = "추적자".equals(s.replace(" ", "")) ? "pathfinder" : renamed(s); if (!now.contains(n)) now.add(n); } // 1.3.x 의 추적자 = 지금 길잡이
         if (!now.equals(off)) { c.set("능력끄기", now); changed = true; }
         for (Map.Entry<String, String> e : RENAMED.entrySet()) {
             String from = "능력표시이름." + e.getKey(), to = "능력표시이름." + e.getValue();
@@ -303,13 +305,15 @@ public class AbilityManager {
             else if (!c.contains(to, true)) c.set(to, "");
             changed = true;
         }
+        reuse160(c);
         if (changed) plugin.saveConfig();
     }
 
     /** 1.6.0: 옛 swamp·tracker 의 금지·표시 이름을 새 늪·추적자에 쓰지 않음 */
     private static void reuse160(org.bukkit.configuration.file.FileConfiguration c) {
         List<String> off = new ArrayList<>(c.getStringList("능력끄기"));
-        if (off.removeIf(s -> REUSED.contains(s.toLowerCase(Locale.ROOT)))) c.set("능력끄기", off);
+        // 1.6.1: 옛 한글 이름(늪 = 1.1.0까지의 늪, 추적자 = 1.3.x 의 추적자)도 뗌
+        if (off.removeIf(s -> REUSED.contains(s.toLowerCase(Locale.ROOT)) || REUSED_KO.contains(s.replace(" ", "")))) c.set("능력끄기", off);
         for (String id : REUSED) if (c.contains("능력표시이름." + id, true)) c.set("능력표시이름." + id, "");
     }
 

@@ -11,7 +11,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 /** 프라이팬 (C, 1.6.0): 등 뒤(뒤쪽 120°)에서 날아온 화살에 피해를 받지 않음 */
 public class FryingPan extends Ability {
     public FryingPan() {
-        super("fryingpan", "프라이팬", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("fryingpan", "프라이팬", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "등 뒤에서 날아온 화살에 피해를 받지 않음", SAME);
     }
 

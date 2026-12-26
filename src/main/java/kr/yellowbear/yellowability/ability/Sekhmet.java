@@ -15,7 +15,7 @@ public class Sekhmet extends Ability {
     private final Map<UUID, Double> rage = new HashMap<>();
 
     public Sekhmet() {
-        super("sekhmet", "세크메트", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, SEC,
+        super("sekhmet", "세크메트", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, SEC,
                 "6초 동안 때릴수록 사나워짐\n- 근접 타격마다 피해 +0.5씩 쌓임 (최대 +3)\n- 끝나면 처음으로",
                 null);
     }

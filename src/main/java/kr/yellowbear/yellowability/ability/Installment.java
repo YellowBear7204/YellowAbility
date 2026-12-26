@@ -18,7 +18,7 @@ public class Installment extends Ability {
     private boolean listening;
 
     public Installment() {
-        super("installment", "할부", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("installment", "할부", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "받는 피해의 절반을 4초에 걸쳐 나눠 받음\n- 절반은 바로 받음\n- 플레이어를 처치하면 남은 피해가 사라짐\n- 공허·/kill 피해는 나누지 않음", SAME);
         Fx.onClear(() -> { bills.clear(); lastBy.clear(); });
     }

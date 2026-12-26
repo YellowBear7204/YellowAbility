@@ -20,7 +20,7 @@ public class Portal extends Ability {
     private final Map<UUID, Gate> open = new HashMap<>();
 
     public Portal() {
-        super("portal", "포탈", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 45, SEC,
+        super("portal", "포탈", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 45, SEC,
                 "서 있는 곳에 입구, 다음에 서 있는 곳에 출구를 엶 (40칸 안)\n- 20초 동안 누구나 양쪽으로 오갈 수 있음\n- 한 사람은 2초에 1번만 통과",
                 null);
     }

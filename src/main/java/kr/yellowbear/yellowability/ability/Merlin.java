@@ -75,7 +75,7 @@ public class Merlin extends Ability {
     }
 
     private void hide(LivingEntity t, boolean hide) {
-        if (t instanceof Player q) { for (Player v : Bukkit.getOnlinePlayers()) if (v != q) { if (hide) v.hidePlayer(plugin(), q); else v.showPlayer(plugin(), q); } }
+        if (t instanceof Player q) { if (hide) Vis.hideAll(q, "merlin"); else Vis.showAll(q, "merlin"); } // 1.6.1: 숨김은 Vis 에서 함께 셈
         else t.setInvisible(hide);
     }
 
@@ -99,6 +99,6 @@ public class Merlin extends Ability {
         }
 
         @EventHandler
-        public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { for (UUID u : SHEEP.values()) if (Bukkit.getPlayer(u) instanceof Player q) e.getPlayer().hidePlayer(plugin(), q); }
+        public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { } // 1.6.1: Vis 가 처리
     }
 }

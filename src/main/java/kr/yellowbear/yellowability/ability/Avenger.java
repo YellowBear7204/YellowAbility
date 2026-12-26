@@ -17,7 +17,7 @@ public class Avenger extends Ability {
     private final Map<UUID, UUID> foe = new HashMap<>();
 
     public Avenger() {
-        super("avenger", "복수자", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("avenger", "복수자", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "나를 마지막으로 때린 플레이어에게 주는 피해 +3\n- 그 플레이어는 10초 동안 발광으로 보임 (나에게만)\n- 다른 플레이어에게 맞으면 대상이 바뀜", SAME);
     }
 

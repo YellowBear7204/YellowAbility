@@ -15,7 +15,7 @@ import java.util.Set;
 /** 시체 폭발 (S, 1.6.0): 철괴 우클릭 = 최근 30초 안에 플레이어나 몹이 죽은 자리를 모두 터뜨림 (40칸 안), 자리마다 반경 4칸 피해 8 */
 public class CorpseExplosion extends Ability {
     public CorpseExplosion() {
-        super("corpseexplosion", "시체 폭발", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
+        super("corpseexplosion", "시체 폭발", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
                 "최근 30초 안에 플레이어나 몹이 죽은 자리를 모두 터뜨림 (40칸 안)\n- 자리마다 반경 4칸 피해 8\n- 죽은 자리가 없으면 쓸 수 없음 (쿨타임 안 돎)",
                 null);
     }

@@ -23,7 +23,7 @@ public class RobinHood extends Ability {
     private final Map<String, Long> last = new HashMap<>();
 
     public RobinHood() {
-        super("robinhood", "로빈 후드", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("robinhood", "로빈 후드", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "화살로 맞힌 적의 좋은 효과를 훔침\n- 흡수 체력과 이로운 물약 효과를 내가 가져옴\n- 같은 적에게는 10초에 1번", SAME);
     }
 

@@ -13,7 +13,7 @@ public class Midas extends Ability {
     static final int RANGE = 12, SEC = 3;
 
     public Midas() {
-        super("midas", "미다스", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 50, SEC,
+        super("midas", "미다스", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 50, SEC,
                 "바라보는 적을 황금 동상으로 만듦 (최대 " + RANGE + "칸, 3초 동안)\n- 대상: 꼼짝 못 하지만 그동안 피해도 받지 않음",
                 "플레이어를 처치하면 황금 사과 1개");
     }

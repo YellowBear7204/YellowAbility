@@ -21,7 +21,7 @@ public class Yama extends Ability {
     private static boolean listening;
 
     public Yama() {
-        super("yama", "염라대왕", Grade.GOD, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 80, 0,
+        super("yama", "염라대왕", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 80, 0,
                 "바라보는 적을 심판함 (최대 " + RANGE + "칸)\n- 피해 = 6 + 그 적이 이번 경기에서 처치한 수 × 4 (최대 20)\n- 방어구를 무시함",
                 "내가 죽으면 처치자에게 시듦 II 10초");
     }

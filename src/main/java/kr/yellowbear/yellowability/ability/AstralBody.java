@@ -35,7 +35,7 @@ public class AstralBody extends Ability {
     private static boolean listening;
 
     public AstralBody() {
-        super("astralbody", "유체 이탈", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 40, SEC,
+        super("astralbody", "유체 이탈", Grade.C, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 40, SEC,
                 "몸을 두고 영혼만 날아다니며 둘러봄 (10초 동안)\n- 몸에서 40칸까지, 벽을 통과함\n- 영혼은 안 보이고 공격·능력 사용 불가\n- 몸이 맞으면 바로 돌아오고 피해를 받음\n- 웅크리면 바로 돌아옴",
                 null);
     }
@@ -59,7 +59,10 @@ public class AstralBody extends Ability {
                 double dmg = d.getDamage();
                 Entity by = src;
                 back(q);
-                Bukkit.getScheduler().runTask(plugin(), () -> { if (q.isOnline() && !q.isDead()) { q.setNoDamageTicks(0); if (by instanceof LivingEntity l) q.damage(dmg, l); else q.damage(dmg); } });
+                Bukkit.getScheduler().runTask(plugin(), () -> { if (q.isOnline() && !q.isDead()) { q.setNoDamageTicks(0);
+                    // 1.6.1: 넘겨받는 피해는 기술 피해로 (흡혈·반사·타격 발동이 한 번 더 일어나지 않게)
+                    if (by instanceof Player bp) Ability.skillHurt(bp, q, dmg, false);
+                    else if (by instanceof LivingEntity l) q.damage(dmg, l); else q.damage(dmg); } });
             }
             @EventHandler
             public void onSneak(PlayerToggleSneakEvent e) { if (e.isSneaking() && BODY.containsKey(e.getPlayer().getUniqueId())) back(e.getPlayer()); }

@@ -470,6 +470,14 @@ public final class Fx implements Listener {
     private static final List<Runnable> CLEAR = new ArrayList<>();
     public static void onClear(Runnable r) { CLEAR.add(r); }
 
+    /** 1.6.1: 경기 진행이 옮기는 순간이동(최종 구역·자기장·부활·관리자). 닻·사신 결투장이 막지 않음 */
+    private static boolean systemTp;
+    public static boolean systemTeleporting() { return systemTp; }
+    public static boolean systemTeleport(org.bukkit.entity.Entity e, Location to) {
+        boolean before = systemTp; systemTp = true;
+        try { return e.teleport(to); } finally { systemTp = before; }
+    }
+
     /** 1.6.0: 블록을 되돌린 뒤 c 근처에서 블록 속에 낀 엔티티를 가장 가까운 빈 곳으로 */
     public static void unstick(Location c, double r) {
         for (Entity e : c.getWorld().getNearbyEntities(c, r + 1, r + 2, r + 1)) {

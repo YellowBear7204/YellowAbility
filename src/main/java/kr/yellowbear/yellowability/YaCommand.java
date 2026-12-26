@@ -20,7 +20,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         a("alist", "목록"); a("info", "정보"); a("stats", "기록"); a("watch", "관전이동"); a("top", "순위"); a("killtop", "킬순위"); a("ban", "금지"); a("unban", "허용"); a("banlist", "금지목록");
         a("status", "상태"); a("give", "부여"); a("ob", "관전");
         a("arena", "경기장"); a("final", "최종장소"); a("border", "자기장"); a("skiptp", "이동생략"); a("bar", "보스바"); a("wait", "대기"); a("teamsize", "팀인원"); a("confirmtime", "확정시간"); a("reload", "리로드");
-        a("ability", "능력", "명령어"); a("menu", "메뉴"); a("absorb", "흡수");
+        a("commands", "명령어"); a("ability", "능력"); a("menu", "메뉴"); a("absorb", "흡수"); a("search", "검색"); // 1.6.1: 명령어 목록 = commands (ability·능력은 숨은 옛 이름)
         a("center", "중심"); a("size", "크기"); a("pos1", "모서리1"); a("pos2", "모서리2"); a("auto", "자동");
         a("reset", "초기화"); a("solo", "개인전"); a("team", "팀전", "팀"); a("elimination", "탈락"); a("set", "설정"); a("count", "인원");
         a("mob", "몹"); a("hunger", "배고픔"); a("regen", "자연회복"); a("delay", "딜레이"); a("shield", "방패"); a("sweep", "휩쓸기"); a("snowball", "눈덩이"); a("kit", "무장"); a("level", "레벨"); a("safe", "무적"); a("weapon", "무기"); a("armor", "방어"); a("endtp", "종료이동"); a("version", "버전"); a("save", "저장"); a("load", "불러오기"); a("delete", "삭제", "지우기"); a("scoreboard", "스코어보드"); a("address", "주소"); a("teamcount", "팀개수"); a("keepinv", "인벤세이브"); a("quitsafe", "나가기보호"); a("setspawn", "스폰설정"); a("coords", "좌표"); a("alisthide", "탈락숨김"); a("killlog", "킬로그"); a("durability", "내구도"); a("time", "시간"); a("weather", "날씨"); a("tpall", "티피올"); a("startpos", "시작위치");
@@ -30,7 +30,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         a("npc", "엔피시", "NPC"); // 1.4.0 시험용 NPC
     }
     /** 1.3.1: 영어 별칭 (옛 이름 → 지금 이름) */
-    private static final Map<String, String> EN = Map.of("me", "help", "commands", "ability");
+    private static final Map<String, String> EN = Map.of("me", "help");
 
     /** 메뉴 설명용: 영어 명령어의 한글 이름 (없으면 null) */
     public static String ko(String en) { List<String> k = ALIAS.get(en); return k == null || k.isEmpty() ? null : k.get(0); }
@@ -45,25 +45,36 @@ public class YaCommand implements CommandExecutor, TabCompleter {
     }
 
     /** 관리자 전용 명령어 */
-    private static final List<String> ADMIN = List.of("start", "stop", "ob", "skip", "elimination", "team", "alist", "teamsize", "confirmtime", "ban", "unban", "banlist", "arena", "final", "border", "give", "mob", "hunger", "regen", "version", "scoreboard", "teamcount", "setspawn", "keepinv", "quitsafe", "shield", "kit", "level", "safe", "coords", "alisthide", "killlog", "durability", "endtp", "time", "weather", "tpall", "startpos", "reload", "reroll", "duplicate", "revive", "join", "preset", "npc");
+    private static final List<String> ADMIN = List.of("start", "stop", "ob", "skip", "elimination", "team", "alist", "teamsize", "confirmtime", "ban", "unban", "banlist", "arena", "final", "border", "give", "mob", "hunger", "regen", "version", "scoreboard", "teamcount", "setspawn", "keepinv", "quitsafe", "shield", "kit", "level", "safe", "coords", "alisthide", "killlog", "durability", "endtp", "time", "weather", "tpall", "startpos", "reload", "reroll", "duplicate", "revive", "join", "preset", "npc",
+            "delay", "sweep", "snowball", "weapon", "armor"); // 1.6.1: /ya version <항목> 줄임 (숨김)
+
+    /** 1.6.1: 계속 동작하지만 탭 목록·도움말에서는 뺀 옛 이름 */
+    private static final Set<String> HIDDEN = Set.of("ability", "astats", "teamsize", "teamcount", "delay", "sweep", "snowball", "weapon", "armor", "alisthide");
+
+    private static final String PERM = "yellowability.admin";
+    private static boolean isAdmin(CommandSender s) { return s.hasPermission(PERM); }
 
     /** 도움말 목록: {명령어, 설명, 관리자전용} */
+    /** 1.6.1: 메뉴의 명령어 도움말 화면용 */
+    static String[][] help() { return HELP; }
+
     private static final String[][] HELP = {
-            {"/ya help · /ya me · /ya 도움말 · /ya 내능력", "지금 내 능력 설명 다시 보기", ""},
+            {"/ya help · /ya 도움말 · /ya 내능력", "지금 내 능력 설명 다시 보기 (맨 아래 [명령어 목록]을 누르면 모든 명령어)", ""},
             {"/ya absorb · /ya 흡수", "흡수 능력자: 흡수한 능력 목록 (액티브 1개 + 패시브)", ""},
-            {"/ya ability [쪽] · /ya commands [쪽] · /ya 명령어 [쪽]", "모든 명령어 보기 (한 쪽에 10개, 옛 한글 /능력 능력 도 됨)", ""},
+            {"/ya commands [쪽] · /ya 명령어 [쪽]", "모든 명령어 보기 (한 쪽에 10개)", ""},
+            {"/ya search <글자> · /ya 검색 <글자>", "이름(또는 영어 id)에 그 글자가 들어간 능력 찾기 (띄어쓰기·대소문자 상관없음, 줄을 누르면 자세히)", ""},
             {"/ya menu · /ya 메뉴", "모든 명령어를 누를 수 있는 화면 열기", ""},
             {"/ya yes · /ya 예", "추첨된 능력 확정", ""},
-            {"/ya no · /ya 아니오", "재추첨 (1회, 결과는 자동 확정)", ""},
+            {"/ya no · /ya 아니오", "재추첨 (지금 {reroll}회까지, 관리자가 /ya reroll 로 0~10회 정함 · 기회를 다 쓰면 마지막 결과로 바로 확정)", ""},
             {"/ya ob [닉] · /ya 관전 [닉]", "다음 게임 추첨에서 빠지기/다시 참가 (닉을 쓰면 다른 사람 빼기/넣기)", "a"},
-            {"/ya info [등급] [쪽|능력] · /ya 정보 [등급] [쪽|능력]", "전체 능력 목록 (한 쪽에 10개, 등급을 쓰면 그 등급만, 능력을 쓰면 하나 자세히)", ""},
+            {"/ya info [등급] [쪽|능력] · /ya 정보 [등급] [쪽|능력]", "전체 능력 목록 (한 쪽에 10개, 등급을 쓰면 그 등급만, 능력 이름을 쓰면 하나 자세히 · 등급 뒤에 써도 됨)", ""},
             {"/ya status · /ya 상태", "지금 게임 단계·생존자", ""},
             {"/ya watch [닉] · /ya 관전이동 [닉]", "관전자: 살아 있는 사람 목록 (누르면 그 자리로, Shift 두 번으로도)", ""},
             {"/ya stats [닉] · /ya 기록 [닉]", "플레이어 기록 (참가·우승·킬·어시스트·많이 쓴 능력)", ""},
             {"/ya top · /ya 순위", "우승 순위 TOP 10", ""},
-            {"/ya stats ability [쪽] · /ya 능력통계 [쪽]", "능력별 판 수·우승·우승률·평균 킬 (우승률 순 10개씩, 우승·킬은 1.3.1부터 쌓임)", ""},
+            {"/ya stats ability [쪽] · /ya 기록 능력 [쪽]", "능력별 판 수·우승·우승률·평균 킬 (우승률 순 10개씩, 우승·킬은 1.3.1부터 쌓임)", ""},
             {"/ya killtop · /ya 킬순위", "킬 순위 TOP 10 (같으면 어시스트 많은 순) + 내 순위", ""},
-            {"/ya stats reset <닉>|all · /ya 기록 초기화 <닉>|전체", "그 사람(all = 모두: 우승·킬 순위·내 기록·경기 기록) 기록 초기화. 끝에 confirm(확인)을 붙여야 실행, 먼저 backups 폴더에 백업 (옛 /ya top reset = all)", "a"},
+            {"/ya stats reset <닉>|all · /ya 기록 초기화 <닉>|전체", "그 사람(all = 모두: 우승·킬 순위·내 기록·경기 기록) 기록 초기화. 끝에 confirm(확인)을 붙여야 실행, 먼저 backups 폴더에 백업", "a"},
             {"/ya start [solo|team] · /ya 시작 [개인전|팀전]", "게임 시작 (팀전은 3명부터)", "a"},
             {"/ya revive <닉> · /ya 부활 <닉>", "게임 중 탈락한 사람을 같은 능력으로 부활 (자기장 안 안전한 곳으로, 무적 없음)", "a"},
             {"/ya join <닉> · /ya 참가 <닉>", "게임 중 참가하지 않은 사람을 넣음 (무작위 능력 자동 확정, 팀전이면 가장 적은 팀, 3초 무적)", "a"},
@@ -72,8 +83,8 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             {"/ya elimination [on|off] · /ya 탈락 [켜기|끄기]", "탈락 시스템. 끄면 죽어도 부활하고 승패 없이 /ya stop 으로 끝냄", "a"},
             {"/ya team set <닉> <팀> · /ya 팀 설정 <닉> <팀>", "팀전에서 그 사람의 팀 정하기 (RED·BLUE… 또는 새 이름, 지정 안 한 사람은 무작위)", "a"},
             {"/ya team clear [닉]|list · /ya 팀 초기화 [닉]|목록", "팀 지정 지우기 (닉 = 한 사람, 나간 사람도 됨. 모두는 confirm 확인) · 목록", "a"},
-            {"/ya team size <수> · /ya 팀 인원 <수>", "팀당 최대 인원 (기본 2, 옛 /ya teamsize)", "a"},
-            {"/ya team count [수|auto] · /ya 팀 개수 [수|자동]", "팀 개수 (기본 자동: 인원 ÷ 팀당 최대 인원, 혼자인 팀이 없게, 옛 /ya teamcount)", "a"},
+            {"/ya team size <수> · /ya 팀 인원 <수>", "팀당 최대 인원 (기본 2)", "a"},
+            {"/ya team count [수|auto] · /ya 팀 개수 [수|자동]", "팀 개수 (기본 자동: 인원 ÷ 팀당 최대 인원, 혼자인 팀이 없게)", "a"},
             {"/ya team default [on|off] · /ya 팀 기본 [켜기|끄기]", "/ya start 만 써도 팀전으로 시작 (기본 꺼짐)", "a"},
             {"/ya stop · /ya 종료", "게임 강제 종료 + 맵·플레이어 복원", "a"},
             {"/ya alist · /ya 목록", "플레이어별 능력 보기", "a"},
@@ -118,7 +129,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             {"/ya regen amount <1~20> · /ya 자연회복 회복량 <1~20>", "자연 회복 한 번에 차는 체력 (1 = 하트 반 칸)", "a"},
             {"/ya regen time <0.5~60> · /ya 자연회복 간격 <0.5~60>", "자연 회복 간격 (초, 0.5초 단위, 기본 2.5)", "a"},
             {"/ya version · /ya 버전", "Minecraft 1.8 방식 항목과 지금 상태 보기", "a"},
-            {"/ya version <항목> [on|off] · /ya 버전 <항목> [켜기|끄기]", "Minecraft 1.8 방식 켜고 끄기: delay(딜레이 없음)·sweep(휩쓸기 없음)·snowball(눈덩이 넉백)·weapon(무기·날카로움)·armor(갑옷·보호)·all(전체). /ya delay on 처럼 줄여 써도 됨", "a"},
+            {"/ya version <항목> [on|off] · /ya 버전 <항목> [켜기|끄기]", "Minecraft 1.8 방식 켜고 끄기: delay(딜레이 없음)·sweep(휩쓸기 없음)·snowball(눈덩이 넉백)·weapon(무기·날카로움)·armor(갑옷·보호)·all(전체)", "a"},
             {"/ya shield [on|off] · /ya 방패 [켜기|끄기]", "검을 들고 우클릭하는 동안 방패로 막기", "a"},
             {"/ya kit [on|off] · /ya 무장 [켜기|끄기]", "시작할 때 기본 무장 주기", "a"},
             {"/ya level [on|off] · /ya 레벨 [켜기|끄기]", "시작할 때 레벨과 마법 부여 재료 주기", "a"},
@@ -147,11 +158,19 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         String sub = norm(args[0]);
         GameManager g = plugin.game();
         switch (sub) {
-            case "help" -> { if (s instanceof Player p) showMine(p, "§7지금 가진 능력이 없어요. 전체 명령어는 /ya ability"); else help(s, page(args, 1)); }
-            case "ability" -> {
-                if (args.length < 2 || args[1].matches("\\d{1,3}")) help(s, page(args, 1));
-                else Msg.send(s, "§7능력 정보는 /ya info <능력> 을 쓰세요. 전체 명령어는 /ya ability [쪽]");
+            case "help" -> {
+                if (!(s instanceof Player p)) { // 콘솔: 명령어 목록
+                    if (args.length >= 2 && !args[1].matches("\\d{1,3}")) { Msg.send(s, "§c/ya help [쪽]"); break; }
+                    help(s, page(args, 1)); break; }
+                if (args.length >= 2) { Msg.send(s, "§c/ya help §7(내 능력 보기, 뒤에 아무것도 안 써요) · 모든 명령어는 /ya commands [쪽]"); commandsButton(s); break; }
+                showMine(p, "§7지금 가진 능력이 없어요.");
+                commandsButton(s); // 1.6.1: 누르면 /ya commands
             }
+            case "commands", "ability" -> { // 1.6.1: 이름은 commands·명령어, 옛 ability·능력 도 됨
+                if (args.length < 2 || (args.length == 2 && args[1].matches("\\d{1,3}"))) help(s, page(args, 1));
+                else Msg.send(s, "§c/ya commands [쪽] §7(능력 정보는 /ya info <능력>, 능력 찾기는 /ya search <글자>)");
+            }
+            case "search" -> search(s, args); // 1.6.1
             case "menu" -> { Player p = player(s); if (p != null) plugin.menu().openMain(p); }
             case "yes" -> { if (player(s) != null) g.yes((Player) s); }
             case "skip" -> { if (admin(s)) { if (g.state() == GameManager.State.PREP) g.skipSafe(s); else g.skipAll(s); } } // 1.3.1: 추첨 중 = 모두 확정, 무적 중 = 무적 끝
@@ -175,6 +194,8 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 kr.yellowbear.yellowability.ability.Grade only = null; int at = 1; // 1.6.0: /ya info <등급> [쪽]
                 if (args.length >= 2) for (kr.yellowbear.yellowability.ability.Grade gr : kr.yellowbear.yellowability.ability.Grade.values()) if (gr.name().equalsIgnoreCase(args[1])) { only = gr; at = 2; }
                 if (only == null && args.length >= 2 && !args[1].matches("\\d{1,3}")) { showInfo(s, rest(args, 1)); break; }
+                if (only != null && args.length >= 3 && !args[2].matches("\\d{1,3}")) { showInfo(s, rest(args, 2)); break; } // 1.6.1: /ya info <등급> <능력>
+                if (args.length > at + 1) { Msg.send(s, "§c/ya info [등급] [쪽|능력]"); break; }
                 List<Ability> list = new ArrayList<>(plugin.abilities().byGrade());
                 if (only != null) { kr.yellowbear.yellowability.ability.Grade og = only; list.removeIf(x -> x.grade != og); }
                 boolean all = !(s instanceof Player); // 콘솔은 한 번에, 플레이어는 채팅이 넘치지 않게 10개씩
@@ -194,20 +215,28 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             }
             case "stats" -> {
                 if (args.length >= 2 && norm(args[1]).equals("reset")) { // 1.3.1: all = 모든 기록, 확인은 confirm
+                    if (!admin(s)) return true;
+                    if (args.length > 4 || (args.length == 4 && !norm(args[3]).equals("confirm"))) { Msg.send(s, "§c/ya stats reset <닉>|all [confirm]"); return true; }
                     String who = args.length >= 3 ? args[2] : null;
                     if (who != null && norm(who).equals("all")) who = "*";
-                    resetRecord(s, who, args.length >= 4 && norm(args[3]).equals("confirm")); return true; }
-                if (args.length >= 2 && norm(args[1]).equals("ability")) { plugin.records().showAbilityStats(s, args.length >= 3 ? Math.max(1, parseInt(args[2])) : 1); return true; } // 1.3.1
+                    resetRecord(s, who, args.length == 4); return true; }
+                if (args.length >= 2 && norm(args[1]).equals("ability")) { abilityStats(s, args, 2); return true; } // 1.3.1
+                if (args.length > 2) { Msg.send(s, "§c/ya stats [닉] · /ya stats ability [쪽]"); return true; }
                 String n = args.length >= 2 ? args[1] : s.getName();
                 plugin.records().show(s, n);
             }
-            case "astats" -> plugin.records().showAbilityStats(s, args.length >= 2 ? Math.max(1, parseInt(args[1])) : 1); // 1.3.1 /ya 능력통계
+            case "astats" -> abilityStats(s, args, 1); // 옛 /ya 능력통계 = /ya stats ability (숨김)
             case "top" -> {
-                if (args.length >= 2 && norm(args[1]).equals("reset")) { resetRecord(s, "*", args.length >= 3 && norm(args[2]).equals("confirm")); return true; }
+                if (args.length >= 2 && norm(args[1]).equals("reset")) { // 옛 /ya top reset = /ya stats reset all (숨김)
+                    if (!admin(s)) return true;
+                    if (args.length > 3 || (args.length == 3 && !norm(args[2]).equals("confirm"))) { Msg.send(s, "§c/ya stats reset all [confirm]"); return true; }
+                    resetRecord(s, "*", args.length == 3); return true; }
+                if (args.length >= 2) { Msg.send(s, "§c/ya top §7(우승 순위 TOP 10, 뒤에 아무것도 안 써요)"); return true; }
                 plugin.records().top(s);
             }
             case "killtop" -> plugin.records().killTop(s);
             case "ban", "unban" -> { // 1.2.1 능력 금지·허용
+                if (!admin(s)) return true; // 1.6.1: 관리자만 (전에는 누구나 쓸 수 있었음)
                 boolean ban = sub.equals("ban");
                 AbilityManager am = plugin.abilities();
                 if (args.length < 2) { Msg.send(s, "§c/ya " + sub + " <능력>" + (ban ? "" : " §7(모두 허용: /ya unban all)")); return true; }
@@ -233,6 +262,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 for (Ability a : ban) s.sendMessage("  금지 " + a.id + ": " + m.getOrDefault(a, 0));
             }
             case "banlist" -> {
+                if (!admin(s)) return true; // 1.6.1: 관리자만
                 List<Ability> l = plugin.abilities().banned();
                 if (l.isEmpty()) { Msg.send(s, "§7금지한 능력이 없어요."); return true; }
                 Msg.send(s, "§6=== 금지한 능력 (" + l.size() + "개) ===");
@@ -240,7 +270,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 s.sendMessage("§7풀기: /ya unban <능력> · 모두: /ya unban all");
             }
             default -> {
-                if (!ADMIN.contains(sub) && !List.of("delay", "sweep", "snowball", "weapon", "armor").contains(sub)) Msg.send(s, "§c모르는 명령어예요. /ya ability");
+                if (!ADMIN.contains(sub)) { Msg.send(s, "§c모르는 명령어예요. §7모든 명령어: /ya commands"); commandsButton(s); }
                 else if (admin(s)) adminCmd(s, sub, args);
             }
         }
@@ -333,7 +363,11 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "start" -> {
                 Boolean team = null;
-                if (args.length >= 2) team = norm(args[1]).equals("team");
+                if (args.length >= 2) { // 1.6.1: solo·team 이 아니면 시작하지 않고 사용법
+                    String m = norm(args[1]);
+                    if (args.length > 2 || (!m.equals("team") && !m.equals("solo"))) { Msg.send(s, "§c/ya start [solo|team] §7(한글: 개인전|팀전)"); return; }
+                    team = m.equals("team");
+                }
                 g.start(s, team);
             }
             case "stop" -> g.stop(s);
@@ -403,7 +437,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             case "alisthide" -> onOff(s, args, "탈락자 숨김", "탈락자숨김", plugin.getConfig().getBoolean("탈락자숨김", true), "/ya alist 에서 탈락한 사람을 빼요.", "/ya alist 에 탈락한 사람도 (탈락)으로 보여요.", false);
 
             case "quitsafe" -> onOff(s, args, "나가기 보호", "나가기보호", plugin.getConfig().getBoolean("나가기보호", false), "게임 중에 나가도 탈락하지 않고, 다시 들어오면 그 자리에서 이어서 해요.", "게임 중에 나가면 탈락해요. (무적 시간 중에 나가는 건 늘 괜찮아요)", false);
-            case "keepinv" -> { onOff(s, args, "인벤토리 세이브", "인벤세이브", plugin.getConfig().getBoolean("인벤세이브", false), "죽어도 아이템과 경험치가 그대로예요. (게임 중에도, 사망 시 아이템 떨굼보다 먼저)", "죽으면 아이템과 경험치를 떨궈요.", false); if (args.length >= 2) plugin.rules().apply(true); }
+            case "keepinv" -> { if (onOff(s, args, "인벤토리 세이브", "인벤세이브", plugin.getConfig().getBoolean("인벤세이브", false), "죽어도 아이템과 경험치가 그대로예요. (게임 중에도, 사망 시 아이템 떨굼보다 먼저)", "죽으면 아이템과 경험치를 떨궈요.", false)) plugin.rules().apply(true); }
             case "scoreboard" -> {
                 if (args.length >= 2 && norm(args[1]).equals("address")) {
                     if (args.length < 3) { String a = plugin.side().address(); Msg.send(s, "§f스코어보드 서버 주소: " + (a == null || a.isBlank() ? "§7없음 (/ya scoreboard address <글>, 지우기는 /ya scoreboard address clear)" : "§e" + a)); return; }
@@ -555,13 +589,15 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         r.restart();
     }
 
-    private void onOff(CommandSender s, String[] args, String name, String key, boolean now, String onText, String offText, boolean flip) {
+    /** 1.6.1: 바꿨으면 true. on·off 가 아니거나 뒤에 더 쓰면 사용법만 보이고 바꾸지 않음 */
+    private boolean onOff(CommandSender s, String[] args, String name, String key, boolean now, String onText, String offText, boolean flip) {
         String v = args.length >= 2 ? norm(args[1]) : "";
-        if (v.isEmpty()) { Msg.send(s, "§f" + name + ": " + (now ? "§a켜짐 §7" + onText : "§7꺼짐 " + offText)); return; }
-        if (!v.equals("on") && !v.equals("off")) { Msg.send(s, "§con(켜기) 또는 off(끄기)를 넣어 주세요."); return; }
+        if (v.isEmpty()) { Msg.send(s, "§f" + name + ": " + (now ? "§a켜짐 §7" + onText : "§7꺼짐 " + offText)); return false; }
+        if ((!v.equals("on") && !v.equals("off")) || args.length > 2) { Msg.send(s, "§con(켜기) 또는 off(끄기)만 넣어 주세요."); return false; }
         boolean on = v.equals("on");
         plugin.getConfig().set(key, on != flip); plugin.saveConfig(); // flip: 켜면 false 로 적는 설정
         Msg.send(s, "§f" + name + eul(name) + (on ? "§a켰어요. §7" + onText : "§c껐어요. §7" + offText));
+        return true;
     }
 
     /** 1.0.1 /ya team set <닉> <팀> · clear · list : 팀전에서 정한 팀으로 (지정 안 한 사람은 무작위) */
@@ -670,10 +706,11 @@ public class YaCommand implements CommandExecutor, TabCompleter {
     /** 접속한 모두를 나에게 (콘솔이면 월드 스폰). 게임 중이면 confirm 이 있어야 함 */
     private void tpall(CommandSender s, String[] args) {
         boolean sure = args.length >= 2 && norm(args[1]).equals("confirm");
+        if (args.length > 2 || (args.length == 2 && !sure)) { Msg.send(s, "§c/ya tpall [confirm] §7(confirm 은 게임 중일 때만 필요)"); return; } // 1.6.1
         if (plugin.game().running() && !sure) { Msg.send(s, "§e게임 중입니다. 정말 하려면 /ya tpall confirm §7(한글 /능력 티피올 확인)"); return; }
         Location to = s instanceof Player me ? me.getLocation() : Bukkit.getWorlds().get(0).getSpawnLocation().add(0.5, 0, 0.5);
         int n = 0;
-        for (Player q : Bukkit.getOnlinePlayers()) if (q != s && !q.isDead()) { q.teleport(to); n++; }
+        for (Player q : Bukkit.getOnlinePlayers()) if (q != s && !q.isDead()) { kr.yellowbear.yellowability.ability.Fx.systemTeleport(q, to); n++; } // 1.6.1: 관리자 이동은 닻·사신 결투장이 막지 않음
         Msg.send(s, "§a" + n + "명을 " + (s instanceof Player ? "내 위치로" : "월드 스폰으로") + " 옮겼어요.");
     }
 
@@ -945,12 +982,55 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         int pages = (rows.size() + 9) / 10;
         page = Math.max(1, Math.min(page, pages));
         s.sendMessage("§6━━━ §eYellowAbility 명령어 §f(" + page + "/" + pages + "쪽) §6━━━");
+        String rr = String.valueOf(plugin.getConfig().getInt("추첨.재추첨횟수", 1));
         for (int i = (page - 1) * 10; i < Math.min(rows.size(), page * 10); i++) {
             String[] r = rows.get(i);
-            s.sendMessage((r[2].isEmpty() ? "§e" : "§c") + r[0] + " §7- §f" + r[1]);
+            s.sendMessage((r[2].isEmpty() ? "§e" : "§c") + r[0] + " §7- §f" + r[1].replace("{reroll}", rr));
         }
-        if (page < pages) s.sendMessage("§7다음 쪽: /ya ability " + (page + 1));
+        if (page < pages) button(s, "§7다음 쪽: §e/ya commands " + (page + 1), "/ya commands " + (page + 1), "§7눌러서 다음 쪽을 봐요.");
         if (admin) s.sendMessage("§7(빨간색은 관리자 명령어)");
+    }
+
+    /** 1.6.1: 누르면 /ya commands 를 실행하는 [명령어 목록] */
+    private static void commandsButton(CommandSender s) {
+        if (s instanceof Player) button(s, "§e[명령어 목록]", "/ya commands", "§7눌러서 모든 명령어를 봐요.");
+        else s.sendMessage("§7모든 명령어: /ya commands [쪽]");
+    }
+
+    /** 1.6.1: /ya stats ability [쪽] (옛 /ya astats). idx = 쪽 번호 자리 */
+    private void abilityStats(CommandSender s, String[] args, int idx) {
+        if (args.length > idx + 1 || (args.length == idx + 1 && !args[idx].matches("\\d{1,4}"))) { Msg.send(s, "§c/ya stats ability [쪽]"); return; }
+        plugin.records().showAbilityStats(s, page(args, idx));
+    }
+
+    /** 1.6.1: 능력 이름(표시·기본)이나 id 에 글자가 들어가면. 띄어쓰기·대소문자 무시 */
+    static String squash(String t) { return org.bukkit.ChatColor.stripColor(t).replace(" ", "").toLowerCase(Locale.ROOT); }
+
+    private List<Ability> searchHits(String q) {
+        List<Ability> hits = new ArrayList<>();
+        for (Ability a : plugin.abilities().byGrade())
+            if (squash(a.name()).contains(q) || squash(a.name).contains(q) || a.id.toLowerCase(Locale.ROOT).contains(q)) hits.add(a);
+        return hits;
+    }
+
+    /** 1.6.1 /ya search <글자>: 누르면 /ya info <id>, 올리면 등급·짧은 설명 */
+    private void search(CommandSender s, String[] args) {
+        if (args.length < 2) { Msg.send(s, "§c/ya search <글자> §7(능력 이름이나 영어 id 의 일부, 예: /ya search 불)"); return; }
+        String q = squash(rest(args, 1));
+        if (q.isEmpty()) { Msg.send(s, "§c찾을 글자를 넣어 주세요."); return; }
+        List<Ability> hits = searchHits(q);
+        if (hits.isEmpty()) { Msg.send(s, "§7'" + rest(args, 1) + "' 이(가) 들어간 능력이 없어요. §f/ya info §7로 전체 목록을 볼 수 있어요."); return; }
+        int max = 20;
+        Msg.send(s, "§6=== 능력 찾기: '" + rest(args, 1) + "' (" + hits.size() + "개) ===" + (s instanceof Player ? " §7줄을 누르면 자세히" : ""));
+        for (Ability a : hits.subList(0, Math.min(max, hits.size()))) {
+            String d = a.skill != null && !a.skill.isBlank() ? a.skill : a.passive != null ? a.passive : "";
+            d = org.bukkit.ChatColor.stripColor(d).replace("\n", " ").trim();
+            if (d.length() > 60) d = d.substring(0, 60) + "…";
+            button(s, a.rankText() + " §b" + a.name() + " §7(" + a.id + ")" + (plugin.abilities().isOff(a) ? " §c[금지]" : ""),
+                    "/ya info " + a.id,
+                    "§6등급: §f" + a.grade.name() + "\n§f" + (d.isEmpty() ? "설명 없음" : d) + "\n§e누르면 자세히 봐요.");
+        }
+        if (hits.size() > max) Msg.send(s, "§7" + (hits.size() - max) + "개 더 있어요. 글자를 더 넣어 좁혀 주세요.");
     }
 
     private static void showMine(Player p, String none) {
@@ -1003,87 +1083,172 @@ public class YaCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] args) {
         List<String> out = new ArrayList<>();
         boolean ko = label.equals("능력");
+        boolean adm = isAdmin(s);
+        List<String> onoff = ko ? List.of("켜기", "끄기") : List.of("on", "off");
+        String conf = ko ? "확인" : "confirm";
         if (args.length == 1) {
-            String[] user = {"help", "menu", "yes", "no", "info", "status", "stats", "astats", "top", "killtop", "ability", "watch", "absorb"};
+            String[] user = {"help", "commands", "menu", "yes", "no", "info", "search", "status", "stats", "top", "killtop", "watch", "absorb"};
             List<String> keys = new ArrayList<>(Arrays.asList(user));
-            if (s.hasPermission("yellowability.admin")) keys.addAll(ADMIN);
-            for (String k : keys) out.add(ko ? ALIAS.get(k).get(0) : k);
-        } else if (args.length == 3 && norm(args[0]).equals("arena") && (norm(args[1]).equals("load") || norm(args[1]).equals("delete") || norm(args[1]).equals("remove"))) {
-            out.addAll(plugin.arena().savedNames());
-        } else if (args.length == 3 && norm(args[0]).equals("regen") && s.hasPermission("yellowability.admin")) { // 1.4.1
-            String r1 = args[1].toLowerCase(Locale.ROOT);
-            if (r1.equals("amount") || r1.equals("회복량")) out.addAll(List.of("1", "2", "4"));
-            if (r1.equals("time") || r1.equals("간격") || r1.equals("interval")) out.addAll(List.of("1", "2", "2.5", "5"));
-        } else if (args.length == 3 && norm(args[0]).equals("startpos") && norm(args[1]).equals("remove") && s.hasPermission("yellowability.admin")) {
-            for (String x : StartPoints.raw(plugin.getConfig())) out.add(StartPoints.name(x));
-        } else if (args.length == 3 && norm(args[0]).equals("border") && s.hasPermission("yellowability.admin")) {
-            String b1 = norm(args[1]);
-            if (b1.equals("level")) { out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off")); for (int i = 1; i <= 10; i++) out.add(String.valueOf(i)); }
-            else if (b1.equals("damage")) out.addAll(List.of("0", "1", "2", "4"));
-            else if (b1.equals("damagetime")) out.addAll(List.of("0.5", "1", "1.5", "2", "3"));
-            else if (b1.equals("skiptp") || b1.equals("bar")) out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off"));
-        } else if (args.length == 3 && norm(args[0]).equals("version") && s.hasPermission("yellowability.admin")) {
-            out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off"));
-        } else if (args.length == 2) {
-            switch (norm(args[0])) {
+            if (adm) keys.addAll(ADMIN);
+            for (String k : keys) if (!HIDDEN.contains(k)) out.add(ko ? ALIAS.get(k).get(0) : k);
+            return filter(out, args[0]);
+        }
+        String c0 = norm(args[0]);
+        if (ADMIN.contains(c0) && !adm) return out; // 1.6.1: 관리자 명령어는 관리자에게만 (give 포함)
+        String a1 = norm(args[1]), r1 = args[1].toLowerCase(Locale.ROOT);
+        if (args.length == 2) {
+            switch (c0) {
                 case "start" -> out.addAll(ko ? List.of("개인전", "팀전") : List.of("solo", "team"));
-                case "teamcount" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("자동", "2", "3", "4") : List.of("auto", "2", "3", "4")); }
-                case "arena" -> out.addAll(ko ? List.of("자동", "중심", "크기", "모서리1", "모서리2", "모서리3", "모서리4", "모서리", "초기화", "저장", "불러오기", "목록", "삭제")
-                        : List.of("auto", "center", "size", "pos1", "pos2", "pos3", "pos4", "pos", "reset", "save", "load", "list", "delete"));
+                case "teamsize" -> out.addAll(List.of("2", "3", "4"));
+                case "teamcount" -> out.addAll(ko ? List.of("자동", "2", "3", "4") : List.of("auto", "2", "3", "4"));
+                case "confirmtime" -> out.addAll(List.of("60", "120", "180", "300"));
+                case "arena" -> {
+                    int n = Math.max(4, plugin.arena().vertexList().size() + 1);
+                    out.addAll(ko ? List.of("자동", "중심", "크기") : List.of("auto", "center", "size"));
+                    for (int i = 1; i <= n; i++) out.add((ko ? "모서리" : "pos") + i);
+                    out.addAll(ko ? List.of("모서리", "초기화", "저장", "불러오기", "목록", "삭제") : List.of("pos", "reset", "save", "load", "list", "delete"));
+                }
                 case "final" -> out.addAll(ko ? List.of("설정", "초기화", "인원", "크기") : List.of("set", "reset", "count", "size"));
-                case "border" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "레벨", "대기", "축소시간", "밖피해", "피해간격", "이동생략", "보스바") : List.of("on", "off", "level", "wait", "time", "damage", "damagetime", "skiptp", "bar")); }
-                case "version" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("딜레이", "휩쓸기", "눈덩이", "무기", "방어", "전체") : List.of("delay", "sweep", "snowball", "weapon", "armor", "all")); }
-                case "scoreboard" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "주소") : List.of("on", "off", "address")); }
-                case "skip" -> {}
-                case "elimination" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off")); }
-                case "team" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("설정", "초기화", "목록", "인원", "개수", "기본") : List.of("set", "clear", "list", "size", "count", "default")); }
-                case "safe" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "스킵", "0", "10", "20") : List.of("on", "off", "skip", "0", "10", "20")); }
-                case "coords" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "0", "30", "60") : List.of("on", "off", "0", "30", "60")); }
-                case "reroll" -> { if (s.hasPermission("yellowability.admin")) out.addAll(List.of("0", "1", "2", "3")); }
-                case "delay", "sweep", "snowball", "weapon", "armor" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off")); }
-                case "regen" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기", "회복량", "간격") : List.of("on", "off", "amount", "time")); } // 1.4.1
-                case "mob", "hunger", "keepinv", "quitsafe", "shield", "kit", "level", "alisthide", "killlog", "durability", "endtp", "duplicate" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off")); }
-                case "ability" -> { for (int i = 1; i <= helpPages(s); i++) out.add(String.valueOf(i)); }
-                case "time" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("낮", "밤", "끄기") : List.of("day", "night", "off")); }
-                case "weather" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("맑음", "비", "끄기") : List.of("clear", "rain", "off")); }
-                case "tpall" -> { if (s.hasPermission("yellowability.admin")) out.add(ko ? "확인" : "confirm"); }
-                case "startpos" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("무작위", "스폰", "지정", "추가", "보기", "삭제", "전부삭제") : List.of("random", "spawn", "points", "add", "list", "remove", "clear")); }
-                case "ban", "unban" -> { if (s.hasPermission("yellowability.admin")) { boolean ban = norm(args[0]).equals("ban"); if (!ban) out.add(ko ? "전체" : "all"); out.add(ko ? "등급" : "grade"); for (Ability a : plugin.abilities().all()) if (plugin.abilities().isOff(a) != ban) out.add(ko ? org.bukkit.ChatColor.stripColor(a.name()).replace(" ", "") : a.id); } }
-                case "info" -> { for (kr.yellowbear.yellowability.ability.Grade gr : kr.yellowbear.yellowability.ability.Grade.values()) out.add(gr.name()); for (Ability a : plugin.abilities().all()) out.add(ko ? org.bukkit.ChatColor.stripColor(a.name()).replace(" ", "") : a.id); }
-                case "ob" -> { if (s.hasPermission("yellowability.admin")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName())); }
-                case "give" -> Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
-                case "revive" -> { if (s.hasPermission("yellowability.admin")) plugin.game().eliminatedOnline().forEach(p -> out.add(p.getName())); }
-                case "join" -> { if (s.hasPermission("yellowability.admin")) plugin.game().outsidersOnline().forEach(p -> out.add(p.getName())); }
-                case "preset" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("저장", "불러오기", "목록", "삭제") : List.of("save", "load", "list", "delete")); }
-                case "npc" -> { if (s.hasPermission("yellowability.admin")) out.addAll(ko ? List.of("소환", "갑옷", "제거", "목록") : List.of("spawn", "armor", "remove", "list")); }
-                case "stats" -> { out.add(ko ? "능력" : "ability"); Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName())); if (s.hasPermission("yellowability.admin")) out.add(ko ? "초기화" : "reset"); }
-                case "top" -> { if (s.hasPermission("yellowability.admin")) out.add(ko ? "초기화" : "reset"); }
+                case "border" -> out.addAll(ko ? List.of("켜기", "끄기", "레벨", "대기", "축소시간", "밖피해", "피해간격", "보스바") : List.of("on", "off", "level", "wait", "time", "damage", "damagetime", "bar")); // skiptp 는 숨김 (계속 동작)
+                case "version" -> out.addAll(ko ? List.of("딜레이", "휩쓸기", "눈덩이", "무기", "방어", "전체") : List.of("delay", "sweep", "snowball", "weapon", "armor", "all"));
+                case "scoreboard" -> { out.addAll(onoff); out.add(ko ? "주소" : "address"); }
+                case "team" -> out.addAll(ko ? List.of("설정", "초기화", "목록", "인원", "개수", "기본") : List.of("set", "clear", "list", "size", "count", "default"));
+                case "safe" -> { out.addAll(onoff); out.addAll(List.of(ko ? "스킵" : "skip", "0", "10", "20")); }
+                case "coords" -> { out.addAll(onoff); out.addAll(List.of("0", "30", "60")); }
+                case "reroll" -> out.addAll(List.of("0", "1", "2", "3"));
+                case "regen" -> { out.addAll(onoff); out.addAll(ko ? List.of("회복량", "간격") : List.of("amount", "time")); }
+                case "elimination", "delay", "sweep", "snowball", "weapon", "armor", "mob", "hunger", "keepinv", "quitsafe", "shield", "kit", "level", "alisthide", "killlog", "durability", "endtp", "duplicate" -> out.addAll(onoff);
+                case "commands", "ability" -> { for (int i = 1; i <= helpPages(s); i++) out.add(String.valueOf(i)); }
+                case "help" -> { if (!(s instanceof Player)) for (int i = 1; i <= helpPages(s); i++) out.add(String.valueOf(i)); }
+                case "time" -> out.addAll(ko ? List.of("낮", "밤", "끄기") : List.of("day", "night", "off"));
+                case "weather" -> out.addAll(ko ? List.of("맑음", "비", "끄기") : List.of("clear", "rain", "off"));
+                case "tpall" -> out.add(conf);
+                case "startpos" -> out.addAll(ko ? List.of("무작위", "스폰", "지정", "추가", "보기", "삭제", "전부삭제") : List.of("random", "spawn", "points", "add", "list", "remove", "clear"));
+                case "ban", "unban" -> { boolean ban = c0.equals("ban"); if (!ban) out.add(ko ? "전체" : "all"); out.add(ko ? "등급" : "grade"); for (Ability a : plugin.abilities().all()) if (plugin.abilities().isOff(a) != ban) out.add(abilityKey(a, ko)); }
+                case "info" -> { for (var gr : kr.yellowbear.yellowability.ability.Grade.values()) out.add(gr.name()); for (Ability a : plugin.abilities().all()) out.add(abilityKey(a, ko)); }
+                case "search" -> { for (Ability a : plugin.abilities().all()) out.add(abilityKey(a, ko)); }
+                case "watch" -> { if (plugin.game().running()) plugin.game().alivePlayers().forEach(p -> out.add(p.getName())); }
+                case "ob", "give" -> Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
+                case "revive" -> plugin.game().eliminatedOnline().forEach(p -> out.add(p.getName()));
+                case "join" -> plugin.game().outsidersOnline().forEach(p -> out.add(p.getName()));
+                case "preset" -> out.addAll(ko ? List.of("저장", "불러오기", "목록", "삭제") : List.of("save", "load", "list", "delete"));
+                case "npc" -> out.addAll(ko ? List.of("소환", "갑옷", "제거", "목록") : List.of("spawn", "armor", "remove", "list"));
+                case "stats" -> { out.add(ko ? "능력" : "ability"); Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName())); if (adm) out.add(ko ? "초기화" : "reset"); }
+                case "astats" -> statPages(out);
                 default -> {}
             }
-        } else if (args.length == 3 && norm(args[0]).equals("preset") && (norm(args[1]).equals("load") || norm(args[1]).equals("delete") || norm(args[1]).equals("save")) && s.hasPermission("yellowability.admin")) {
-            out.addAll(plugin.presets().names());
-        } else if (args.length >= 3 && norm(args[0]).equals("npc") && s.hasPermission("yellowability.admin") && plugin.npc() != null) {
+            return filter(out, args[1]);
+        }
+        if (c0.equals("npc") && plugin.npc() != null) {
             String ns = npcSub(args[1]);
             if (args.length == 3 && (ns.equals("armor") || ns.equals("remove"))) { out.add(ko ? "전체" : "all"); for (var n : plugin.npc().list()) out.add(n.name()); }
             else if (args.length == 4 && ns.equals("armor")) out.addAll(ko ? NPC_ARMOR.values() : NPC_ARMOR.keySet());
             else if (args.length == 4 && ns.equals("spawn")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
-        } else if (args.length == 3 && norm(args[0]).equals("stats") && norm(args[1]).equals("reset") && s.hasPermission("yellowability.admin")) {
-            out.add(ko ? "전체" : "all"); out.addAll(plugin.records().names());
-        } else if (args.length == 3 && (norm(args[0]).equals("ban") || norm(args[0]).equals("unban")) && norm(args[1]).equals("grade") && s.hasPermission("yellowability.admin")) {
-            for (var gr : kr.yellowbear.yellowability.ability.Grade.values()) out.add(gr.name());
-        } else if (args.length == 3 && norm(args[0]).equals("scoreboard") && norm(args[1]).equals("address") && s.hasPermission("yellowability.admin")) {
-            out.add(ko ? "지우기" : "clear");
-        } else if (args.length == 3 && norm(args[0]).equals("team") && norm(args[1]).equals("default") && s.hasPermission("yellowability.admin")) {
-            out.addAll(ko ? List.of("켜기", "끄기") : List.of("on", "off"));
-        } else if (args.length == 3 && norm(args[0]).equals("team") && s.hasPermission("yellowability.admin")) {
-            Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
-        } else if (args.length == 4 && norm(args[0]).equals("team") && norm(args[1]).equals("set") && s.hasPermission("yellowability.admin")) {
-            out.addAll(GameManager.defaultTeamNames());
-        } else if (args.length == 3 && norm(args[0]).equals("give")) {
-            for (Ability a : plugin.abilities().all()) out.add(ko ? org.bukkit.ChatColor.stripColor(a.name()).replace(" ", "") : a.id);
+            return filter(out, args[args.length - 1]);
         }
-        String cur = args[args.length - 1];
-        out.removeIf(o -> !o.startsWith(cur));
+        boolean pos = r1.equals("pos") || args[1].equals("모서리") || args[1].equals("꼭짓점");
+        if (args.length == 3) {
+            switch (c0) {
+                case "arena" -> {
+                    if (pos) out.addAll(ko ? List.of("목록", "삭제", "초기화") : List.of("list", "remove", "clear"));
+                    else if (a1.equals("load") || a1.equals("delete") || a1.equals("remove")) out.addAll(plugin.arena().savedNames());
+                    else if (a1.equals("size")) out.addAll(List.of("100", "200", "300", "500"));
+                    else if (a1.equals("reset") || a1.equals("auto")) out.add(conf);
+                }
+                case "regen" -> {
+                    if (r1.equals("amount") || r1.equals("회복량")) out.addAll(List.of("1", "2", "4"));
+                    else if (r1.equals("time") || r1.equals("간격") || r1.equals("interval")) out.addAll(List.of("1", "2", "2.5", "5"));
+                }
+                case "startpos" -> {
+                    if (a1.equals("remove") || a1.equals("delete")) for (String x : StartPoints.raw(plugin.getConfig())) out.add(StartPoints.name(x)); // 1.6.1: 삭제 → delete 도
+                    else if (a1.equals("clear") || a1.equals("reset")) out.add(conf);
+                }
+                case "border" -> {
+                    String b1 = args[1].equals("축소시간") ? "time" : a1;
+                    switch (b1) {
+                        case "level" -> { out.addAll(onoff); for (int i = 1; i <= 10; i++) out.add(String.valueOf(i)); }
+                        case "damage" -> out.addAll(List.of("0", "1", "2", "4"));
+                        case "damagetime" -> out.addAll(List.of("0.5", "1", "1.5", "2", "3"));
+                        case "wait" -> out.addAll(List.of("60", "120", "240", "300"));
+                        case "time" -> out.addAll(List.of("30", "60", "90", "120"));
+                        case "skiptp", "bar" -> out.addAll(onoff);
+                        default -> {}
+                    }
+                }
+                case "version", "delay", "sweep", "snowball", "weapon", "armor" -> { if (c0.equals("version")) out.addAll(onoff); }
+                case "final" -> {
+                    if (a1.equals("size")) out.addAll(List.of("40", "60", "100"));
+                    else if (a1.equals("count")) out.addAll(List.of("0", "2", "3", "4"));
+                    else if (a1.equals("reset")) out.add(conf);
+                }
+                case "ban", "unban" -> {
+                    if (a1.equals("grade")) for (var gr : kr.yellowbear.yellowability.ability.Grade.values()) out.add(gr.name());
+                    else if (c0.equals("unban") && a1.equals("all")) out.add(conf);
+                }
+                case "preset" -> { if (a1.equals("load") || a1.equals("delete") || a1.equals("save")) out.addAll(plugin.presets().names()); }
+                case "stats" -> {
+                    if (a1.equals("reset") && adm) { out.add(ko ? "전체" : "all"); out.addAll(plugin.records().names()); }
+                    else if (a1.equals("ability")) statPages(out);
+                }
+                case "scoreboard" -> { if (a1.equals("address")) out.add(ko ? "지우기" : "clear"); }
+                case "team" -> {
+                    switch (teamSub(args[1])) {
+                        case "set" -> Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
+                        case "clear" -> { out.add(conf); for (UUID id : plugin.game().presets().keySet()) { String n = Bukkit.getOfflinePlayer(id).getName(); if (n != null) out.add(n); } }
+                        case "size" -> out.addAll(List.of("2", "3", "4"));
+                        case "count" -> out.addAll(ko ? List.of("자동", "2", "3", "4") : List.of("auto", "2", "3", "4"));
+                        case "default" -> out.addAll(onoff);
+                        default -> {}
+                    }
+                }
+                case "give" -> { for (Ability a : plugin.abilities().all()) out.add(abilityKey(a, ko)); }
+                case "info" -> {
+                    kr.yellowbear.yellowability.ability.Grade gr = null;
+                    for (var x : kr.yellowbear.yellowability.ability.Grade.values()) if (x.name().equalsIgnoreCase(args[1])) gr = x;
+                    if (gr != null) {
+                        List<Ability> l = new ArrayList<>();
+                        for (Ability a : plugin.abilities().byGrade()) if (a.grade == gr) l.add(a);
+                        if (s instanceof Player) for (int i = 1; i <= Math.max(1, (l.size() + 9) / 10); i++) out.add(String.valueOf(i));
+                        for (Ability a : l) out.add(abilityKey(a, ko));
+                    }
+                }
+                default -> {}
+            }
+            return filter(out, args[2]);
+        }
+        if (args.length == 4) {
+            if (c0.equals("team") && teamSub(args[1]).equals("set")) out.addAll(GameManager.defaultTeamNames());
+            else if (c0.equals("arena") && pos) {
+                String p2 = norm(args[2]);
+                if (p2.equals("remove") || p2.equals("delete")) for (int i = 1; i <= plugin.arena().vertexList().size(); i++) out.add(String.valueOf(i));
+                else if (p2.equals("clear") || p2.equals("reset")) out.add(conf);
+            }
+            else if (c0.equals("stats") && a1.equals("reset") && adm) out.add(conf);
+        }
+        if (args.length >= 4 && c0.equals("preset") && a1.equals("delete")) out.add(conf);
+        return filter(out, args[args.length - 1]);
+    }
+
+    /** 1.6.1: team 의 둘째 칸 (인원 = size, 개수 = count, 나머지는 norm) */
+    private static String teamSub(String raw) {
+        String r = raw.toLowerCase(Locale.ROOT);
+        if (r.equals("size") || r.equals("인원") || r.equals("팀인원")) return "size";
+        if (r.equals("count") || r.equals("개수") || r.equals("팀개수")) return "count";
+        String v = norm(raw);
+        if (v.equals("reset") || v.equals("remove") || v.equals("delete")) return "clear";
+        return v;
+    }
+
+    private static String abilityKey(Ability a, boolean ko) { return ko ? org.bukkit.ChatColor.stripColor(a.name()).replace(" ", "") : a.id; }
+
+    private void statPages(List<String> out) {
+        int n = Math.max(1, (plugin.records().abilityStats().size() + 9) / 10);
+        for (int i = 1; i <= n; i++) out.add(String.valueOf(i));
+    }
+
+    private static List<String> filter(List<String> out, String cur) {
+        String c = cur.toLowerCase(Locale.ROOT);
+        out.removeIf(o -> !o.toLowerCase(Locale.ROOT).startsWith(c));
         return out;
     }
 }

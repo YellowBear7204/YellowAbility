@@ -30,7 +30,7 @@ public class ParallelWorld extends Ability {
     private static boolean listening;
 
     public ParallelWorld() {
-        super("parallelworld", "평행세계", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 90, SEC,
+        super("parallelworld", "평행세계", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 90, SEC,
                 "바라보는 적과 단둘이 다른 세계로 들어감 (최대 15칸, 12초 동안)\n- 자리는 그대로, 다른 플레이어와 서로 안 보임\n- 둘은 서로에게만 피해를 주고받음\n- 나: 그동안 근접 피해 +2\n- 둘 중 한 명이 죽으면 바로 끝남",
                 null);
     }
@@ -58,7 +58,7 @@ public class ParallelWorld extends Ability {
             }
             @EventHandler public void onDeath(PlayerDeathEvent e) { Pair x = IN.get(e.getEntity().getUniqueId()); if (x != null) close(x); }
             @EventHandler public void onQuit(PlayerQuitEvent e) { Pair x = IN.get(e.getPlayer().getUniqueId()); if (x != null) close(x); }
-            @EventHandler public void onJoin(PlayerJoinEvent e) { for (Pair x : IN.values()) for (UUID u : List.of(x.a(), x.b())) { Player q = Bukkit.getPlayer(u); if (q != null && q != e.getPlayer()) { q.hidePlayer(plugin(), e.getPlayer()); e.getPlayer().hidePlayer(plugin(), q); } } }
+            @EventHandler public void onJoin(PlayerJoinEvent e) { for (Pair x : IN.values()) for (UUID u : List.of(x.a(), x.b())) { Player q = Bukkit.getPlayer(u); if (q != null && q != e.getPlayer()) { Vis.hideFrom(q, e.getPlayer(), "parallel"); Vis.hideFrom(e.getPlayer(), q, "parallel"); } } }
         }, plugin());
         tick(10, q -> {
             Pair x = IN.get(q.getUniqueId());
@@ -74,9 +74,8 @@ public class ParallelWorld extends Ability {
     static void hideFrom(Player q, Pair x) {
         for (Player other : Bukkit.getOnlinePlayers()) {
             if (other == q || other.getUniqueId().equals(x.a()) || other.getUniqueId().equals(x.b())) continue;
-            boolean spec = other.getGameMode() == GameMode.SPECTATOR && !Ghost.phasing(other);
-            if (!spec) { other.hidePlayer(plugin0(), q); q.hidePlayer(plugin0(), other); }
-            else { other.showPlayer(plugin0(), q); }
+            // 1.6.1: 숨김은 Vis 에서 함께 셈 (관전자에게는 Vis 가 보여 줌)
+            Vis.hideFrom(other, q, "parallel"); Vis.hideFrom(q, other, "parallel");
         }
     }
 
@@ -90,7 +89,7 @@ public class ParallelWorld extends Ability {
             if (q == null) continue;
             for (Player other : Bukkit.getOnlinePlayers()) {
                 if (other == q) continue;
-                if (IN.get(other.getUniqueId()) == null) { other.showPlayer(plugin0(), q); q.showPlayer(plugin0(), other); }
+                if (IN.get(other.getUniqueId()) == null) { Vis.showTo(other, q, "parallel"); Vis.showTo(q, other, "parallel"); }
             }
             q.playSound(q.getLocation(), Sound.BLOCK_PORTAL_TRAVEL, 0.3f, 1.6f);
         }

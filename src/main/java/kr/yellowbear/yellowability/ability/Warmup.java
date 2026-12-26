@@ -13,7 +13,7 @@ public class Warmup extends Ability {
     private final Map<UUID, Heat> heat = new HashMap<>();
 
     public Warmup() {
-        super("warmup", "예열", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("warmup", "예열", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "같은 적을 이어서 때릴수록 피해가 늘어남\n- 때릴 때마다 +0.75 (최대 +3)\n- 3초 동안 안 때리거나 다른 적을 때리면 처음부터", SAME);
     }
 

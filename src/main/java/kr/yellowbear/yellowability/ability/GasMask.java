@@ -10,7 +10,7 @@ public class GasMask extends Ability {
     private static boolean resisting;
 
     public GasMask() {
-        super("gasmask", "방독면", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("gasmask", "방독면", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "독에 걸리지 않음\n- 시듦이 걸리는 시간 절반", SAME);
     }
 

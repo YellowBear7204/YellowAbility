@@ -12,7 +12,7 @@ public class Nyx extends Ability {
     static final int SEC = 12;
 
     public Nyx() {
-        super("nyx", "닉스", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 100, SEC,
+        super("nyx", "닉스", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 100, SEC,
                 "12초 동안 모든 적 플레이어의 눈앞이 어두워짐 (어둠 효과)\n- 거리 상관없음\n- 나: 야간 투시 + 신속 I\n- 전체 알림: \"(닉네임)님이 밤을 불렀습니다.\"",
                 null);
     }

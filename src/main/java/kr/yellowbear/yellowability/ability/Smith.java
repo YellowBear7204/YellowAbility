@@ -17,7 +17,7 @@ public class Smith extends Ability {
     private static boolean listening;
 
     public Smith() {
-        super("smith", "대장장이", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("smith", "대장장이", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "내 장비의 내구도가 절반만 닳음\n- 플레이어를 처치하면 손에 든 무기가 전부 고쳐짐", SAME);
     }
 

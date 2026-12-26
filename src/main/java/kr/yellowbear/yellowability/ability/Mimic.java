@@ -57,7 +57,7 @@ public class Mimic extends Ability {
         track(p, look); track(p, body);
         BOX.put(p.getUniqueId(), new Box(look, body, p.getLocation().clone()));
         BODY.put(body.getUniqueId(), p.getUniqueId());
-        for (Player v : Bukkit.getOnlinePlayers()) if (v != p && v.getGameMode() != org.bukkit.GameMode.SPECTATOR) v.hidePlayer(plugin(), p);
+        Vis.hideAll(p, "mimic"); // 1.6.1: 숨김은 Vis 에서 함께 셈
         activate(p, SEC);
         p.getWorld().playSound(at, Sound.BLOCK_CHEST_CLOSE, 1f, 0.8f);
         Bukkit.getScheduler().runTaskLater(plugin(), () -> open(p), SEC * 20L + 2);
@@ -82,7 +82,7 @@ public class Mimic extends Ability {
         if (b == null) return;
         BODY.remove(b.body().getUniqueId());
         b.look().remove(); b.body().remove();
-        for (Player v : Bukkit.getOnlinePlayers()) if (v != p) v.showPlayer(kr.yellowbear.yellowability.YellowAbility.get(), p);
+        Vis.showAll(p, "mimic");
     }
 
     @Override

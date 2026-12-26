@@ -34,12 +34,14 @@ public class RedLight extends Ability {
         listening = true;
         Bukkit.getPluginManager().registerEvents(new Listener() {
             @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-            public void onPush(PlayerVelocityEvent e) { PUSHED.put(e.getPlayer().getUniqueId(), System.currentTimeMillis()); }
+            public void onPush(PlayerVelocityEvent e) { prune(); PUSHED.put(e.getPlayer().getUniqueId(), System.currentTimeMillis()); }
             @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-            public void onHurt(EntityDamageEvent e) { if (e.getEntity() instanceof Player q) PUSHED.put(q.getUniqueId(), System.currentTimeMillis()); }
+            public void onHurt(EntityDamageEvent e) { if (e.getEntity() instanceof Player q) { prune(); } if (e.getEntity() instanceof Player q) PUSHED.put(q.getUniqueId(), System.currentTimeMillis()); }
         }, plugin());
     }
 
+    /** 1.6.1: 오래된 기록은 지움 (계속 쌓이지 않게) */
+    static void prune() { if (PUSHED.size() > 32) { long old = System.currentTimeMillis() - 5000; PUSHED.values().removeIf(t -> t < old); } }
     static boolean pushed(Player q) { return System.currentTimeMillis() - PUSHED.getOrDefault(q.getUniqueId(), 0L) < 900; }
 
     @Override

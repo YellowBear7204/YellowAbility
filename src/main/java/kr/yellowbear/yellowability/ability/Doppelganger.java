@@ -97,7 +97,7 @@ public class Doppelganger extends Ability {
     @Override public void onShoot(Player p, EntityShootBowEvent e) { for (Ability a : all(p)) a.onShoot(p, e); }
     @Override public void onLand(Player p, Projectile pr, ProjectileHitEvent e) { for (Ability a : all(p)) a.onLand(p, pr, e); }
     @Override public void onShotDamage(Player p, Projectile pr, EntityDamageByEntityEvent e) { for (Ability a : all(p)) a.onShotDamage(p, pr, e); }
-    @Override public void onFatal(Player p, EntityDamageEvent e) { for (Ability a : all(p)) a.onFatal(p, e); }
+    @Override public void onFatal(Player p, EntityDamageEvent e) { for (Ability a : all(p)) { if (e.isCancelled()) return; a.onFatal(p, e); } } // 1.6.1: 하나가 살리면 나머지는 건너뜀
     @Override public void onKill(Player p, Player v) { for (Ability a : all(p)) a.onKill(p, v); }
     @Override public void onEat(Player p) { for (Ability a : all(p)) a.onEat(p); }
     @Override public void onHunger(Player p, FoodLevelChangeEvent e) { for (Ability a : all(p)) a.onHunger(p, e); }

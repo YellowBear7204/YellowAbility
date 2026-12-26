@@ -16,7 +16,7 @@ public class Fenrir extends Ability {
     private final Map<UUID, Integer> kills = new HashMap<>();
 
     public Fenrir() {
-        super("fenrir", "펜리르", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, SEC,
+        super("fenrir", "펜리르", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, SEC,
                 "6초 동안 신속 I + 때린 적에게 출혈\n- 출혈: 1초마다 피해 1, 3초 동안 (다시 때리면 시간만 갱신)",
                 "플레이어를 처치할 때마다 근접 피해 +0.5 (최대 3번)");
         Fx.onClear(kills::clear);

@@ -17,7 +17,7 @@ public class Stasis extends Ability {
     static final double R = 4;
 
     public Stasis() {
-        super("stasis", "정지장", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, SEC,
+        super("stasis", "정지장", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, SEC,
                 "바라보는 곳에 정지장을 만듦 (최대 " + RANGE + "칸, 반경 4칸, 4초 동안)\n- 안의 모든 플레이어: 꼼짝 못 하지만 피해도 받지 않음\n- 나도 안에 있으면 멈춤",
                 null);
     }
@@ -37,6 +37,7 @@ public class Stasis extends Ability {
             for (Player q : c.getWorld().getPlayers()) {
                 if (q.getGameMode() == org.bukkit.GameMode.SPECTATOR || q.isDead() || done.contains(q.getUniqueId()) || q.getLocation().distanceSquared(c) > R * R) continue;
                 if (plugin().game().running() && !plugin().game().isAlive(q)) continue;
+                if ((q != p && plugin().game().invincible(q))) continue; // 1.6.1: 무적 시간인 사람은 빠짐
                 done.add(q.getUniqueId());
                 Fx.hold(q, left, true);
             }

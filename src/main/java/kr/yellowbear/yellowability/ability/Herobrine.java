@@ -56,7 +56,7 @@ public class Herobrine extends Ability {
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
         hidden.add(p.getUniqueId());
-        for (Player o : Bukkit.getOnlinePlayers()) if (o != p) o.hidePlayer(plugin(), p);
+        Vis.hideAll(p, "herobrine"); // 1.6.1: 숨김은 Vis 에서 함께 셈 (관전자에게는 보임)
         p.getWorld().spawnParticle(Particle.LARGE_SMOKE, p.getLocation().add(0, 1, 0), 30, 0.3, 0.7, 0.3, 0.02);
         p.getWorld().playSound(p.getLocation(), Sound.AMBIENT_CAVE, 1.5f, 0.6f);
         Bukkit.getScheduler().runTaskLater(plugin(), () -> reveal(p), HIDE * 20L);
@@ -73,7 +73,7 @@ public class Herobrine extends Ability {
 
     private void reveal(Player p) {
         if (!hidden.remove(p.getUniqueId())) return;
-        for (Player o : Bukkit.getOnlinePlayers()) o.showPlayer(plugin(), p);
+        Vis.showAll(p, "herobrine");
         if (p.isOnline()) p.getWorld().spawnParticle(Particle.LARGE_SMOKE, p.getLocation().add(0, 1, 0), 15, 0.3, 0.7, 0.3, 0.02);
     }
 

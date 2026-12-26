@@ -171,8 +171,15 @@ public class AbilityListener implements Listener {
         if (!(e.getEntity() instanceof Player p) || e.getFinalDamage() < p.getHealth()) return;
         if (e.getCause() == EntityDamageEvent.DamageCause.KILL || e.getCause() == EntityDamageEvent.DamageCause.VOID) return;
         Ability a = usable(p);
-        if (a != null) a.onFatal(p, e);
+        if (a == null) return;
+        // 1.6.1: 토템을 들고 있으면 토템이 먼저 살림 (한 번의 죽음에 되살아나기는 하나만)
+        var inv = p.getInventory();
+        if (inv.getItemInMainHand().getType() == Material.TOTEM_OF_UNDYING || inv.getItemInOffHand().getType() == Material.TOTEM_OF_UNDYING) return;
+        // 1.6.1: 같은 사람의 죽음 처리 안에서 다시 들어오면(자폭끼리 등) 건너뜀
+        if (!FATAL.add(p.getUniqueId())) return;
+        try { a.onFatal(p, e); } finally { FATAL.remove(p.getUniqueId()); }
     }
+    private static final java.util.Set<java.util.UUID> FATAL = new java.util.HashSet<>();
 
     /** 공격할 수 없는 상태(수호천사)면 근접·투사체 공격을 막음 */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

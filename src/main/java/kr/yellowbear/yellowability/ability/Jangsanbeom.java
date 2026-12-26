@@ -12,7 +12,7 @@ public class Jangsanbeom extends Ability {
     static final int SEC = 5;
 
     public Jangsanbeom() {
-        super("jangsanbeom", "장산범", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 30, SEC,
+        super("jangsanbeom", "장산범", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 30, SEC,
                 "20칸 안의 적에게 가짜 소리를 들려줌\n- 적: 등 뒤에서 발소리·맞는 소리가 들림 + 실명 2초\n- 나: 5초 동안 발소리가 안 나고 이름표가 숨겨짐",
                 null);
     }

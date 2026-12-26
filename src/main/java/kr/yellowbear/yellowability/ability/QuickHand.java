@@ -11,7 +11,7 @@ public class QuickHand extends Ability {
     static final String KEY = "quickhand_speed";
 
     public QuickHand() {
-        super("quickhand", "잰손", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("quickhand", "잰손", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "공격 대기시간 10% 감소", SAME);
     }
 

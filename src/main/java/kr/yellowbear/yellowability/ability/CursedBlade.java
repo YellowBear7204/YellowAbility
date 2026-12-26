@@ -14,7 +14,7 @@ public class CursedBlade extends Ability {
     private final Map<UUID, Long> lastHit = new HashMap<>();
 
     public CursedBlade() {
-        super("cursedblade", "저주받은 검", Grade.SS, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("cursedblade", "저주받은 검", Grade.L, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "근접 피해 +5\n- 대신 10초 동안 아무도 못 때리면 피해 2를 받음 (검이 피를 원함)\n- 이 피해로는 체력 1 아래로 내려가지 않음", SAME);
     }
 

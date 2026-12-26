@@ -27,13 +27,13 @@ public class Chameleon extends Ability {
 
     void hide(Player p) {
         if (!hidden.add(p.getUniqueId())) return;
-        for (Player v : Bukkit.getOnlinePlayers()) if (v != p && v.getGameMode() != org.bukkit.GameMode.SPECTATOR) v.hidePlayer(plugin(), p);
+        Vis.hideAll(p, "chameleon"); // 1.6.1: 숨김은 Vis 에서 함께 셈 (관전자에게는 보임)
         p.getWorld().spawnParticle(Particle.WAX_ON, p.getLocation().add(0, 1, 0), 10, 0.3, 0.6, 0.3, 0);
     }
 
     void show(Player p, boolean dash) {
         if (!hidden.remove(p.getUniqueId())) return;
-        for (Player v : Bukkit.getOnlinePlayers()) if (v != p) v.showPlayer(plugin(), p);
+        Vis.showAll(p, "chameleon");
         if (dash) buff(p, PotionEffectType.SPEED, 3, 2);
     }
 

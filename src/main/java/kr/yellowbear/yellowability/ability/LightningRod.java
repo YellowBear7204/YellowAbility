@@ -7,7 +7,7 @@ import org.bukkit.potion.PotionEffectType;
 /** 피뢰침 (C, 1.6.0): 번개 피해를 받지 않음, 번개에 맞으면 힘 I 5초 */
 public class LightningRod extends Ability {
     public LightningRod() {
-        super("lightningrod", "피뢰침", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("lightningrod", "피뢰침", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "번개 피해를 받지 않음\n- 번개에 맞으면 힘 I 5초", SAME);
     }
 

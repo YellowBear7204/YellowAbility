@@ -20,7 +20,7 @@ public class Changgwi extends Ability {
     private static boolean listening;
 
     public Changgwi() {
-        super("changgwi", "창귀", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("changgwi", "창귀", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "내가 처치한 플레이어가 창귀가 됨\n- 창귀: 가장 가까운 적을 30초 동안 따라다님 (공격은 안 함)\n- 창귀가 붙은 적은 나에게 발광으로 보임", SAME);
         Fx.onClear(ghosts::clear);
     }

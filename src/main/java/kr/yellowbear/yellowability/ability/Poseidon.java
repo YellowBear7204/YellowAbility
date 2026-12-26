@@ -19,7 +19,7 @@ public class Poseidon extends Ability {
 
     public Poseidon() {
         super("poseidon", "포세이돈", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 45, 0,
-                "철괴 우클릭: 앞으로 해일을 날림\n- 맞은 적: 피해 12 + 밀려남 + 구속 II 3초\n- 크기: 너비 5칸, 길이 12칸, 높이 3칸\n- 벽은 통과하지 못함\n금괴 우클릭: 물 경기장을 세움 (10초 동안)\n- 10칸 안의 적과 나를 안으로 옮김\n- 유리 14×14, 안쪽 12×12×5칸은 모두 물\n- 나: 저항 I\n- 적: 구속 I + 이동 속도 25% 감소\n- 끝나면 원래 블록으로 돌아감\n- 두 기술은 쿨타임을 따로 씀",
+                "철괴 우클릭: 앞으로 해일을 날림\n- 맞은 적: 피해 12 + 밀려남 + 구속 II 3초\n- 크기: 너비 5칸, 길이 12칸, 높이 3칸\n- 벽은 통과하지 못함\n금괴 우클릭: 물 경기장을 세움 (10초 동안)\n- 10칸 안의 보이는 적과 나를 안으로 옮김\n- 자기장에 걸치는 곳에서는 세울 수 없음\n- 유리 14×14, 안쪽 12×12×5칸은 모두 물\n- 나: 저항 I\n- 적: 구속 I + 이동 속도 25% 감소\n- 끝나면 원래 블록으로 돌아감\n- 두 기술은 쿨타임을 따로 씀",
                 "수중 호흡과 돌고래의 가호가 항상 걸려 있음\n- 비가 오면 힘 I\n- 물 안에서 이동 속도 30% 증가");
     }
 
@@ -90,6 +90,10 @@ public class Poseidon extends Ability {
         World w = p.getWorld();
         int x0 = p.getLocation().getBlockX() - HALF, y0 = p.getLocation().getBlockY() - 1, z0 = p.getLocation().getBlockZ() - HALF; // 1.4.1: 바깥 14×14, 바닥은 발밑 칸
         if (y0 + 6 >= w.getMaxHeight()) return fail(p, "여기서는 경기장을 세울 수 없어요");
+        // 1.6.1: 경기장이 자기장 밖에 걸치면 세우지 않음
+        var ar = plugin().arena();
+        for (int[] c : new int[][]{{0, 0}, {SIZE - 1, 0}, {0, SIZE - 1}, {SIZE - 1, SIZE - 1}})
+            if (ar.outside(new Location(w, x0 + c[0] + 0.5, y0 + 1, z0 + c[1] + 0.5))) return fail(p, "자기장에 걸쳐서 여기서는 경기장을 세울 수 없어요");
         TempBlocks.Set s = new TempBlocks.Set();
         var glass = Material.GLASS.createBlockData(); var water = Material.WATER.createBlockData(); var air = Material.AIR.createBlockData();
         for (int dx = 0; dx < SIZE; dx++) for (int dz = 0; dz < SIZE; dz++) for (int dy = 0; dy <= 6; dy++) {
@@ -101,7 +105,8 @@ public class Poseidon extends Ability {
         arenas.put(p.getUniqueId(), s);
         // 물 안으로 옮김: 나는 가운데, 적은 그 둘레
         Location mid = new Location(w, x0 + (double) HALF, y0 + 1, z0 + (double) HALF, p.getLocation().getYaw(), p.getLocation().getPitch());
-        List<LivingEntity> foes = enemies(p, PULL);
+        List<LivingEntity> foes = new java.util.ArrayList<>(enemies(p, PULL));
+        foes.removeIf(t -> !p.hasLineOfSight(t)); // 1.6.1: 벽 너머 적은 끌어오지 않음
         p.teleport(mid); p.setFallDistance(0);
         int k = 0;
         for (LivingEntity t : foes) {

@@ -36,14 +36,14 @@ public class Decoy extends Ability {
                 for (var lock : ArmorStand.LockType.values()) s.addEquipmentLock(slot, lock); // 장비를 빼 가지 못하게
             Bukkit.getScheduler().runTaskLater(plugin(), s::remove, duration() * 20L);
         }));
-        for (Player q : p.getWorld().getPlayers()) if (q != p && !plugin().game().allies(p, q)) q.hidePlayer(plugin(), p);
+        Vis.hideAll(p, "decoy", (v, t) -> !plugin().game().allies(t, v)); // 1.6.1: 숨김은 Vis 에서 함께 셈
         p.getWorld().spawnParticle(Particle.POOF, at.clone().add(0, 1, 0), 25, 0.4, 0.7, 0.4, 0.05);
         p.getWorld().playSound(at, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1f, 1f);
         Bukkit.getScheduler().runTaskLater(plugin(), () -> show(p), 40L); // 1.3.1: 나가거나 죽어도 2초 뒤 반드시 다시 보이게
         return true;
     }
 
-    private void show(Player p) { for (Player q : Bukkit.getOnlinePlayers()) if (q != p) q.showPlayer(plugin(), p); }
+    private void show(Player p) { Vis.showAll(p, "decoy"); }
 
     @Override
     public void reset(Player p) { show(p); }

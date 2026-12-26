@@ -22,7 +22,7 @@ public class Janus extends Ability {
     private final Map<UUID, Deque<Mark>> past = new HashMap<>();
 
     public Janus() {
-        super("janus", "야누스", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 40, 0,
+        super("janus", "야누스", Grade.A, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 40, 0,
                 "3초 전의 체력으로 되돌아감\n- 그때 체력이 지금보다 낮았다면 그대로 낮아짐",
                 "등 뒤에서 받는 피해 30% 감소 (뒤에도 얼굴이 있음)");
     }

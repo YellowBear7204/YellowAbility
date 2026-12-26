@@ -23,7 +23,7 @@ public class Grudge extends Ability {
     private boolean listening;
 
     public Grudge() {
-        super("grudge", "울분", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
+        super("grudge", "울분", Grade.B, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
                 "받은 피해가 20 쌓일 때마다 다음 근접 타격 피해 +6\n- 1번분만 모아 둘 수 있음, 죽으면 처음부터", SAME);
         Fx.onClear(() -> { taken.clear(); ready.clear(); });
     }

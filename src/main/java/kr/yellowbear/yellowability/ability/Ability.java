@@ -325,8 +325,12 @@ public abstract class Ability {
     protected void tick(int period, java.util.function.Consumer<Player> body) {
         if (!TICKING.add(id + ":" + period + ":" + body.getClass().getName())) return; // 능력마다 여러 타이머 (부르는 자리마다 하나)
         org.bukkit.Bukkit.getScheduler().runTaskTimer(plugin(), () -> {
-            for (Player q : org.bukkit.Bukkit.getOnlinePlayers())
-                if (!q.isDead() && plugin().abilities().has(q, this) && plugin().game().passiveOn(q)) body.accept(q);
+            var owners = plugin().abilities().owners(); // 1.6.1: 능력을 가진 사람만 훑음 (경기 밖에서는 거의 비어 있음)
+            if (owners.isEmpty()) return;
+            for (UUID u : new ArrayList<>(owners.keySet())) {
+                Player q = org.bukkit.Bukkit.getPlayer(u);
+                if (q != null && !q.isDead() && plugin().abilities().has(q, this) && plugin().game().passiveOn(q)) body.accept(q);
+            }
         }, period, period);
     }
 
@@ -380,12 +384,18 @@ public abstract class Ability {
     }
 
     /** times 번 반복. body 가 false 를 돌려주면 멈춤. 능력을 잃거나 죽어도 멈춤 */
-    protected void repeat(Player p, int period, int times, java.util.function.IntPredicate body) {
+    protected void repeat(Player p, int period, int times, java.util.function.IntPredicate body) { repeat(p, period, times, body, null); }
+
+    /** 1.6.1: 능력을 잃거나 죽어서 멈출 때 onStop 을 부름 (몸체 안의 정리 코드가 건너뛰어지지 않게) */
+    protected void repeat(Player p, int period, int times, java.util.function.IntPredicate body, Runnable onStop) {
         int[] n = {0};
         BukkitTask[] t = new BukkitTask[1];
+        int died = p.getStatistic(org.bukkit.Statistic.DEATHS); // 1.6.1: 바로 되살아나도 죽었으면 멈춤
         t[0] = org.bukkit.Bukkit.getScheduler().runTaskTimer(plugin(), () -> {
-            if (n[0] >= times || !holds(p) || p.isDead() || !body.test(n[0]++)) t[0].cancel();
+            if (n[0] < times && (!holds(p) || p.isDead() || p.getStatistic(org.bukkit.Statistic.DEATHS) != died)) { t[0].cancel(); Runnable r = stops.remove(t[0]); if (r != null) r.run(); return; }
+            if (n[0] >= times || !body.test(n[0]++)) { t[0].cancel(); stops.remove(t[0]); }
         }, 0L, period);
+        if (onStop != null) stops.put(t[0], onStop);
         List<BukkitTask> l = tasks.computeIfAbsent(p.getUniqueId(), k -> new ArrayList<>());
         l.removeIf(BukkitTask::isCancelled);
         l.add(t[0]);
@@ -447,8 +457,10 @@ public abstract class Ability {
         buffs.remove(u);
         spawned.remove(u);
         List<BukkitTask> l = tasks.remove(u);
-        if (l != null) l.forEach(BukkitTask::cancel);
+        if (l != null) for (BukkitTask t : l) { Runnable r = stops.remove(t); boolean live = !t.isCancelled(); t.cancel(); if (live && r != null) r.run(); } // 1.6.1: 멈출 때 정리
     }
+    /** 1.6.1: repeat 이 능력 회수·죽음으로 멈출 때 부를 정리 */
+    private final java.util.Map<BukkitTask, Runnable> stops = new java.util.HashMap<>();
 
     /** 1.3.1: 모든 능력이 같이 쓰는 밤 기준 (마크 시간 12300~23850) */
     public static boolean night(long time) { long t = time % 24000; return t >= 12300 && t <= 23850; }

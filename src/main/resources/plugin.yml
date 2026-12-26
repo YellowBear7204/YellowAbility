@@ -5,10 +5,10 @@ api-version: '1.21'
 description: 자작 능력자 서바이벌 게임
 commands:
   ya:
-    description: YellowAbility 명령어 (/ya ability)
+    description: YellowAbility 명령어 (모든 명령어는 /ya commands · /능력 명령어)
     aliases: [능력, yellowability]
-    usage: /ya ability
+    usage: /ya commands
 permissions:
   yellowability.admin:
-    description: 게임 시작·종료, 경기장 설정 등 관리자 명령어
+    description: 게임 시작·종료, 경기장 설정, 능력 금지·허용·금지 목록, 능력 주기, 기록 초기화 등 관리자 명령어
     default: op

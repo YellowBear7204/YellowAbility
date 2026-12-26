@@ -22,7 +22,7 @@ public class Silencer extends Ability {
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
         int n = 0;
         for (Player t : p.getWorld().getPlayers()) {
-            if (t == p || t.isDead() || t.getGameMode() == org.bukkit.GameMode.SPECTATOR || !plugin().game().fighting(t)) continue; // 같은 팀 포함, 거리 무관
+            if (t == p || t.isDead() || t.getGameMode() == org.bukkit.GameMode.SPECTATOR || !plugin().game().fighting(t) || plugin().game().invincible(t)) continue; // 같은 팀 포함, 거리 무관. 1.6.1: 무적 시간인 사람은 빠짐
             plugin().abilities().silence(t, duration());
             kr.yellowbear.yellowability.Msg.bar(t, "§5침묵! " + duration() + "초 동안 능력을 쓸 수 없어요");
             t.getWorld().spawnParticle(Particle.WITCH, t.getLocation().add(0, 2, 0), 25, 0.3, 0.2, 0.3, 0);

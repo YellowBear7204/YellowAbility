@@ -25,6 +25,7 @@ public class Reaper extends Ability {
     }
     record BoundingBoxHolder(World w, int x0, int y0, int z0, int x1, int y1, int z1) {}
     static final Set<UUID> inDuel = new HashSet<>();
+    public static boolean dueling(Player p) { return inDuel.contains(p.getUniqueId()); }
     private final Map<UUID, Duel> duels = new HashMap<>();
 
     @Override
@@ -109,6 +110,7 @@ public class Reaper extends Ability {
         public void onTp(org.bukkit.event.player.PlayerTeleportEvent e) {
             Player pl = e.getPlayer();
             if (!inDuel.contains(pl.getUniqueId()) || !alive(pl)) return;
+            if (Fx.systemTeleporting()) return; // 1.6.1: 최종 구역·자기장·부활·관리자 이동은 막지 않음
             var c = e.getCause();
             boolean pearl = c == org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.ENDER_PEARL || c == org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT;
             if (!pearl && (c != org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN || !plugin().game().fighting(pl))) return; // 명령어(/tp)·경기 끝·탈락 처리 이동은 막지 않음

@@ -33,8 +33,8 @@ public class RecordManager {
         int ver = data.getInt("이름버전", 0);
         if (ver >= kr.yellowbear.yellowability.AbilityManager.NAME_VERSION) return; // 1.4.0: 한 번만 (두 번 옮겨지지 않게)
         kr.yellowbear.yellowability.AbilityManager.backup("기록.yml");
-        reuse160();
-        if (ver >= 140) { data.set("이름버전", kr.yellowbear.yellowability.AbilityManager.NAME_VERSION); save(); return; }
+        if (ver >= 140) { reuse160(); data.set("이름버전", kr.yellowbear.yellowability.AbilityManager.NAME_VERSION); save(); return; }
+        // 1.6.1: 1.4.0 이전 파일은 옛 이름 옮기기(tracker → pathfinder)를 먼저 하고 남은 것을 뗌 (아래 끝에서 reuse160)
         for (Map.Entry<String, String> r : kr.yellowbear.yellowability.AbilityManager.RENAMED.entrySet()) {
             String o = "능력통계." + r.getKey(), n = "능력통계." + r.getValue();
             if (!data.isConfigurationSection(o)) continue;
@@ -51,6 +51,7 @@ public class RecordManager {
                 if (data.contains(orr)) { data.set(base + "능력최근." + r.getValue(), Math.max(data.getInt(base + "능력최근." + r.getValue()), data.getInt(orr))); data.set(orr, null); }
             }
         }
+        reuse160();
         data.set("이름버전", kr.yellowbear.yellowability.AbilityManager.NAME_VERSION);
         save();
     }
@@ -74,6 +75,8 @@ public class RecordManager {
         for (Map.Entry<UUID, Integer> e : assists.entrySet()) { String k = "플레이어." + e.getKey() + ".어시스트"; data.set(k, data.getInt(k) + e.getValue()); }
         save();
     }
+
+    static final int MAX_HISTORY = 200;
 
     public void saveMatch(String mode, Map<UUID, String> names, Map<UUID, Integer> kills,
                           Map<UUID, String> abilities, Collection<UUID> winners, long seconds) {
@@ -103,6 +106,8 @@ public class RecordManager {
         List<String> hist = data.getStringList("경기기록");
         hist.add(new SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date()) + " | " + mode + " | " + names.size()
                 + "명 | 우승: " + String.join(", ", win) + " | " + seconds / 60 + "분 " + seconds % 60 + "초");
+        // 1.6.1: 경기 기록 줄은 최근 200경기만 (우승·처치·참가 합계는 플레이어별로 따로 쌓여서 줄지 않음)
+        if (hist.size() > MAX_HISTORY) hist = new ArrayList<>(hist.subList(hist.size() - MAX_HISTORY, hist.size()));
         data.set("경기기록", hist);
         save();
     }
@@ -114,6 +119,11 @@ public class RecordManager {
         if (data.getBoolean(base + "능력이전")) return;
         ConfigurationSection old = data.getConfigurationSection(base + "능력사용");
         if (old != null) for (String n : old.getKeys(false)) {
+            // 1.6.1: 옛 늪·추적자(1.3.x) 횟수는 새 늪·추적자에 더하지 않음 (옛 추적자는 지금 길잡이)
+            if (kr.yellowbear.yellowability.AbilityManager.REUSED_KO.contains(n.replace(" ", "")) || "swamp".equalsIgnoreCase(n)) {
+                if ("추적자".equals(n.replace(" ", ""))) { Ability pf = plugin.abilities().find("pathfinder"); if (pf != null) data.set(base + "능력횟수." + pf.id, data.getInt(base + "능력횟수." + pf.id) + old.getInt(n)); }
+                continue;
+            }
             Ability a = kr.yellowbear.yellowability.AbilityManager.RENAMED.containsKey(n.toLowerCase(java.util.Locale.ROOT)) ? null : plugin.abilities().find(n.replace('·', '.')); // 1.6.0: tracker 같은 옛 id 는 옛 뜻으로
             if (a == null && !kr.yellowbear.yellowability.AbilityManager.RENAMED.containsKey(n.toLowerCase(java.util.Locale.ROOT))) a = plugin.abilities().find(n);
             if (a == null) a = plugin.abilities().find(kr.yellowbear.yellowability.AbilityManager.renamed(n.replace('·', '.'))); // 1.4.0: 옛 이름은 옮길 때만
