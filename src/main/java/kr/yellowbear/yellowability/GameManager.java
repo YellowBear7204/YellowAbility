@@ -57,6 +57,8 @@ public class GameManager {
     public boolean sameTeam(UUID a, UUID b) { return teamMode && team.get(a) != null && team.get(a).equals(team.get(b)); }
     private final Map<UUID, String> names = new LinkedHashMap<>();
     private final Map<UUID, PlayerSnapshot> snapshots = new HashMap<>();
+    private final Map<UUID, Long> diedAt = new HashMap<>(); // 1.6.4: 탈락한 때 (순위·생존 시간)
+    private final Map<UUID, GameMode> specModes = new HashMap<>(); // 1.6.4: 게임 중에 들어와 관전한 사람의 원래 게임 모드
     private final Set<UUID> extraSpectators = new HashSet<>();
     private final List<BukkitTask> tasks = new ArrayList<>();
 
@@ -165,6 +167,8 @@ public class GameManager {
         kills.clear(); assists.clear(); names.clear(); snapshots.clear(); extraSpectators.clear();
         winHold.clear(); lastAbility.clear(); cleaning = false; winQueued = false; // 1.6.3: 앞 판 기록이 남지 않게
         GameListener.clearHits(); // 1.3.1
+        plugin.tryMode().stopAll(); // 1.6.4: 능력을 써 보던 사람은 원래 인벤토리로 되돌린 뒤에 경기 전 상태를 적음
+        diedAt.clear();
         for (Player p : players) {
             participants.add(p.getUniqueId()); alive.add(p.getUniqueId()); names.put(p.getUniqueId(), p.getName());
             snapshots.put(p.getUniqueId(), new PlayerSnapshot(p));
@@ -870,6 +874,7 @@ public class GameManager {
         if (!alive.contains(p.getUniqueId())) return;
         rememberAbility(p);
         alive.remove(p.getUniqueId());
+        diedAt.put(p.getUniqueId(), System.currentTimeMillis()); // 1.6.4: 순위·생존 시간
         attackDelay(p);
         kr.yellowbear.yellowability.ability.TimeLock.free(p);
         if (killer != null && killer != p && participants.contains(killer.getUniqueId()))
@@ -987,7 +992,7 @@ public class GameManager {
         if (a == null && lastAbility.containsKey(id)) a = plugin.abilities().find(org.bukkit.ChatColor.stripColor(lastAbility.get(id)));
         if (a == null) { Msg.send(by, "§c" + p.getName() + "님의 능력을 찾지 못했어요."); return; }
         if (p.isDead()) p.spigot().respawn();
-        alive.add(id); away.remove(id); extraSpectators.remove(id);
+        alive.add(id); away.remove(id); extraSpectators.remove(id); diedAt.remove(id);
         plugin.abilities().assign(p, a);
         plugin.abilities().refresh(p);
         resetBody(p);
@@ -1056,7 +1061,7 @@ public class GameManager {
             for (UUID id : alive) { Object side = teamMode ? team.get(id) : id; all.add(side); if (!away.contains(id) && Bukkit.getPlayer(id) != null) on.add(side); }
             if (on.size() == 1 && all.size() > 1) for (UUID id : new ArrayList<>(away)) {
                 if (!alive.contains(id) || on.contains(teamMode ? team.get(id) : id)) continue;
-                away.remove(id); alive.remove(id);
+                away.remove(id); alive.remove(id); diedAt.put(id, System.currentTimeMillis());
                 plugin.abilities().clearOffline(id); // 1.3.1
                 abilityLine(names.get(id), lastAbility.containsKey(id) ? plugin.abilities().find(org.bukkit.ChatColor.stripColor(lastAbility.get(id))) : null);
                 Bukkit.broadcastMessage("§c" + names.get(id) + "§f님이 탈락하였습니다. (접속 끊김) §f(§a남은 인원수: §e" + alive.size() + "명§f)");
@@ -1081,8 +1086,10 @@ public class GameManager {
         cancelTasks();
         state = State.ENDING;
         long sec = state == State.ENDING && startMillis > 0 ? (System.currentTimeMillis() - startMillis) / 1000 : 0;
+        String teamSum = teamMode ? teamTotals() : null; // 1.6.4: 팀별 킬·어시스트 합계
         if (winners.isEmpty()) {
             Msg.all("§e게임이 끝났어요. 우승자 없음.");
+            if (teamSum != null) Bukkit.broadcastMessage(teamSum);
         } else {
             List<String> wn = new ArrayList<>();
             for (UUID w : winners) wn.add(names.get(w));
@@ -1106,6 +1113,7 @@ public class GameManager {
                 else Bukkit.broadcastMessage("  §a" + names.get(w) + "§e님! " + ab);
                 Bukkit.broadcastMessage("  §a" + names.get(w) + "§e님 전적: " + kills.getOrDefault(w, 0) + " 킬 · " + assists.getOrDefault(w, 0) + " 어시스트");
             }
+            if (teamSum != null) Bukkit.broadcastMessage(teamSum);
             Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━━━━━━━━━");
             for (UUID w : winners) {
                 Player p = Bukkit.getPlayer(w);
@@ -1122,10 +1130,51 @@ public class GameManager {
             abNames.putAll(lastAbility);
             plugin.records().saveMatch(teamMode ? "팀전" : "개인전", names, kills, abNames, winners, sec);
             plugin.records().addAssists(assists);
+            plugin.records().saveMatchFile(teamMode ? "팀전" : "개인전", matchRows(winners, abNames), sec); // 1.6.4: 판마다 파일
         }
         Msg.all("§e5초 뒤 맵과 플레이어를 원래대로 되돌립니다.");
         tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> cleanup(false), 100L));
     }
+
+    /** 1.6.4: 팀전 결과의 팀별 킬·어시스트 합계 한 줄 */
+    private String teamTotals() {
+        Map<Integer, int[]> sum = new TreeMap<>();
+        for (UUID id : participants) {
+            Integer t = team.get(id);
+            if (t == null) continue;
+            int[] v = sum.computeIfAbsent(t, k -> new int[2]);
+            v[0] += kills.getOrDefault(id, 0); v[1] += assists.getOrDefault(id, 0);
+        }
+        if (sum.isEmpty()) return null;
+        List<String> parts = new ArrayList<>();
+        for (Map.Entry<Integer, int[]> e : sum.entrySet())
+            parts.add(TEAM_COLORS[e.getKey()] + gameTeamNames[e.getKey()] + "팀 §f" + e.getValue()[0] + " 킬 · " + e.getValue()[1] + " 어시스트");
+        return "  §e팀별 합계: " + String.join(" §7| ", parts);
+    }
+
+    /** 1.6.4: 경기 파일 줄. 순위 = 1 + 나보다 오래 버틴 사람 수 (우승자는 1, 팀전은 먼저 탈락한 팀원도 1) */
+    private List<RecordManager.Row> matchRows(List<UUID> winners, Map<UUID, String> abNames) {
+        long end = System.currentTimeMillis();
+        Map<UUID, Long> lasted = new HashMap<>();
+        for (UUID id : participants) lasted.put(id, winners.contains(id) || alive.contains(id) ? Long.MAX_VALUE : diedAt.getOrDefault(id, startMillis));
+        List<RecordManager.Row> rows = new ArrayList<>();
+        for (UUID id : participants) {
+            long mine = lasted.get(id);
+            int rank = 1;
+            for (long o : lasted.values()) if (o > mine) rank++;
+            long until = mine == Long.MAX_VALUE ? end : mine;
+            long sec = startMillis > 0 ? Math.max(0, (until - startMillis) / 1000) : 0;
+            String an = abNames.get(id);
+            Ability a = an == null ? null : plugin.abilities().find(org.bukkit.ChatColor.stripColor(an));
+            Integer t = teamMode ? team.get(id) : null;
+            rows.add(new RecordManager.Row(names.getOrDefault(id, "?"), a == null ? null : a.id, a == null ? (an == null ? "?" : org.bukkit.ChatColor.stripColor(an)) : org.bukkit.ChatColor.stripColor(a.name()),
+                    a == null ? "?" : a.grade.name(), t == null ? null : gameTeamNames[t], kills.getOrDefault(id, 0), assists.getOrDefault(id, 0), rank, sec, winners.contains(id)));
+        }
+        return rows;
+    }
+
+    /** 1.6.4: 게임이 끝나고 맵·플레이어를 되돌리는 중 */
+    public boolean restoring() { return cleaning && state != State.IDLE; }
 
     /** 탈락자 능력 이름 기록용 (탈락 시 능력이 회수되므로 미리 기억) */
     private final Map<UUID, String> lastAbility = new HashMap<>();
@@ -1196,7 +1245,7 @@ public class GameManager {
         for (UUID id : extraSpectators) {
             Player p = Bukkit.getPlayer(id);
             if (p == null) continue;
-            p.setGameMode(GameMode.SURVIVAL);
+            p.setGameMode(specModes.getOrDefault(id, GameMode.SURVIVAL)); // 1.6.4: 들어오기 전 게임 모드로
             if (endTp) p.teleport(ArenaManager.facing(spawn, p));
         }
         for (Player o : Bukkit.getOnlinePlayers()) for (Player q : Bukkit.getOnlinePlayers()) o.showPlayer(plugin, q);
@@ -1204,7 +1253,7 @@ public class GameManager {
         for (UUID id : participants) if (Bukkit.getPlayer(id) != null) plugin.guard().removePlayer(id); // 끝까지 안 들어온 사람은 다음 접속 때 인벤토리 되돌리고 스폰으로
         for (UUID id : extraSpectators) plugin.guard().removePlayer(id);
         plugin.guard().save();
-        participants.clear(); alive.clear(); team.clear(); extraSpectators.clear(); snapshots.clear(); lastAbility.clear(); away.clear();
+        participants.clear(); alive.clear(); team.clear(); extraSpectators.clear(); snapshots.clear(); lastAbility.clear(); away.clear(); specModes.clear();
         startMillis = 0;
         if (now) { plugin.restore().restoreNow(); state = State.IDLE; return; }
         plugin.restore().restore(() -> { // 맵 복원이 끝나야 다음 게임을 시작할 수 있음
@@ -1221,10 +1270,10 @@ public class GameManager {
 
     private void restorePlayer(Player p, boolean giveBack) {
         plugin.shield().end(p);
-        p.setGameMode(GameMode.SURVIVAL);
+        PlayerSnapshot s = snapshots.get(p.getUniqueId());
+        p.setGameMode(s != null && s.mode != null ? s.mode : GameMode.SURVIVAL); // 1.6.4: 경기 전 게임 모드로 (크리에이티브로 들어왔으면 크리에이티브)
         attackDelay(p);
         resetBody(p);
-        PlayerSnapshot s = snapshots.get(p.getUniqueId());
         if (giveBack && s != null) s.apply(p);
         else p.getInventory().clear();
     }
@@ -1267,8 +1316,9 @@ public class GameManager {
         if (isParticipant(p)) {
             restorePlayer(p, plugin.getConfig().getBoolean("경기후.원래인벤토리돌려주기", true));
             p.teleport(ArenaManager.safeSpawn(world));
-        } else if (extraSpectators.remove(p.getUniqueId())) { // 관전하다 나가면 서바이벌로
-            p.setGameMode(GameMode.SURVIVAL);
+        } else if (extraSpectators.remove(p.getUniqueId())) { // 관전하다 나가면 들어오기 전 게임 모드로
+            p.setGameMode(specModes.getOrDefault(p.getUniqueId(), GameMode.SURVIVAL));
+            specModes.remove(p.getUniqueId());
             p.teleport(ArenaManager.safeSpawn(world));
             plugin.guard().removePlayer(p.getUniqueId());
             plugin.guard().save();
@@ -1294,6 +1344,7 @@ public class GameManager {
         if (excluded.contains(p.getUniqueId()) && !isParticipant(p)) return;
         if (!isParticipant(p)) {
             extraSpectators.add(p.getUniqueId());
+            specModes.put(p.getUniqueId(), p.getGameMode()); // 1.6.4
             new PlayerSnapshot(p).keep(plugin.guard(), p.getUniqueId());
             plugin.guard().save();
         }
@@ -1318,6 +1369,7 @@ public class GameManager {
 
     public void info(CommandSender s) {
         if (!running()) { Msg.send(s, "§7진행 중인 게임이 없어요."); return; }
+        if (restoring()) { Msg.send(s, "§f단계: §e되돌리는 중 §7(게임이 끝나 맵과 플레이어를 원래대로 되돌리고 있어요. 끝나면 /ya start)"); return; } // 1.6.4
         StringBuilder sb = new StringBuilder();
         for (UUID id : alive) sb.append(names.get(id)).append(away.contains(id) ? "(접속 끊김)" : "").append(" ");
         Msg.send(s, "§f단계: §e" + MenuGui.stateKo(state) + " §f모드: §e" + (teamMode ? "팀전" : "개인전") + " §f생존: §e" + alive.size()
@@ -1351,7 +1403,7 @@ public class GameManager {
             offhand = i.getItemInOffHand() == null ? null : i.getItemInOffHand().clone();
             level = p.getLevel(); exp = p.getExp(); mode = p.getGameMode();
         }
-        void keep(CrashGuard g, UUID id) { g.putPlayer(id, contents, armor, offhand, level, exp); }
+        void keep(CrashGuard g, UUID id) { g.putPlayer(id, contents, armor, offhand, level, exp, mode); }
         void apply(Player p) {
             PlayerInventory i = p.getInventory();
             i.clear();

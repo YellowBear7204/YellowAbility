@@ -49,6 +49,14 @@ public class AbilityManager {
         counts.moveReady(p.getUniqueId(), n);
     }
 
+    /** 1.6.4: 철괴·금괴 쿨타임을 바로 끝냄 (/ya try). 쿨타임이 없으면 아무것도 안 함 */
+    public void resetCooldown(Player p) {
+        UUID id = p.getUniqueId(); long now = System.currentTimeMillis();
+        Long r = readyAt.get(id), g = goldReady.get(id);
+        if (g != null && g > now) goldReady.remove(id);
+        if (r != null && r > now) { readyAt.remove(id); counts.moveReady(id, now); }
+    }
+
     /** 1.6.0: 쿨타임이 끝나는 때를 정함 (도플갱어). at 이 지금보다 앞이면 쿨타임 없음 */
     public void setReady(Player p, long at) {
         if (at <= System.currentTimeMillis()) { readyAt.remove(p.getUniqueId()); counts.moveReady(p.getUniqueId(), System.currentTimeMillis()); return; }

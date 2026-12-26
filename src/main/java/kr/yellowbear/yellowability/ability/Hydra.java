@@ -18,7 +18,7 @@ public class Hydra extends Ability {
 
     public Hydra() {
         super("hydra", "히드라", Grade.L, Kind.PASSIVE, Effect.AUTO, null, 20, 0,
-                "체력이 6 이하로 떨어지면 새 머리가 돋음\n- 체력 6 회복 + 근접 피해 +1 (경기 끝까지)\n- 최대 3번, 20초에 1번", SAME);
+                "체력이 6 이하로 떨어지면 새 머리가 돋음\n- 체력 6 회복 + 근접 피해 +1 (경기 끝까지)\n- 최대 3번, 20초에 1번\n- 한 번에 죽는 피해를 받으면 돋지 않음", SAME);
         Fx.onClear(heads::clear);
     }
 

@@ -28,8 +28,9 @@ public class CrashGuard {
         data = YamlConfiguration.loadConfiguration(file);
     }
 
-    public void putPlayer(UUID id, ItemStack[] contents, ItemStack[] armor, ItemStack offhand, int level, float exp) {
+    public void putPlayer(UUID id, ItemStack[] contents, ItemStack[] armor, ItemStack offhand, int level, float exp, GameMode mode) {
         String k = "플레이어." + id + ".";
+        data.set(k + "게임모드", mode == null ? null : mode.name()); // 1.6.4: 원래 게임 모드도 돌려줌
         data.set(k + "가방", Arrays.asList(contents));
         data.set(k + "갑옷", Arrays.asList(armor));
         data.set(k + "왼손", offhand);
@@ -43,7 +44,9 @@ public class CrashGuard {
     public boolean giveBack(Player p) {
         ConfigurationSection s = data.getConfigurationSection("플레이어." + p.getUniqueId());
         if (s == null) return false;
-        p.setGameMode(GameMode.SURVIVAL);
+        GameMode m = GameMode.SURVIVAL;
+        try { if (s.getString("게임모드") != null) m = GameMode.valueOf(s.getString("게임모드")); } catch (IllegalArgumentException ignored) {}
+        p.setGameMode(m); // 1.6.4: 경기 전 게임 모드로 (예전 파일에는 없어서 서바이벌)
         for (var ef : p.getActivePotionEffects()) p.removePotionEffect(ef.getType()); // 1.6.3: 경기 중에 나가 있던 사람에게 능력 효과·불이 남지 않게
         p.setFireTicks(0);
         var mh = p.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH);

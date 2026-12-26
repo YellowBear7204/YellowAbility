@@ -10,7 +10,7 @@ public class Tiptoe extends Ability {
 
     public Tiptoe() {
         super("tiptoe", "까치발", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "발소리가 나지 않음\n- 웅크리고 걸어도 느려지지 않음", SAME);
+                "발소리 등 내 몸에서 나는 소리가 모두 나지 않음\n- 웅크리고 걸어도 느려지지 않음", SAME);
     }
 
     @Override

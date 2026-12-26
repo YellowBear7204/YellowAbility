@@ -62,6 +62,9 @@ public class MenuGui implements Listener {
         };
     }
 
+    /** 1.6.4: 되돌리는 중까지 구분 */
+    static String stateKo(GameManager g) { return g.restoring() ? "되돌리는 중" : stateKo(g.state()); }
+
     /** 쪽이 2개 이상일 때만 " (1/3)" */
     private static String pageText(int now, int pages) { return pages > 1 ? " (" + (now + 1) + "/" + pages + ")" : ""; }
 
@@ -73,7 +76,7 @@ public class MenuGui implements Listener {
         Ability mine = plugin.abilities().of(p);
         // 1.0.3: 줄마다 주제 (맨 왼쪽 색 유리 = 줄 이름). 모두가 쓰는 버튼은 위, 관리자 설정은 아래
         // 1.4.0: 맨 윗줄 가운데에 지금 상황 요약
-        put(s, 4, Material.NAME_TAG, "§6§lYellowAbility §7" + plugin.getDescription().getVersion(), null, "§f게임: " + (g.running() ? "§a진행 중 §7(" + stateKo(g.state()) + ")" : "§7쉬는 중"), "§f접속: §e" + Bukkit.getOnlinePlayers().size() + "명", "§f능력: §e" + plugin.abilities().all().size() + "개 §7(금지 " + plugin.abilities().banned().size() + "개)");
+        put(s, 4, Material.NAME_TAG, "§6§lYellowAbility §7" + plugin.getDescription().getVersion(), null, "§f게임: " + (g.running() ? "§a진행 중 §7(" + stateKo(g) + ")" : "§7쉬는 중"), "§f접속: §e" + Bukkit.getOnlinePlayers().size() + "명", "§f능력: §e" + plugin.abilities().all().size() + "개 §7(금지 " + plugin.abilities().banned().size() + "개)");
         label(s, 9, "내 능력");
         put(s, 10, Material.NETHER_STAR, "§e내 능력" + (mine != null ? " §f: " + mine.name() : ""), c -> say(p, "ya help"), "지금 내 능력 설명을 다시 봐요.", mine == null ? "§7지금은 가진 능력이 없어요." : null, "§8명령어: /ya help · /ya 도움말");
         if (mine instanceof kr.yellowbear.yellowability.ability.Absorber) put(s, 11, Material.DRAGON_BREATH, "§d흡수한 능력", c -> say(p, "ya absorb"), "처치해서 흡수한 액티브 1개와 패시브 목록을 봐요.", "§8명령어: /ya absorb · /ya 흡수");
@@ -110,6 +113,9 @@ public class MenuGui implements Listener {
             put(s, 47, Material.WRITABLE_BOOK, "§a규칙 묶음", c -> openPresets(p), "지금 게임 규칙을 이름으로 저장하고 불러와요.", "§7경기장·위치·금지 목록·기록은 빼요.", "§8명령어: /ya preset save|load|delete <이름> · /ya 규칙 …");
             put(s, 51, Material.TNT, "§c기록 초기화", c -> openRecords(p, 0), "한 사람 기록 또는 모든 기록(우승·킬 순위)을 지워요.", "§7지우기 전에 한 번 더 묻고, backups 폴더에 백업해요.", "§8명령어: /ya stats reset <닉>|all");
             label(s, 45, "§c관리 도구"); // 1.4.0: 금지·규칙 묶음·NPC·기록은 맨 아랫줄
+            boolean mf = plugin.getConfig().getBoolean("경기파일.사용", true);
+            put(s, 48, mf ? Material.FILLED_MAP : Material.MAP, "§a경기 파일 기록: " + (mf ? "§a[켜짐]" : "§c[꺼짐]"), c -> { run(p, "ya stats file " + (mf ? "off" : "on")); openMain(p); },
+                    "판마다 능력·등급·킬·어시스트·순위·생존 시간을", "파일로 남겨요. (밸런스를 볼 근거)", "§7plugins/YellowAbility/경기기록 · 최대 " + plugin.records().matchFileMax() + "개", "§e클릭: 바꾸기", "§8명령어: /ya stats file on|off · /ya 기록 파일 켜기|끄기"); // 1.6.4
             int npcs = plugin.npc() == null ? 0 : plugin.npc().list().size();
             put(s, 50, Material.ARMOR_STAND, "§a시험용 NPC", c -> openNpc(p), "능력을 시험할 움직이지 않는 NPC 를", "소환하고 갑옷을 입히거나 지워요.", "§7지금 " + npcs + "개 · 게임을 시작하면 모두 사라져요.", "§e클릭: 열기", "§8명령어: /ya npc · /ya 엔피시");
         }
@@ -694,6 +700,12 @@ public class MenuGui implements Listener {
                 if (!admin(p)) { deny(p); return; }
                 run(p, "ya give " + p.getName() + " " + a.id); openDetail(p, a, back);
             }, "이 능력을 내가 받아요. (시험용)", "§8명령어: /ya give " + p.getName() + " " + a.id);
+            boolean trying = plugin.tryMode().trying(p); // 1.6.4: 혼자 써 보기
+            put(s, 39, Material.TARGET, "§a써 보기", c -> {
+                if (!admin(p)) { deny(p); return; }
+                p.closeInventory(); run(p, "ya try " + a.id);
+            }, "이 능력을 혼자 써 봐요. 쿨타임은 바로 풀려요.", "§7철괴·금괴·철 검·능력 아이템을 줘요.", "§7끝내면 원래 능력·인벤토리·게임 모드로", "§7게임 중에는 못 써요.", "§8명령어: /ya try " + a.id + " · /ya 써보기 " + a.id);
+            if (trying) put(s, 41, Material.BARRIER, "§c써 보기 끝", c -> { run(p, "ya try off"); openDetail(p, a, back); }, "원래 능력·인벤토리·게임 모드로 돌아가요.", "§8명령어: /ya try off · /ya 써보기 끄기");
             if (back.mode() == Mode.GIVE && back.to() != null && !back.to().equalsIgnoreCase(p.getName()))
                 put(s, 42, Material.NETHER_STAR, "§a" + back.to() + "에게 주기", c -> {
                     if (!admin(p)) { deny(p); return; }
@@ -777,7 +789,7 @@ public class MenuGui implements Listener {
         for (int i = 0; i < PER_PAGE && now * PER_PAGE + i < all.size(); i++) {
             var st = all.get(now * PER_PAGE + i); int rank = now * PER_PAGE + i + 1;
             put(s, i, AbilityIcons.of(st.ability().id, statIcons), "§e" + rank + ". " + gradeColor(st.ability().grade) + org.bukkit.ChatColor.stripColor(st.ability().name()), null, st.ability().rankText(),
-                    "§f" + st.games() + "판 · 우승 " + st.wins(), "§f우승률 §a" + String.format("%.1f", st.rate()) + "%", "§f평균 킬 §e" + String.format("%.2f", st.avgKills()));
+                    "§f" + st.games() + "판 · 우승 " + st.wins(), "§f우승률 §a" + String.format("%.1f", st.rate()) + "%", "§f평균 킬 §e" + String.format("%.2f", st.avgKills()), st.rankGames() > 0 ? "§f평균 순위 §e" + String.format("%.1f", st.avgRank()) + "위 §7(" + st.rankGames() + "판)" : "§7평균 순위: 1.6.4부터 쌓여요");
         }
         if (all.isEmpty()) put(s, 22, Material.BARRIER, "§7아직 능력 기록이 없어요.", null);
         put(s, 50, Material.PAPER, "§f우승률 높은 순", null, "판 수는 예전 기록까지 세요.", "우승·킬은 1.3.1부터 쌓여요.", "§8명령어: /ya stats ability [쪽] · /ya 능력통계 [쪽]");

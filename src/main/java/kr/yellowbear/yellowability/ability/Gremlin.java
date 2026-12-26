@@ -27,7 +27,7 @@ public class Gremlin extends Ability {
 
     public Gremlin() {
         super("gremlin", "그렘린", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 25, SEC,
-                "바라보는 적의 장비 하나를 고장 냄 (최대 15칸, 6초 동안)\n- 무작위로 방어구 1개(효과 없음) 또는 손에 든 무기(피해 절반)",
+                "바라보는 적의 장비 하나를 고장 냄 (최대 15칸, 6초 동안)\n- 무작위로 방어구 1개(효과 없음) 또는 손에 든 무기(피해 절반)\n- 고장 낼 장비가 없어도 쿨타임이 돎",
                 null);
     }
 

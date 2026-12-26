@@ -15,7 +15,7 @@ import org.bukkit.potion.PotionEffectType;
 public class Flashbang extends Ability {
     public Flashbang() {
         super("flashbang", "섬광탄", Grade.B, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 20, 0,
-                "바라보는 곳에 섬광탄을 던짐 (최대 20칸, 1.5초 뒤 터짐)\n- 8칸 안에서 터지는 곳을 보고 있던 플레이어: 실명 3초 (나도 포함)\n- 등을 돌리고 있으면 멀쩡함",
+                "바라보는 곳에 섬광탄을 던짐 (최대 20칸, 1.5초 뒤 터짐)\n- 8칸 안에서 터지는 곳을 보고 있던 플레이어: 실명 3초 (나도 포함, 같은 팀 제외)\n- 등을 돌리고 있으면 멀쩡함",
                 null);
     }
 

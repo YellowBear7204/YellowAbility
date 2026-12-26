@@ -24,7 +24,7 @@ public class RedLight extends Ability {
 
     public RedLight() {
         super("redlight", "무궁화 꽃이", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 45, 0,
-                "3초를 센 뒤 20칸 안에서 움직이는 적을 벌함\n- 세는 동안 적의 화면에 남은 시간이 보임\n- 다 센 뒤 1.5초 안에 움직인 적: 피해 11\n- 가만히 있으면 피해 없음 (시선은 돌려도 됨)\n- 밀려서 움직인 것은 세지 않음",
+                "3초를 센 뒤 20칸 안에서 움직이는 적 플레이어를 벌함\n- 세는 동안 적의 화면에 남은 시간이 보임\n- 다 센 뒤 1.5초 안에 움직인 적: 피해 11\n- 가만히 있으면 피해 없음 (시선은 돌려도 됨)\n- 밀리거나 피해를 받은 뒤 0.9초 안에 움직인 것은 세지 않음",
                 null);
     }
 

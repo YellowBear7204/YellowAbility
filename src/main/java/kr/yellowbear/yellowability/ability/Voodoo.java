@@ -29,7 +29,7 @@ public class Voodoo extends Ability {
 
     public Voodoo() {
         super("voodoo", "부두술사", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, SEC,
-                "바라보는 적의 저주 인형을 내 앞에 만듦 (최대 20칸, 8초 동안)\n- 인형을 때리면 그 피해의 50%를 적이 받음\n- 벽이 있거나 멀리 있어도 통함\n- 인형은 나만 때릴 수 있음\n- 적이 40칸 밖으로 벗어나면 끝남",
+                "바라보는 적 플레이어의 저주 인형을 내 앞에 만듦 (최대 20칸, 8초 동안)\n- 인형을 때리면 그 피해의 50%를 적이 받음\n- 벽이 있거나 멀리 있어도 통함\n- 인형은 나만 때릴 수 있음\n- 적이 40칸 밖으로 벗어나면 끝남",
                 null);
     }
 

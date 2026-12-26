@@ -25,7 +25,7 @@ public class Helios extends Ability {
     public Helios() {
         super("helios", "헬리오스", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, SEC,
                 "5초 동안 불타는 전차를 타고 달림\n- 바라보는 방향으로 빠르게 달림 (방향은 바꿀 수 있음)\n- 부딪힌 적: 피해 6 + 불붙음 + 밀려남\n- 지나간 자리에 불이 남음 (3초)",
-                "화염 피해 없음");
+                "화염 피해 없음 (용암 피해는 받음)");
     }
 
     @Override

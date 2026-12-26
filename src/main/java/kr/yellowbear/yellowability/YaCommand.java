@@ -28,6 +28,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         a("random", "무작위"); a("reroll", "재추첨횟수"); a("duplicate", "중복허용"); a("damage", "밖피해"); a("damagetime", "피해간격"); a("default", "기본"); a("grade", "등급"); a("all", "전체"); a("spawn", "스폰"); a("points", "지정"); a("on", "켜기"); a("off", "끄기");
         a("astats", "능력통계"); a("revive", "부활"); a("join", "참가"); a("preset", "규칙"); // 1.3.1
         a("npc", "엔피시", "NPC"); // 1.4.0 시험용 NPC
+        a("try", "써보기"); a("file", "파일"); a("max", "최대"); // 1.6.4
     }
     /** 1.3.1: 영어 별칭 (옛 이름 → 지금 이름) */
     private static final Map<String, String> EN = Map.of("me", "help");
@@ -45,7 +46,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
     }
 
     /** 관리자 전용 명령어 */
-    private static final List<String> ADMIN = List.of("start", "stop", "ob", "skip", "elimination", "team", "alist", "teamsize", "confirmtime", "ban", "unban", "banlist", "arena", "final", "border", "give", "mob", "hunger", "regen", "version", "scoreboard", "teamcount", "setspawn", "keepinv", "quitsafe", "shield", "kit", "level", "safe", "coords", "alisthide", "killlog", "durability", "endtp", "time", "weather", "tpall", "startpos", "reload", "reroll", "duplicate", "revive", "join", "preset", "npc",
+    private static final List<String> ADMIN = List.of("start", "stop", "ob", "skip", "elimination", "team", "alist", "teamsize", "confirmtime", "ban", "unban", "banlist", "arena", "final", "border", "give", "try", "mob", "hunger", "regen", "version", "scoreboard", "teamcount", "setspawn", "keepinv", "quitsafe", "shield", "kit", "level", "safe", "coords", "alisthide", "killlog", "durability", "endtp", "time", "weather", "tpall", "startpos", "reload", "reroll", "duplicate", "revive", "join", "preset", "npc",
             "delay", "sweep", "snowball", "weapon", "armor"); // 1.6.1: /ya version <항목> 줄임 (숨김)
 
     /** 1.6.1: 계속 동작하지만 탭 목록·도움말에서는 뺀 옛 이름 */
@@ -123,6 +124,8 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             {"/ya border bar [on|off] · /ya 자기장 보스바 [켜기|끄기]", "자기장 단계·남은 초를 화면 위 보스바로 보여 주기 (기본 켜짐, 채팅 알림은 그대로)", "a"},
             {"/ya border skiptp [on|off] · /ya 자기장 이동생략 [켜기|끄기]", "최종 인원이 되기 전에 최종 구역 크기까지 다 줄었으면 최종 장소로 옮기지 않기", "a"},
             {"/ya give <닉> <능력> · /ya 부여 <닉> <능력>", "능력 직접 주기 (시험용)", "a"},
+            {"/ya try <능력> · /ya 써보기 <능력>", "게임 밖에서 혼자 능력 써 보기: 능력과 철괴·금괴·철 검·능력 아이템을 받고 쿨타임은 바로 풀림 (게임 중에는 안 됨)", "a"},
+            {"/ya try off · /ya 써보기 끄기", "써 보기 끝: 원래 능력·인벤토리·게임 모드로 (나가거나 게임을 시작해도 되돌림)", "a"},
             {"/ya npc spawn <이름> [스킨 닉네임] · /ya 엔피시 소환 <이름> [스킨 닉네임]", "능력 시험용 NPC 소환 (움직이지 않음, 스킨을 안 적거나 못 찾으면 스티브)", "a"},
             {"/ya npc armor <이름|all> <재질|none> · /ya 엔피시 갑옷 <이름|전체> <재질|없음>", "NPC 갑옷 (가죽·사슬·철·금·다이아·네더라이트)", "a"},
             {"/ya npc remove <이름|all> · /ya 엔피시 제거 <이름|전체>", "NPC 제거 (게임을 시작해도 모두 사라짐)", "a"},
@@ -234,6 +237,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                     String who = args.length >= 3 ? args[2] : null;
                     if (who != null && norm(who).equals("all")) who = "*";
                     resetRecord(s, who, args.length == 4); return true; }
+                if (args.length >= 2 && norm(args[1]).equals("file")) { if (!admin(s)) return true; matchFile(s, args); return true; } // 1.6.4
                 if (args.length >= 2 && norm(args[1]).equals("ability")) { abilityStats(s, args, 2); return true; } // 1.3.1
                 if (args.length > 2) { Msg.send(s, "§c/ya stats [닉] · /ya stats ability [쪽]"); return true; }
                 String n = args.length >= 2 ? args[1] : s.getName();
@@ -435,6 +439,21 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 Msg.send(s, t.getName() + "에게 §b" + a.name() + "§f 능력을 줬어요.");
                 if (t != s) Msg.send(t, "§b" + a.name() + "§f 능력을 받았어요. /ya help 로 확인");
                 if (!got.isEmpty()) Msg.send(t, "§e능력 아이템: §f" + got);
+            }
+            case "try" -> { // 1.6.4: 관리자 혼자 능력 써 보기
+                Player p = player(s); if (p == null) return;
+                if (args.length < 2) { Msg.send(s, "§c/ya try <능력> · /ya try off"); return; }
+                if (args.length == 2 && norm(args[1]).equals("off")) {
+                    if (plugin.tryMode().stop(p)) Msg.send(p, "§a능력 써 보기를 끝냈어요. 원래 능력·인벤토리·게임 모드로 돌아왔어요.");
+                    else Msg.send(p, "§7능력을 써 보는 중이 아니에요.");
+                    return;
+                }
+                Ability a = plugin.abilities().find(rest(args, 1));
+                if (a == null) { Msg.send(s, "§c없는 능력이에요: §f" + rest(args, 1) + " §7(/ya info 로 목록 보기)"); return; }
+                String err = plugin.tryMode().start(p, a);
+                if (err != null) { Msg.send(p, "§c" + err); return; }
+                Msg.send(p, "§b" + a.name() + "§f 능력을 써 봐요. 쿨타임은 바로 풀려요. §7능력 사용: " + a.usage());
+                Msg.send(p, "§7끝내기: /ya try off · /ya 써보기 끄기 (원래 능력·인벤토리·게임 모드로)");
             }
             case "mob" -> onOff(s, args, "몹 막기", "몹스폰막기", plugin.mobs().on(), "저절로 나오는 몹을 막아요. 능력으로 부르는 몹은 나와요.", "몹이 원래 마크처럼 나와요.", false);
             case "delay", "sweep", "snowball", "weapon", "armor" -> { // 1.3.1: /ya version <항목> 과 똑같이 동작
@@ -1017,6 +1036,29 @@ public class YaCommand implements CommandExecutor, TabCompleter {
     }
 
     /** 1.6.1: /ya stats ability [쪽] (옛 /ya astats). idx = 쪽 번호 자리 */
+    /** 1.6.4: /ya stats file [on|off|max <개수>] — 판마다 경기 파일 */
+    private void matchFile(CommandSender s, String[] args) {
+        var c = plugin.getConfig();
+        String use = "§7/ya stats file on|off · /ya stats file max <10~5000> · /ya 기록 파일 켜기|끄기|최대 <개수>";
+        if (args.length == 2) {
+            Msg.send(s, "§f경기 파일 기록: " + (c.getBoolean("경기파일.사용", true) ? "§a켜짐" : "§c꺼짐") + " §7(plugins/YellowAbility/경기기록, 지금 " + plugin.records().matchFileCount() + "개, 최대 " + plugin.records().matchFileMax() + "개)");
+            Msg.send(s, use); return;
+        }
+        String v = norm(args[2]);
+        if ((v.equals("on") || v.equals("off")) && args.length == 3) {
+            c.set("경기파일.사용", v.equals("on")); plugin.saveConfig();
+            Msg.send(s, v.equals("on") ? "§a경기 파일 기록을 켰어요. §7판이 끝날 때마다 경기기록 폴더에 파일을 남겨요." : "§c경기 파일 기록을 껐어요. §7(우승·킬·능력 통계는 그대로 쌓여요)");
+            return;
+        }
+        if (v.equals("max") && args.length == 4 && args[3].matches("\\d{1,6}")) {
+            int m = Math.max(10, Math.min(5000, Integer.parseInt(args[3])));
+            c.set("경기파일.최대", m); plugin.saveConfig();
+            Msg.send(s, "§a경기 파일은 최대 " + m + "개까지 남겨요. §7넘으면 오래된 것부터 지워요.");
+            return;
+        }
+        Msg.send(s, "§c" + use);
+    }
+
     private void abilityStats(CommandSender s, String[] args, int idx) {
         if (args.length > idx + 1 || (args.length == idx + 1 && !args[idx].matches("\\d{1,4}"))) { Msg.send(s, "§c/ya stats ability [쪽]"); return; }
         plugin.records().showAbilityStats(s, page(args, idx));
@@ -1153,7 +1195,8 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 case "join" -> plugin.game().outsidersOnline().forEach(p -> out.add(p.getName()));
                 case "preset" -> out.addAll(ko ? List.of("저장", "불러오기", "목록", "삭제") : List.of("save", "load", "list", "delete"));
                 case "npc" -> out.addAll(ko ? List.of("소환", "갑옷", "제거", "목록") : List.of("spawn", "armor", "remove", "list"));
-                case "stats" -> { out.add(ko ? "능력" : "ability"); Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName())); if (adm) out.add(ko ? "초기화" : "reset"); }
+                case "stats" -> { out.add(ko ? "능력" : "ability"); Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName())); if (adm) { out.add(ko ? "초기화" : "reset"); out.add(ko ? "파일" : "file"); } }
+                case "try" -> { out.add(ko ? "끄기" : "off"); for (Ability a : plugin.abilities().all()) out.add(abilityKey(a, ko)); }
                 case "astats" -> statPages(out);
                 default -> {}
             }
@@ -1210,6 +1253,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 case "stats" -> {
                     if (a1.equals("reset") && adm) { out.add(ko ? "전체" : "all"); out.addAll(plugin.records().names()); }
                     else if (a1.equals("ability")) statPages(out);
+                    else if (a1.equals("file") && adm) out.addAll(ko ? List.of("켜기", "끄기", "최대") : List.of("on", "off", "max"));
                 }
                 case "scoreboard" -> { if (a1.equals("address")) out.add(ko ? "지우기" : "clear"); }
                 case "team" -> {

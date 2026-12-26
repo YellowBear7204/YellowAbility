@@ -15,7 +15,7 @@ import java.util.*;
 public class Dionysus extends Ability {
     public Dionysus() {
         super("dionysus", "디오니소스", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 30, 6,
-                "8칸 안의 적을 취하게 함 (6초 동안)\n- 적: 멀미 + 구속 I\n- 적: 0.5초마다 아무 쪽으로 비틀거림\n- 나: 재생 I 6초", "독과 멀미에 걸리지 않음");
+                "8칸 안의 적을 취하게 함 (6초 동안)\n- 적: 멀미 7초 + 구속 I\n- 적: 0.5초마다 아무 쪽으로 비틀거림\n- 나: 재생 I 6초", "독과 멀미에 걸리지 않음");
     }
 
     private final Random rnd = new Random();

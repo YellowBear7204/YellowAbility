@@ -13,7 +13,7 @@ public class Ishtar extends Ability {
 
     public Ishtar() {
         super("ishtar", "이슈타르", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 45, SEC,
-                "하늘의 황소를 부름 (15초 동안)\n- 황소: 가까운 적에게 돌진해 피해 6 + 멀리 밀침\n- 체력 30, 죽으면 사라짐",
+                "하늘의 황소를 부름 (15초 동안)\n- 황소: 가까운 적에게 돌진해 피해 6 (보통 난이도 기준, 난이도에 따라 달라짐) + 멀리 밀침\n- 체력 30, 죽으면 사라짐",
                 null);
     }
 

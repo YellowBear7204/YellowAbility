@@ -24,7 +24,7 @@ public class Daedalus extends Ability {
 
     public Daedalus() {
         super("daedalus", "다이달로스", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 55, SEC,
-                "바라보는 적을 미로에 가둠 (최대 15칸, 8초 동안)\n- 미로: 9×9칸, 높이 3칸, 출구 1곳\n- 빈 칸에만 생기고, 벽은 부술 수 없음\n- 나에게만 출구 방향이 보임\n- 끝나면 사라짐",
+                "바라보는 적을 미로에 가둠 (최대 15칸, 8초 동안)\n- 미로: 9×9칸, 높이 3칸, 출구 1곳\n- 빈 칸·물·용암·풀 자리에만 생기고, 벽은 부술 수 없음\n- 나에게만 출구 방향이 보임\n- 끝나면 사라짐",
                 "낙하 피해 30% 감소");
     }
 

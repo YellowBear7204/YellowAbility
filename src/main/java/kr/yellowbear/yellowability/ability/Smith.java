@@ -18,7 +18,7 @@ public class Smith extends Ability {
 
     public Smith() {
         super("smith", "대장장이", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "내 장비의 내구도가 절반만 닳음\n- 플레이어를 처치하면 손에 든 무기가 전부 고쳐짐", SAME);
+                "내 장비의 내구도가 절반만 닳음 (내구도 무한이 꺼져 있을 때만)\n- 플레이어를 처치하면 손에 든 무기가 전부 고쳐짐", SAME);
     }
 
     @Override

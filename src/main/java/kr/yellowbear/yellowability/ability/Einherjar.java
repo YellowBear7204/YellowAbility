@@ -24,7 +24,7 @@ public class Einherjar extends Ability {
 
     public Einherjar() {
         super("einherjar", "에인헤랴르", Grade.L, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "죽으면 6초 동안 되살아나 계속 싸움\n- 체력 20으로 일어나 1초마다 3씩 줄어듦\n- 그동안 힘 I + 신속 I, 회복 불가\n- 6초가 지나거나 체력이 다하면 정말로 죽음", SAME);
+                "죽으면 6초 동안 되살아나 계속 싸움\n- 체력 20으로 일어나 1초마다 3씩 줄어듦 (최대 체력이 20보다 적으면 최대 체력으로)\n- 그동안 힘 I + 신속 I, 회복 불가\n- 6초가 지나거나 체력이 다하면 정말로 죽음", SAME);
         Fx.onClear(undead::clear);
     }
 

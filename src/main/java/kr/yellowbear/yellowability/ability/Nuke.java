@@ -20,7 +20,7 @@ public class Nuke extends Ability {
 
     public Nuke() {
         super("nuke", "핵 공격", Grade.GOD, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 120, 0,
-                "바라보는 곳에 핵을 떨어뜨림 (최대 " + RANGE + "칸, 10초 뒤 폭발)\n- 떨어질 자리에 붉은 표시가 모두에게 보임\n- 반경 10칸 피해 30 (나도 포함), 블록은 안 부서짐\n- 전체 알림: \"핵 공격이 감지되었습니다.\"",
+                "바라보는 곳에 핵을 떨어뜨림 (최대 " + RANGE + "칸, 10초 뒤 폭발)\n- 떨어질 자리에 붉은 표시가 모두에게 보임\n- 반경 10칸 피해 30 (나도 포함, 같은 팀 제외), 블록은 안 부서짐\n- 전체 알림: \"핵 공격이 감지되었습니다.\"",
                 null);
     }
 

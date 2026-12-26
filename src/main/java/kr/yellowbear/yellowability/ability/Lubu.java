@@ -8,7 +8,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 public class Lubu extends Ability {
     public Lubu() {
         super("lubu", "여포", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "8칸 안에 적이 2명 이상이면 강해짐\n- 근접 피해 +3, 받는 피해 30% 감소", SAME);
+                "8칸 안에 적이 2명 이상이면 강해짐 (몹·동물도 셈)\n- 근접 피해 +3, 받는 피해 30% 감소", SAME);
     }
 
     boolean crowded(Player p) { return enemies(p, 8).size() >= 2; }

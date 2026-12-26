@@ -10,7 +10,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 public class Beowulf extends Ability {
     public Beowulf() {
         super("beowulf", "베오울프", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "맨손으로 때리면 피해 8\n- 맨손일 때 공격 대기시간 없음\n- 맨손일 때 받는 피해 10% 감소", SAME);
+                "맨손으로 때리면 피해 8\n- 맨손일 때 공격 대기시간 없음\n- 공격 딜레이 없음 설정이면: 맨손으로 맞은 적의 무적 시간이 절반\n- 맨손일 때 받는 피해 10% 감소", SAME);
     }
 
     static boolean bare(Player p) { return p.getInventory().getItemInMainHand().getType() == Material.AIR; }

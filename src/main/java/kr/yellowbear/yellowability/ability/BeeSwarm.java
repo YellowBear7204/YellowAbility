@@ -15,7 +15,7 @@ import java.util.*;
 public class BeeSwarm extends Ability {
     public BeeSwarm() {
         super("bees", "벌 떼", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.LEFT_CLICK, 40, 8,
-                "바라보는 적에게 벌 3마리를 보냄 (최대 18칸)\n- 8초 동안 그 적을 따라가 쏨\n- 쏘인 적: 독\n- 적이 죽으면 벌이 사라짐", "독에 걸리지 않음");
+                "바라보는 적에게 벌 3마리를 보냄 (최대 18칸)\n- 8초 동안 그 적을 따라가 쏨 (벌마다 1번)\n- 쏘인 적: 독 (보통 난이도 10초, 어려움 18초, 쉬움은 독 없음)\n- 적이 죽으면 벌이 사라짐", "독에 걸리지 않음");
     }
 
     @Override

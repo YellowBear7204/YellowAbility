@@ -60,13 +60,20 @@ public class TimeBomb extends Ability {
         return true;
     }
 
+    /** 1.6.4: 나에게 들어가는 폭발도 난이도와 상관없이 정한 피해 그대로 (핵폭탄과 같게, 예전에는 쉬움 6·어려움 15) */
+    private static double selfHurt(Player p) {
+        double d = HURT;
+        switch (p.getWorld().getDifficulty()) { case EASY -> d = Math.max(d, (d - 1) * 2); case HARD -> d = d / 1.5; default -> { } }
+        return d;
+    }
+
     private void blow(Player owner, LivingEntity h) {
         Location c = h.getLocation();
         c.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, c, 1);
         c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 2f, 1f);
         for (Entity e : c.getWorld().getNearbyEntities(c, R, R, R)) {
             if (!(e instanceof LivingEntity t) || t.getLocation().distanceSquared(c) > R * R && t != h) continue;
-            if (t == owner) { if (owner.isOnline() && !owner.isDead() && !Fx.untouchable(owner)) { owner.setNoDamageTicks(0); owner.damage(HURT, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.PLAYER_EXPLOSION).withCausingEntity(owner).withDirectEntity(owner).build()); } }
+            if (t == owner) { if (owner.isOnline() && !owner.isDead() && !Fx.untouchable(owner)) { owner.setNoDamageTicks(0); owner.damage(selfHurt(owner), org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.PLAYER_EXPLOSION).withCausingEntity(owner).withDirectEntity(owner).build()); } }
             else if (owner.isOnline()) hurtExplosion(owner, t, HURT);
         }
     }

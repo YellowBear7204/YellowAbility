@@ -15,7 +15,7 @@ import java.util.*;
 public class Silencer extends Ability {
     public Silencer() {
         super("silence", "침묵", Grade.S, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 40, 5,
-                "나를 뺀 모두가 능력 기술을 못 씀 (5초 동안)\n- 같은 팀 포함, 거리 무관\n- 패시브는 그대로 적용됨", null);
+                "나를 뺀 모두가 능력 기술을 못 씀 (5초 동안)\n- 같은 팀 포함, 거리 무관\n- 무적 시간인 사람·다른 월드에 있는 사람은 빠짐\n- 패시브는 그대로 적용됨", null);
     }
 
     @Override

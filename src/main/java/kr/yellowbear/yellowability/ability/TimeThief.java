@@ -13,8 +13,8 @@ public class TimeThief extends Ability {
 
     public TimeThief() {
         super("timethief", "시간 도둑", Grade.SS, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 50, 0,
-                "바라보는 적의 능력 쿨타임을 처음부터 다시 돌게 함 (최대 " + RANGE + "칸)\n- 쿨타임이 없던 적은 그 능력의 쿨타임만큼 기다려야 함",
-                "근접 타격마다 대상 쿨타임 +3초 (최대 +15초), 내 쿨타임 -1초");
+                "바라보는 적 플레이어의 능력 쿨타임을 처음부터 다시 돌게 함 (최대 " + RANGE + "칸)\n- 쿨타임이 없던 적은 그 능력의 쿨타임만큼 기다려야 함",
+                "플레이어를 근접 타격할 때마다 대상 쿨타임 +3초 (최대 +15초), 내 쿨타임 -1초");
         Fx.onClear(ADDED::clear);
     }
 

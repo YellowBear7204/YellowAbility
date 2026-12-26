@@ -25,7 +25,7 @@ public class Foresight extends Ability {
 
     public Foresight() {
         super("foresight", "예지", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 100, SEC,
-                "6초 동안 나에게 오는 공격을 미리 보고 모두 피함\n- 근접·화살·능력 피해를 받지 않음\n- 때린 적의 등 뒤로 순간이동 (1초에 1번, 15칸 안)\n- 설 자리가 없으면 피하기만 함\n- 공허·/kill 피해는 피하지 못함",
+                "6초 동안 나에게 오는 공격을 미리 보고 모두 피함\n- 근접·화살·능력 피해를 받지 않음\n- 때린 적의 등 뒤로 순간이동 (1초에 1번, 15칸 안)\n- 설 자리가 없으면 피하기만 함\n- 공허·/kill·자기장·낙하·불·용암·익사·질식 같은 주변 피해는 피하지 못함",
                 "10칸 안의 적이 나를 겨누면 소리로 알려 줌");
     }
 

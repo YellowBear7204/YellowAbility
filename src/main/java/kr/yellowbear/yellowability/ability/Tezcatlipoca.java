@@ -15,7 +15,7 @@ public class Tezcatlipoca extends Ability {
 
     public Tezcatlipoca() {
         super("tezcatlipoca", "테스카틀리포카", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 100, SEC,
-                "10초 동안 내가 받는 피해를 가장 가까운 적이 대신 받음 (연기 거울)\n- 30칸 안에 적이 없으면 내가 그대로 받음\n- 공허·/kill 피해는 넘기지 못함",
+                "10초 동안 내가 받는 피해를 가장 가까운 적 플레이어가 대신 받음 (연기 거울)\n- 30칸 안에 적 플레이어가 없으면 내가 그대로 받음\n- 공허·/kill 피해는 넘기지 못함",
                 null);
     }
 

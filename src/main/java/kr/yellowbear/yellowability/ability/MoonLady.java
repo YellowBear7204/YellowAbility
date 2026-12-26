@@ -16,7 +16,7 @@ public class MoonLady extends Ability {
 
     public MoonLady() {
         super("moonlady", "항아", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, SEC,
-                "내 자리를 달의 중력으로 바꿈 (반경 10칸, 8초 동안)\n- 안의 적: 높이 떠오르고 천천히 떨어짐\n- 나: 높이 뛰지만 떨어지는 속도는 그대로\n- 공중에 있는 적에게 주는 근접 피해 +3",
+                "내 자리를 달의 중력으로 바꿈 (반경 10칸, 8초 동안)\n- 안의 적: 높이 떠오르고 천천히 떨어짐 (점프 강화 IV + 느린 낙하)\n- 나(안에 있을 때): 높이 뜀 (점프 강화 IV), 떨어지는 속도는 그대로\n- 공중에 있는 적에게 주는 근접 피해 +3",
                 "낙하 피해 50% 감소");
     }
 

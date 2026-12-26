@@ -12,7 +12,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class Asura extends Ability {
     public Asura() {
         super("asura", "아수라", Grade.C, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "근접 타격 시 15% 확률로 1번 더 때림\n- 추가 타격은 피해의 50%", SAME);
+                "근접 타격 시 15% 확률로 1번 더 때림\n- 추가 타격은 준 피해의 50% (방어구에 한 번 더 줄어듦)", SAME);
     }
 
     @Override

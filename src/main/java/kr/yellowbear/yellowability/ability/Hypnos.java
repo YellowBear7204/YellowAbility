@@ -25,7 +25,7 @@ public class Hypnos extends Ability {
 
     public Hypnos() {
         super("hypnos", "히프노스", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, SEC,
-                "바라보는 적을 잠재움 (최대 " + RANGE + "칸, 4초 동안)\n- 대상: 이동·공격 불가 + 실명\n- 피해를 받으면 바로 깸\n- 잠든 적을 깨우는 첫 타격 피해 +6",
+                "바라보는 적을 잠재움 (최대 " + RANGE + "칸, 4초 동안)\n- 대상: 이동·공격 불가 + 실명\n- 피해를 받으면 바로 깸\n- 잠든 적을 깨우는 첫 공격 피해 +6 (누가 때려도, 화살·능력 포함)",
                 null);
     }
 

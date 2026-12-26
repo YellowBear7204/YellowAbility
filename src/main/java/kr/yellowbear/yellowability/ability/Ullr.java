@@ -21,7 +21,7 @@ public class Ullr extends Ability {
 
     public Ullr() {
         super("ullr", "울르", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 40, 0,
-                "다음 화살이 서리 화살이 됨\n- 맞은 적: 이동 불가 (날아간 거리 10칸마다 1초, 최대 3.5초)\n- 피해 +3",
+                "다음 화살이 서리 화살이 됨\n- 맞은 적: 이동 불가 (날아간 거리 10칸 1초, 20칸 2초, 30칸 3초, 40칸부터 3.5초)\n- 10칸보다 가까우면 이동 불가 없음\n- 피해 +3",
                 null);
     }
 

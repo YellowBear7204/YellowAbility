@@ -64,6 +64,8 @@ public final class YellowAbility extends JavaPlugin {
         pm.registerEvents(shield, this);
         npc = new kr.yellowbear.yellowability.npc.NpcManager(this); // 1.4.0 시험용 NPC (안 되면 이 기능만 꺼짐)
         pm.registerEvents(npc, this);
+        tryMode = new TryMode(this); pm.registerEvents(tryMode, this); // 1.6.4: /ya try
+        kr.yellowbear.yellowability.ability.Fx.listen(); // 1.6.4: 죽은 자리·받은 피해 기록을 처음부터 (예전엔 다른 능력이 먼저 쓰여야 기록돼서 시체 폭발·구울·헬이 경기 첫머리에 안 됐음)
         menu = new MenuGui(this);
         pm.registerEvents(menu, this);
 
@@ -86,6 +88,7 @@ public final class YellowAbility extends JavaPlugin {
         if (npc != null) npc.shutdown(); // 1.4.0: NPC 는 저장하지 않고 화면에서도 지움
         if (side != null) side.clear();
         if (shield != null) shield.endAll(); // 왼손에 있던 물건을 돌려준 뒤에 플레이어를 되돌림
+        if (tryMode != null) tryMode.stopAll(); // 1.6.4: 능력 써 보던 사람도 원래대로
         // 서버가 꺼질 때 게임 중이면 맵·자기장·플레이어를 바로 되돌림
         kr.yellowbear.yellowability.ability.TempBlocks.restoreAll(); // 1.6.2: 경기 밖에서 쓴 임시 블록도 되돌림
         if (game != null) game.shutdown();
@@ -111,5 +114,7 @@ public final class YellowAbility extends JavaPlugin {
     public RecordManager records() { return records; }
     public RulePresets presets() { return presets; }
     public CrashGuard guard() { return guard; }
+    private TryMode tryMode;
+    public TryMode tryMode() { return tryMode; }
     public MobControl mobs() { return mobs; }
 }
