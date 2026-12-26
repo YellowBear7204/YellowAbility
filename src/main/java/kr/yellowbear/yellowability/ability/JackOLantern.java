@@ -40,7 +40,10 @@ public class JackOLantern extends Ability {
         Kept k = HEAD.remove(q.getUniqueId());
         if (k == null) return;
         ItemStack now = q.getInventory().getHelmet();
-        if (now != null && now.getType() == Material.CARVED_PUMPKIN) q.getInventory().setHelmet(k.helmet());
+        if (now != null && now.getType() == Material.CARVED_PUMPKIN) { q.getInventory().setHelmet(k.helmet()); return; }
+        // 1.6.3: 핫바 우클릭으로 호박과 다른 투구를 바꿔 썼으면 호박을 거두고 원래 투구를 가방에 돌려줌 (예전엔 원래 투구가 사라짐)
+        q.getInventory().removeItem(new ItemStack(Material.CARVED_PUMPKIN, 1));
+        if (k.helmet() != null) for (ItemStack left : q.getInventory().addItem(k.helmet()).values()) q.getWorld().dropItemNaturally(q.getLocation(), left);
     }
 
     @Override
@@ -61,6 +64,11 @@ public class JackOLantern extends Ability {
         public void onClick(InventoryClickEvent e) {
             if (!(e.getWhoClicked() instanceof Player q) || !HEAD.containsKey(q.getUniqueId())) return;
             if (e.getSlotType() == InventoryType.SlotType.ARMOR || e.getClick().isShiftClick()) e.setCancelled(true);
+        }
+
+        @EventHandler(priority = EventPriority.LOWEST) // 1.6.3: 핫바에서 투구를 우클릭해 호박과 바꿔 쓰는 것도 막음
+        public void onWear(org.bukkit.event.player.PlayerInteractEvent e) {
+            if (HEAD.containsKey(e.getPlayer().getUniqueId()) && e.getItem() != null && e.getItem().getType().getEquipmentSlot() == org.bukkit.inventory.EquipmentSlot.HEAD) e.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
         }
 
         @EventHandler

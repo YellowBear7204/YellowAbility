@@ -193,6 +193,23 @@ public class GameListener implements Listener {
         if (!np.hasPlayedBefore()) { Location ex = ArenaManager.exactSpawn(np.getWorld()); if (ex != null) Bukkit.getScheduler().runTask(plugin, () -> { if (np.isOnline()) np.teleport(ArenaManager.facing(ex, np)); }); }
         plugin.abilities().refresh(e.getPlayer()); game().onJoin(e.getPlayer()); game().attackDelay(e.getPlayer()); plugin.axes().apply(e.getPlayer()); }
 
+    /** 1.6.3: 싸우는 중에는 네더·엔드 차원문으로 다른 세계에 가서 자기장을 피할 수 없음 */
+    @EventHandler(ignoreCancelled = true)
+    public void onPortal(PlayerPortalEvent e) {
+        if (plugin.game().fighting(e.getPlayer())) { e.setCancelled(true); Msg.send(e.getPlayer(), "§c게임 중에는 차원문을 쓸 수 없어요."); }
+    }
+
+    /** 1.6.3: 추첨이 끝나기 전에는 경기 뒤 돌려받을 원래 인벤토리라서 버리기·줍기·상자 열기를 막음 (안 그러면 물건이 두 배가 되거나 사라짐) */
+    @EventHandler(ignoreCancelled = true)
+    public void onDrawDrop(PlayerDropItemEvent e) { if (plugin.game().beforeKit(e.getPlayer())) e.setCancelled(true); }
+    @EventHandler(ignoreCancelled = true)
+    public void onDrawPickup(org.bukkit.event.entity.EntityPickupItemEvent e) { if (e.getEntity() instanceof Player p && plugin.game().beforeKit(p)) e.setCancelled(true); }
+    @EventHandler(ignoreCancelled = true)
+    public void onDrawOpen(org.bukkit.event.inventory.InventoryOpenEvent e) {
+        var h = e.getInventory().getHolder();
+        if (e.getPlayer() instanceof Player p && plugin.game().beforeKit(p) && (h instanceof org.bukkit.block.BlockState || h instanceof org.bukkit.block.DoubleChest || (h instanceof Entity && !(h instanceof HumanEntity)))) e.setCancelled(true);
+    }
+
     /** 순간이동(능력·엔더 진주·후렴과 등) 도착지가 자기장 밖이면 가장 가까운 안쪽으로 */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) // 1.6.1: 닻·사신 결투장(HIGH)이 바뀐 도착지로 검사하도록 먼저
     public void onTeleportZone(org.bukkit.event.player.PlayerTeleportEvent e) {

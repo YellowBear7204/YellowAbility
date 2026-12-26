@@ -20,10 +20,13 @@ public class Rewinder extends Ability {
 
     private record Spot(Location at, double health) {}
     private final Map<UUID, ArrayDeque<Spot>> past = new HashMap<>();
+    private final Map<UUID, Integer> deaths = new HashMap<>();
 
     @Override
     public void onSecond(Player p, long sec) {
         ArrayDeque<Spot> q = past.computeIfAbsent(p.getUniqueId(), k -> new ArrayDeque<>());
+        Integer d = p.getStatistic(org.bukkit.Statistic.DEATHS); // 1.6.3: 죽었다 되살아나면 죽기 전 자리·체력으로 되감지 않게 기록을 비움
+        if (!d.equals(deaths.put(p.getUniqueId(), d))) q.clear();
         q.addLast(new Spot(p.getLocation(), p.getHealth()));
         while (q.size() > 6) q.removeFirst();
     }

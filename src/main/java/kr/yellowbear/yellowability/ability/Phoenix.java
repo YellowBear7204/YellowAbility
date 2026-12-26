@@ -58,7 +58,7 @@ public class Phoenix extends Ability {
     }
 
     @Override
-    public java.util.Map<org.bukkit.potion.PotionEffectType, Integer> constant() { return java.util.Map.of(org.bukkit.potion.PotionEffectType.REGENERATION, 0); }
+    public java.util.Map<org.bukkit.potion.PotionEffectType, Integer> constant() { return java.util.Map.of(org.bukkit.potion.PotionEffectType.REGENERATION, 1); } // 1.6.3: 0 은 잘못된 단계(-1)가 됨 → 재생 I
 
     @Override
     public void onDamaged(Player p, EntityDamageEvent e) {

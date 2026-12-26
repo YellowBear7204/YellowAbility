@@ -47,7 +47,8 @@ public class Sphinx extends Ability {
         if (!plus && b > a) { int x = a; a = b; b = x; }
         int ans = plus ? a + b : a - b;
         long id = System.nanoTime();
-        ASKED.put(t.getUniqueId(), new Riddle(p.getUniqueId(), ans, id));
+        Riddle rd = new Riddle(p.getUniqueId(), ans, id);
+        ASKED.put(t.getUniqueId(), rd);
         String q = a + (plus ? " + " : " - ") + b + " = ?";
         if (t instanceof Player tp) {
             Msg.send(tp, "§6스핑크스의 수수께끼: §e" + q + " §7(" + SEC + "초 안에 채팅으로 답하세요)");
@@ -55,7 +56,7 @@ public class Sphinx extends Ability {
             tp.playSound(tp.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 0.6f);
         }
         Msg.bar(p, "§6" + t.getName() + "에게 문제를 냈어요: " + q);
-        repeat(p, 20, SEC + 1, i -> {
+        repeat(p, 20, SEC + 1, i -> { // 1.6.3: 내가 죽거나 능력을 잃으면 문제도 사라짐 (예전엔 게임 끝까지 상대 채팅 숫자가 막혔음)
             Riddle now = ASKED.get(t.getUniqueId());
             if (now == null || now.id() != id) return false;
             if (t instanceof Player tp && i < SEC) Msg.bar(tp, "§6" + q + " §7(" + (SEC - i) + "초)");
@@ -67,7 +68,7 @@ public class Sphinx extends Ability {
                 hurtPierce(p, t, HURT);
             }
             return false;
-        });
+        }, () -> ASKED.remove(t.getUniqueId(), rd));
         return true;
     }
 

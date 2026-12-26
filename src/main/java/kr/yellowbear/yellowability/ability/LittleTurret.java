@@ -33,7 +33,7 @@ public class LittleTurret extends Ability {
             for (var lock : ArmorStand.LockType.values()) a.addEquipmentLock(org.bukkit.inventory.EquipmentSlot.HEAD, lock);
         }));
         at.getWorld().playSound(at, Sound.BLOCK_ANVIL_PLACE, 0.7f, 1.6f);
-        repeat(p, 20, duration() + 1, i -> {
+        repeat(p, 20, duration() + 1, i -> { // 1.6.3: 주인이 죽거나 능력을 잃어도 남지 않게 (onStop)
             if (i == duration() || !s.isValid()) { s.remove(); return false; }
             Location from = s.getLocation().add(0, 0.9, 0);
             LivingEntity best = null;
@@ -49,7 +49,7 @@ public class LittleTurret extends Ability {
             from.getWorld().playSound(from, Sound.BLOCK_DISPENSER_LAUNCH, 1f, 1.4f);
             sting(p, best, 3);
             return true;
-        });
+        }, s::remove);
         return true;
     }
 }

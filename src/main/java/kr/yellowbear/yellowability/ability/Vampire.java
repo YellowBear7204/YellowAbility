@@ -36,8 +36,7 @@ public class Vampire extends Ability {
     @Override
     public void onDealt(Player p, LivingEntity target, double damage) {
         if (p.isDead() || damage <= 0) return;
-        double max = p.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue();
-        p.setHealth(Math.min(max, p.getHealth() + damage * HEAL));
+        heal(p, damage * HEAL); // 1.6.3: 하데스 명계·에인헤랴르의 회복 불가도 지킴
         p.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, target.getLocation().add(0, 1, 0), 3, 0.2, 0.2, 0.2, 0);
     }
 

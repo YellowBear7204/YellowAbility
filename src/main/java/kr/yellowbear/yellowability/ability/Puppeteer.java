@@ -29,7 +29,8 @@ public class Puppeteer extends Ability {
             if (!t.isValid() || t.isDead()) return false;
             Vector d = p.getEyeLocation().getDirection().setY(0);
             if (d.lengthSquared() < 0.01) return true;
-            shove(p, t, d.normalize().multiply(0.28).setY(t.isOnGround() && !t.getLocation().add(d.normalize()).getBlock().isPassable() ? 0.42 : t.getVelocity().getY()));
+            Vector dir = d.normalize(); // 1.6.3: normalize() 가 d 를 바꿔서 밀기가 3.6배 세지던 문제
+            shove(p, t, dir.clone().multiply(0.28).setY(t.isOnGround() && !t.getLocation().add(dir).getBlock().isPassable() ? 0.42 : t.getVelocity().getY()));
             if (i % 3 == 0) t.getWorld().spawnParticle(Particle.ENCHANT, t.getLocation().add(0, 2.2, 0), 4, 0.2, 0.1, 0.2, 0);
             return true;
         });

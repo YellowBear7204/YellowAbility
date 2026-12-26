@@ -36,7 +36,7 @@ public class JadeEmperor extends Ability {
         Bukkit.getPluginManager().registerEvents(new Listener() {
             @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
             public void onHit(EntityDamageByEntityEvent e) {
-                if (BAN.isEmpty() || !(e.getEntity() instanceof Player)) return;
+                if (BAN.isEmpty() || !(e.getEntity() instanceof Player) || Installment.paying()) return; // 1.6.3: 할부로 나중에 들어온 피해는 새 타격이 아님
                 Entity d = e.getDamager();
                 if (d instanceof Projectile pr && pr.getShooter() instanceof Entity s) d = s;
                 if (!(d instanceof Player q) || q == e.getEntity()) return;

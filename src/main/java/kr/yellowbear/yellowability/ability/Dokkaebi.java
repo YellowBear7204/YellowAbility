@@ -38,11 +38,12 @@ public class Dokkaebi extends Ability {
         PAIR.put(p.getUniqueId(), t.getUniqueId()); PAIR.put(t.getUniqueId(), p.getUniqueId());
         Fx.root(p, SEC); Fx.root(t, SEC);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_RAVAGER_STUNNED, 1.2f, 1.2f);
+        int died = p.getStatistic(org.bukkit.Statistic.DEATHS); // 1.6.3: 씨름 중에 죽었다 되살아나면 던지지 않음
         Bukkit.getScheduler().runTaskLater(plugin(), () -> {
             if (!t.getUniqueId().equals(PAIR.get(p.getUniqueId()))) return;
             PAIR.remove(p.getUniqueId()); PAIR.remove(t.getUniqueId());
             Fx.unroot(p); Fx.unroot(t);
-            if (!p.isOnline() || p.isDead() || !t.isValid() || t.isDead()) return;
+            if (!p.isOnline() || p.isDead() || !t.isValid() || t.isDead() || p.getStatistic(org.bukkit.Statistic.DEATHS) != died || !plugin().abilities().has(p, this)) return;
             Vector back = p.getLocation().getDirection().setY(0);
             if (back.lengthSquared() < 0.01) back = new Vector(0, 0, 1);
             shove(p, t, back.normalize().multiply(-1.4).setY(0.9));

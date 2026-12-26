@@ -17,7 +17,7 @@ public class Pandora extends Ability {
 
     public Pandora() {
         super("pandora", "판도라", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
-                "상자를 열어 10칸 안 모두에게 재앙을 하나씩 내림 (5초)\n- 독 I·실명·구속 I·나약함 I·허기 II 중 무작위 1개\n- 나도 재앙을 받음",
+                "상자를 열어 10칸 안 적에게 재앙을 하나씩 내림 (5초)\n- 독 I·실명·구속 I·나약함 I·허기 II 중 무작위 1개\n- 나도 재앙을 받음",
                 null);
     }
 

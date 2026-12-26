@@ -309,7 +309,9 @@ public class ArenaManager {
             return;
         }
         plugin.getLogger().info("맵을 살펴보며 경기장 범위를 찾는 중..."); // 1.1.1: 시작 안내 순서에 맞춰 채팅에는 안 보냄
+        int gen = ++prepGen; // 1.6.3: 멈추고 바로 다시 시작해도 앞 판 탐색 결과가 새 판 경기장을 덮지 않게
         autoDetect(w, found -> {
+            if (gen != prepGen) return;
             if (found != null) {
                 center = found.getKey(); size = found.getValue();
                 done.accept("건축물 구역 자동 탐색 (한 변 " + (int) size + ")");
@@ -318,11 +320,13 @@ public class ArenaManager {
                 size = plugin.getConfig().getDouble("경기장.기본크기", 300);
                 done.accept("건축물을 찾지 못해 기본 크기 (한 변 " + (int) size + "), /ya arena size 로 바꿀 수 있어요");
             }
-        });
+        }, gen);
     }
 
     /** 스폰 주변 청크를 훑어 사람이 지은 블록이 모인 구역을 찾음. 몇 초에 나눠 처리해서 서버 렉을 줄임 */
-    public void autoDetect(World w, Consumer<Map.Entry<Location, Double>> done) {
+    private int prepGen;
+    public void autoDetect(World w, Consumer<Map.Entry<Location, Double>> done) { autoDetect(w, done, null); }
+    private void autoDetect(World w, Consumer<Map.Entry<Location, Double>> done, Integer gen) {
         int radius = plugin.getConfig().getInt("경기장.자동탐색반경", 480) >> 4;
         Location sp = w.getSpawnLocation();
         int scx = sp.getBlockX() >> 4, scz = sp.getBlockZ() >> 4;
@@ -334,6 +338,7 @@ public class ArenaManager {
         new BukkitRunnable() {
             int i = 0;
             @Override public void run() {
+                if (gen != null && gen != prepGen) { cancel(); return; }
                 long until = System.nanoTime() + 25_000_000L; // 틱당 최대 25ms
                 while (i < todo.size() && System.nanoTime() < until) {
                     int[] c = todo.get(i++);
@@ -605,6 +610,7 @@ public class ArenaManager {
     }
 
     public void restoreBorder() {
+        prepGen++;
         cancelTasks();
         if (zoneTask != null) { zoneTask.cancel(); zoneTask = null; }
         for (java.util.UUID id : shown.keySet()) { var p = Bukkit.getPlayer(id); if (p != null) p.setWorldBorder(null); }

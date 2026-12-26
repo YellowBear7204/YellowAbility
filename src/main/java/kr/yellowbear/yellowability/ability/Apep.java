@@ -64,13 +64,13 @@ public class Apep extends Ability {
         t.getWorld().spawnParticle(Particle.SQUID_INK, t.getLocation().add(0, 1, 0), 30, 0.3, 0.6, 0.3, 0.05);
         org.bukkit.Bukkit.getScheduler().runTaskLater(plugin(), () -> { if (INSIDE.containsKey(t.getUniqueId()) && t.isValid()) spit(t, null); }, SEC * 20 + 5L); // 내가 먼저 죽어도 뱉음
         repeat(p, 1, SEC * 20 + 1, i -> {
-            if (!t.isValid() || t.isDead() || !INSIDE.containsKey(t.getUniqueId())) { INSIDE.remove(t.getUniqueId()); hide(t, false); return false; }
+            if (!t.isValid() || t.isDead() || !INSIDE.containsKey(t.getUniqueId())) { letGo(t); return false; }
             boolean gone0 = !p.isValid() || p.isDead() || !plugin().abilities().has(p, this);
             if (!gone0 && i > 0 && i % 20 == 0) {
                 Fx.unsafe(t);
                 try { hurtPierce(p, t, HURT); } finally { if (!t.isDead() && i < SEC * 20) Fx.safe(t, SEC + 0.5 - i / 20.0); }
                 p.getWorld().playSound(p.getLocation(), Sound.ENTITY_GENERIC_EAT, 1f, 0.6f);
-                if (t.isDead()) { INSIDE.remove(t.getUniqueId()); hide(t, false); return false; }
+                if (t.isDead()) { letGo(t); return false; }
             }
             boolean gone = !p.isValid() || p.isDead() || !plugin().abilities().has(p, this);
             if (gone0 || gone || i >= SEC * 20) { spit(t, p.isValid() ? p : null); return false; }
@@ -84,6 +84,14 @@ public class Apep extends Ability {
     }
 
     /** 앞쪽 빈 곳으로 뱉음 */
+    /** 1.6.3: 삼킨 적이 안에서 죽으면 묶임·무장 해제·봉인도 풀어 줌 (예전엔 되살아나도 묶여 있었음) */
+    private void letGo(LivingEntity t) {
+        INSIDE.remove(t.getUniqueId());
+        Fx.unsafe(t); Fx.unroot(t); Fx.release(t);
+        if (t instanceof Player q) plugin().abilities().silence(q, 0);
+        hide(t, false);
+    }
+
     private void spit(LivingEntity t, Player by) {
         INSIDE.remove(t.getUniqueId());
         Fx.unsafe(t); Fx.unroot(t); Fx.release(t);

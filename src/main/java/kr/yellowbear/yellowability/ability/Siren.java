@@ -22,7 +22,7 @@ public class Siren extends Ability {
     }
 
     @Override
-    public Map<PotionEffectType, Integer> constant() { return Map.of(PotionEffectType.WATER_BREATHING, 0); }
+    public Map<PotionEffectType, Integer> constant() { return Map.of(PotionEffectType.WATER_BREATHING, 1); } // 1.6.3: 0 은 잘못된 단계(-1)
 
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {

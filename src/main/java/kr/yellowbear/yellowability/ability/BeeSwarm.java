@@ -29,11 +29,11 @@ public class BeeSwarm extends Ability {
             b.getAttribute(Attribute.GENERIC_FLYING_SPEED).setBaseValue(1.2);
         })));
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BEE_LOOP_AGGRESSIVE, 1f, 1f);
-        repeat(p, 5, duration() * 4 + 1, i -> {
+        repeat(p, 5, duration() * 4 + 1, i -> { // 1.6.3: 주인이 죽거나 능력을 잃어도 남지 않게 (onStop)
             if (i == duration() * 4 || t.isDead() || !hostile(p, t)) { bees.forEach(Entity::remove); return false; }
             for (Bee b : bees) if (b.isValid() && !b.hasStung()) { b.setAnger(200); b.setTarget(t); }
             return true;
-        });
+        }, () -> bees.forEach(Entity::remove));
         return true;
     }
 

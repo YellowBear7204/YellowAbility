@@ -29,7 +29,7 @@ public class TimeBomb extends Ability {
 
     public TimeBomb() {
         super("timebomb", "시한폭탄", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.HIT, 35, 0,
-                "철괴로 때린 적에게 폭탄을 붙임 (5초 뒤 폭발)\n- 폭발: 붙은 사람과 3칸 안 모두에게 피해 10 (나도 포함)\n- 폭탄이 붙은 사람이 다른 플레이어를 때리면 폭탄이 옮겨감",
+                "철괴로 때린 적에게 폭탄을 붙임 (5초 뒤 폭발)\n- 폭발: 3칸 안의 적에게 피해 10 (나도 맞음)\n- 폭탄이 붙은 사람이 다른 플레이어를 때리면 폭탄이 옮겨감",
                 null);
     }
 

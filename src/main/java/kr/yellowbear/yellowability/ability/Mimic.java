@@ -61,7 +61,7 @@ public class Mimic extends Ability {
         activate(p, SEC);
         p.getWorld().playSound(at, Sound.BLOCK_CHEST_CLOSE, 1f, 0.8f);
         Bukkit.getScheduler().runTaskLater(plugin(), () -> open(p), SEC * 20L + 2);
-        repeat(p, 2, SEC * 10, i -> {
+        repeat(p, 2, SEC * 10, i -> { // 1.6.3: 주인이 죽거나 능력을 잃어도 남지 않게 (onStop)
             Box b = BOX.get(p.getUniqueId());
             if (b == null) return false;
             if (p.getLocation().getWorld() != b.at().getWorld() || p.getLocation().distanceSquared(b.at()) > 0.04) { open(p); return false; }
@@ -73,7 +73,7 @@ public class Mimic extends Ability {
                 return false;
             }
             return true;
-        });
+        }, () -> open(p));
         return true;
     }
 

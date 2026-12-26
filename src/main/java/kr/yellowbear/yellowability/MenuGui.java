@@ -1001,7 +1001,7 @@ public class MenuGui implements Listener {
         chatRow(p, "내 능력", "§e[내 능력]", "/ya help", "지금 내 능력 설명", g.undecided(p) ? "§a[확정]" : null, "/ya yes", "추첨된 능력으로 정해요", g.undecided(p) ? "§c[재추첨]" : null, "/ya no", "능력을 다시 뽑아요",
                 plugin.abilities().of(p) instanceof kr.yellowbear.yellowability.ability.Absorber ? "§d[흡수한 능력]" : null, "/ya absorb", "흡수한 능력 목록");
         chatRow(p, "정보", "§f[게임 상태]", "/ya status", "지금 단계와 생존자", "§f[내 기록]", "/ya stats", "참가·우승·킬·어시스트·많이 쓴 능력", "§f[우승 순위]", "/ya top", "우승 TOP 10", "§f[킬 순위]", "/ya killtop", "킬 TOP 10 + 내 순위");
-        chatRow(p, "", "§f[능력 목록]", "/ya info", "모든 능력 (쪽마다 10개)", "§f[명령어 도움말]", "/ya commands", "모든 명령어", g.running() ? "§b[관전 이동]" : null, "/ya watch", "살아 있는 사람에게 이동");
+        chatRow(p, "", "§f[능력 목록]", "/ya info", "모든 능력 (쪽마다 10개)", "§f[명령어 도움말]", "/ya commands", "모든 명령어", g.running() && !g.isAlive(p) ? "§b[관전 이동]" : null, "/ya watch", "살아 있는 사람에게 이동");
         if (admin(p)) {
             boolean draw = g.state() == GameManager.State.DRAW, prep = g.state() == GameManager.State.PREP;
             chatRow(p, "§c관리자", g.running() ? null : "§a[개인전 시작]", "/ya start solo", "개인전 시작", g.running() ? null : "§a[팀전 시작]", "/ya start team", "팀전 시작 (3명부터)",
@@ -1053,6 +1053,7 @@ public class MenuGui implements Listener {
 
     /** /ya watch <닉> */
     public void watchTo(Player p, String name) {
+        if (plugin.game().isAlive(p)) { Msg.send(p, "§c살아 있는 동안에는 관전 이동을 쓸 수 없어요."); return; } // 1.6.3
         if (name.matches("\\d{1,2}")) { openWatch(p, Integer.parseInt(name) - 1); return; } // 1.6.1: /ya watch <쪽> (닉네임은 3글자 이상이라 겹치지 않음)
         Player t = Bukkit.getPlayerExact(name);
         if (name.equalsIgnoreCase("next") && (t == null || !plugin.game().isAlive(t))) { // 1.6.2: 살아 있는 다음 사람에게 차례로

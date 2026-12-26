@@ -41,7 +41,7 @@ public class Skeleton extends Ability {
     @Override
     public void onShoot(Player p, EntityShootBowEvent e) {
         if (!(e.getProjectile() instanceof AbstractArrow a)) return;
-        float force = e.getForce();
+        float force = e.getForce() / 3f; // 1.6.3: 활 힘은 0~3 (예전엔 조금만 당겨도 끝까지 당긴 것으로 침)
         if (force < 0.5f) return; // 반도 안 당기면 보통 화살
         var dir = a.getVelocity().clone().normalize();
         a.setVelocity(dir.multiply(force >= 1f ? FULL * FAST : FULL));

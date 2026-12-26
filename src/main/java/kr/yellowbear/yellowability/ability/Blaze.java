@@ -57,11 +57,11 @@ public class Blaze extends Ability {
         f.setYield(0);
         Location from = eye.clone();
         p.getWorld().playSound(eye, Sound.ENTITY_BLAZE_SHOOT, 1f, 1f);
-        repeat(p, 2, 100, k -> {
+        repeat(p, 2, 100, k -> { // 1.6.3: 주인이 죽거나 능력을 잃어도 남지 않게 (onStop)
             if (!f.isValid()) return false;
             if (f.getLocation().distanceSquared(from) > RANGE * RANGE || !f.getWorld().getWorldBorder().isInside(f.getLocation())) { f.remove(); return false; }
             return true;
-        });
+        }, f::remove);
     }
 
     @Override

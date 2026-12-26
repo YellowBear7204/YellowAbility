@@ -30,7 +30,7 @@ public class WolfFriends extends Ability {
             w.setHealth(16);
         })));
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WOLF_HOWL, 1f, 1f);
-        repeat(p, 10, duration() * 2 + 1, i -> {
+        repeat(p, 10, duration() * 2 + 1, i -> { // 1.6.3: 주인이 죽거나 능력을 잃어도 남지 않게 (onStop)
             if (i == duration() * 2) { pets.forEach(Entity::remove); return false; }
             for (Wolf w : pets) {
                 if (!w.isValid()) continue;
@@ -44,7 +44,7 @@ public class WolfFriends extends Ability {
                 w.setTarget(best); // 아군이나 관전자를 물지 않게 계속 다시 정함
             }
             return true;
-        });
+        }, () -> pets.forEach(Entity::remove));
         return true;
     }
 }

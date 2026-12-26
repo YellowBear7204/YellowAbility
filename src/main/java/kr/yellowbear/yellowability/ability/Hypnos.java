@@ -60,7 +60,7 @@ public class Hypnos extends Ability {
         @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
         public void onHurt(EntityDamageEvent e) {
             if (!(e.getEntity() instanceof LivingEntity t) || !asleep(t)) return;
-            if (e instanceof EntityDamageByEntityEvent) e.setDamage(e.getDamage() + WAKE);
+            if (e instanceof EntityDamageByEntityEvent && !Installment.paying()) e.setDamage(e.getDamage() + WAKE);
             wake(t);
         }
     }

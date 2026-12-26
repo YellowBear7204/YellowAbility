@@ -15,6 +15,8 @@ public class Installment extends Ability {
     private final Map<UUID, Deque<double[]>> bills = new HashMap<>();
     private final Map<UUID, UUID> lastBy = new HashMap<>();
     private static boolean paying;
+    /** 1.6.3: 나눠 낸 피해를 받는 중인지 (다른 능력이 이 피해를 새 타격으로 보지 않게) */
+    public static boolean paying() { return paying; }
     private boolean listening;
 
     public Installment() {

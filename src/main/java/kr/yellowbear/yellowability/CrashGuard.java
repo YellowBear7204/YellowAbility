@@ -44,6 +44,10 @@ public class CrashGuard {
         ConfigurationSection s = data.getConfigurationSection("플레이어." + p.getUniqueId());
         if (s == null) return false;
         p.setGameMode(GameMode.SURVIVAL);
+        for (var ef : p.getActivePotionEffects()) p.removePotionEffect(ef.getType()); // 1.6.3: 경기 중에 나가 있던 사람에게 능력 효과·불이 남지 않게
+        p.setFireTicks(0);
+        var mh = p.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH);
+        if (mh != null && !p.isDead()) p.setHealth(Math.min(mh.getValue(), 20));
         if (plugin.getConfig().getBoolean("경기후.원래인벤토리돌려주기", true)) {
             var inv = p.getInventory();
             inv.clear();

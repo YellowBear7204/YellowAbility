@@ -56,6 +56,7 @@ public class AstralBody extends Ability {
                 Entity src = d.getDamager();
                 if (src instanceof Projectile pr && pr.getShooter() instanceof Entity s) src = s;
                 if (src == q) return;
+                if (src instanceof Player bp && plugin().game().sameTeam(bp.getUniqueId(), q.getUniqueId())) return; // 1.6.3: 같은 팀이 몸을 건드려도 돌아오지 않음 (영혼은 관전 모드라 harmable 로는 안 됨)
                 double dmg = d.getDamage();
                 Entity by = src;
                 back(q);

@@ -67,6 +67,8 @@ public class GameManager {
     public World world() { return world; }
     public boolean isParticipant(Player p) { return participants.contains(p.getUniqueId()); }
     /** 준비·전투 단계에서 살아 있는 참가자인지 */
+    /** 1.6.3: 추첨이 끝나기 전(아직 원래 인벤토리)인 참가자 */
+    public boolean beforeKit(Player p) { return (state == State.LOADING || state == State.DRAW) && isParticipant(p); }
     public boolean fighting(Player p) { return (state == State.PREP || state == State.BATTLE) && isAlive(p); }
     /** 설정대로 Minecraft 1.8 처럼 공격 딜레이를 없애거나 원래대로. 경기와 상관없이 모두에게 */
     public void attackDelay(Player p) {
@@ -161,6 +163,7 @@ public class GameManager {
         practice = players.size() == 1;
         participants.clear(); alive.clear(); confirmed.clear(); rerolls.clear(); team.clear();
         kills.clear(); assists.clear(); names.clear(); snapshots.clear(); extraSpectators.clear();
+        winHold.clear(); lastAbility.clear(); cleaning = false; winQueued = false; // 1.6.3: 앞 판 기록이 남지 않게
         GameListener.clearHits(); // 1.3.1
         for (Player p : players) {
             participants.add(p.getUniqueId()); alive.add(p.getUniqueId()); names.put(p.getUniqueId(), p.getName());
@@ -877,7 +880,7 @@ public class GameManager {
         abilityLine(p.getName(), plugin.abilities().of(p));
         Bukkit.broadcastMessage("§c" + p.getName() + "§f님이 탈락하였습니다." + (quit ? " (나감)" : "") + " §f(§a남은 인원수: §e" + alive.size() + "명§f)");
         plugin.abilities().clear(p);
-        if (state == State.BATTLE || state == State.PREP || state == State.DRAW) checkWin();
+        if (state == State.BATTLE || state == State.PREP || state == State.DRAW) checkWinSoon(); // 1.6.3: 같은 틱에 함께 죽는 사람까지 본 뒤 판정
         checkAllConfirmed(); // 확정 안 한 사람이 나가면 남은 사람끼리 바로 진행
     }
 
@@ -1006,6 +1009,7 @@ public class GameManager {
         if (a == null) { Msg.send(by, "§c줄 수 있는 능력이 없어요."); return; }
         excluded.remove(id); extraSpectators.remove(id);
         participants.add(id); alive.add(id); confirmed.add(id); names.put(id, p.getName());
+        if (participants.size() > 1) practice = false; // 1.6.3: 혼자 연습하던 판에 들어오면 보통 판으로 (안 그러면 끝나지 않음)
         snapshots.put(id, new PlayerSnapshot(p)); snapshots.get(id).keep(plugin.guard(), id); plugin.guard().save();
         if (teamMode) {
             Map<Integer, Integer> size = new TreeMap<>();
@@ -1036,6 +1040,14 @@ public class GameManager {
     public void holdWin(UUID why) { winHold.add(why); }
     public void releaseWin(UUID why) { if (winHold.remove(why) && winHold.isEmpty()) checkWin(); }
 
+    /** 1.6.3: 우승 판정을 다음 틱에 한 번만 (마지막 둘이 같은 틱에 죽으면 처리 순서로 우승자가 갈리지 않게) */
+    private boolean winQueued;
+    private void checkWinSoon() {
+        if (winQueued) return;
+        winQueued = true;
+        Bukkit.getScheduler().runTask(plugin, () -> { winQueued = false; checkWin(); });
+    }
+
     private void checkWin() {
         if (state == State.ENDING || !running() || !winHold.isEmpty() || !eliminationOn()) return; // 1.0.1: 탈락 끔이면 승패 없음
         if (practice) { if (alive.isEmpty()) finish(Collections.emptyList()); return; }
@@ -1046,14 +1058,19 @@ public class GameManager {
                 if (!alive.contains(id) || on.contains(teamMode ? team.get(id) : id)) continue;
                 away.remove(id); alive.remove(id);
                 plugin.abilities().clearOffline(id); // 1.3.1
-                abilityLine(names.get(id), lastAbility.containsKey(id) ? plugin.abilities().find(lastAbility.get(id)) : null);
+                abilityLine(names.get(id), lastAbility.containsKey(id) ? plugin.abilities().find(org.bukkit.ChatColor.stripColor(lastAbility.get(id))) : null);
                 Bukkit.broadcastMessage("§c" + names.get(id) + "§f님이 탈락하였습니다. (접속 끊김) §f(§a남은 인원수: §e" + alive.size() + "명§f)");
             }
         }
         if (teamMode) {
             Set<Integer> teams = new HashSet<>();
             for (UUID id : alive) teams.add(team.get(id));
-            if (teams.size() <= 1) finish(new ArrayList<>(alive));
+            if (teams.size() <= 1) { // 1.6.3: 이긴 팀은 먼저 탈락한 팀원까지 우승으로
+                List<UUID> win = new ArrayList<>();
+                Integer wt = alive.isEmpty() ? null : team.get(alive.iterator().next());
+                if (wt != null) for (UUID id : participants) if (wt.equals(team.get(id))) win.add(id);
+                finish(win);
+            }
         } else if (alive.size() <= 1) finish(new ArrayList<>(alive));
     }
 
@@ -1080,6 +1097,11 @@ public class GameManager {
                 Player p = Bukkit.getPlayer(w);
                 Ability a = p != null ? plugin.abilities().of(p) : null;
                 String ab = a != null ? "능력: §b" + a.name() + "§e(" + a.rankText() + "§e)" : "능력: §7?";
+                if (t != null && !alive.contains(w)) { // 1.6.3: 팀전은 먼저 탈락한 팀원도 함께 보여 줌
+                    String ln = lastAbility.get(w);
+                    Bukkit.broadcastMessage("  §7" + names.get(w) + "님 (탈락) 능력: " + (ln != null ? ln : "?") + " · " + kills.getOrDefault(w, 0) + " 킬 · " + assists.getOrDefault(w, 0) + " 어시스트");
+                    continue;
+                }
                 if (t == null) Bukkit.broadcastMessage("  §e§l축하합니다! §a" + names.get(w) + "§e님! 최후의 승리! " + ab);
                 else Bukkit.broadcastMessage("  §a" + names.get(w) + "§e님! " + ab);
                 Bukkit.broadcastMessage("  §a" + names.get(w) + "§e님 전적: " + kills.getOrDefault(w, 0) + " 킬 · " + assists.getOrDefault(w, 0) + " 어시스트");
@@ -1087,7 +1109,7 @@ public class GameManager {
             Bukkit.broadcastMessage("§6━━━━━━━━━━━━━━━━━━━━━━━━");
             for (UUID w : winners) {
                 Player p = Bukkit.getPlayer(w);
-                if (p != null) firework(p.getLocation());
+                if (p != null && alive.contains(w)) firework(p.getLocation());
             }
         }
         if (!practice) {
@@ -1138,6 +1160,7 @@ public class GameManager {
     /** 강제 종료 */
     public void stop(CommandSender sender) {
         if (!running()) { Msg.send(sender, "§7진행 중인 게임이 없어요."); return; }
+        if (cleaning) { Msg.send(sender, "§7이미 맵과 플레이어를 되돌리는 중이에요."); return; } // 1.6.3: 되돌리는 중에 또 멈추면 두 번 되돌리던 문제
         Msg.all((sender instanceof Player sp ? "§7" + sp.getName() + "§c" : "§c관리자") + "가 게임을 종료했어요. 맵과 플레이어를 되돌립니다."); // 1.1.1: 입력한 플레이어 닉네임(회색), 콘솔은 관리자
         cancelTasks();
         state = State.ENDING;
@@ -1152,7 +1175,10 @@ public class GameManager {
 
     private void cleanup() { cleanup(false); }
 
+    /** 1.6.3: 되돌리기를 시작했는지 */
+    private boolean cleaning;
     private void cleanup(boolean now) {
+        cleaning = true;
         cancelTasks();
         finalPending = false; finalSafe.clear();
         plugin.rules().deathText(true); // 1.0.1: 게임이 끝나면 마크 기본 사망 문구 다시 보임
@@ -1237,7 +1263,7 @@ public class GameManager {
             Bukkit.getScheduler().runTask(plugin, this::checkWin); // 나간 뒤에 접속 중인 사람으로 판정
             return;
         }
-        if (isAlive(p)) eliminate(p, null, true);
+        if (isAlive(p) && state != State.ENDING) eliminate(p, null, true); // 1.6.3: 끝난 뒤 5초 사이에 나간 우승자를 탈락이라고 알리지 않음
         if (isParticipant(p)) {
             restorePlayer(p, plugin.getConfig().getBoolean("경기후.원래인벤토리돌려주기", true));
             p.teleport(ArenaManager.safeSpawn(world));

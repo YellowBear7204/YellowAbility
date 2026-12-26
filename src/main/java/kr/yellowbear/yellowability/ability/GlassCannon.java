@@ -31,6 +31,7 @@ public class GlassCannon extends Ability {
     final class Glass implements Listener {
         @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
         public void onHit(EntityDamageByEntityEvent e) {
+            if (Installment.paying()) return; // 1.6.3: 할부로 나중에 들어온 피해에 1.5배를 또 곱하지 않음
             Player by = GameListener.attacker(e.getDamager());
             if (by == null && e.getDamager() instanceof Projectile pr && pr.getShooter() instanceof Player s) by = s;
             if (by == null || by == e.getEntity() || !plugin().abilities().has(by, GlassCannon.this) || !plugin().game().canUseAbility(by)) return;

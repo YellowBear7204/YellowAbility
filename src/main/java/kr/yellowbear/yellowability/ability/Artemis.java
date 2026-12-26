@@ -25,7 +25,7 @@ public class Artemis extends Ability {
         track(p, a);
         a.setGravity(false);
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 1f, 0.8f);
-        repeat(p, 1, 60, i -> {
+        repeat(p, 1, 60, i -> { // 1.6.3: 주인이 죽거나 능력을 잃어도 남지 않게 (onStop)
             if (!a.isValid() || a.isInBlock()) return false;
             if (i == 59) { a.remove(); return false; } // 끝없이 날아가지 않게
             Vector v = a.getVelocity();
@@ -41,7 +41,7 @@ public class Artemis extends Ability {
             }
             a.getWorld().spawnParticle(Particle.END_ROD, a.getLocation(), 2, 0.02, 0.02, 0.02, 0);
             return true;
-        });
+        }, a::remove);
         return true;
     }
 

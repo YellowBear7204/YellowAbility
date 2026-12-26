@@ -223,6 +223,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             case "watch" -> {
                 if (!(s instanceof Player p)) { Msg.send(s, "§c플레이어만 쓸 수 있어요."); break; }
                 if (p.getGameMode() != org.bukkit.GameMode.SPECTATOR) { Msg.send(s, "§c관전자 모드일 때만 쓸 수 있어요."); break; }
+                if (g.isAlive(p)) { Msg.send(s, "§c살아 있는 동안에는 관전 이동을 쓸 수 없어요."); break; } // 1.6.3: 유령으로 통과 중일 때 적에게 순간이동하던 허점
                 if (!g.running() || g.alivePlayers().isEmpty()) { Msg.send(s, "§c지금은 게임 중인 사람이 없어요."); break; }
                 if (args.length >= 2) plugin.menu().watchTo(p, args[1]); else plugin.menu().openWatch(p, 0);
             }
@@ -502,7 +503,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             }
             case "preset" -> preset(s, args);
             case "npc" -> npc(s, args);
-            case "reload" -> { plugin.reloadConfig(); plugin.abilities().migrateIds(); Msg.send(s, "§aconfig.yml 을 다시 읽었어요."); }
+            case "reload" -> { plugin.reloadConfig(); plugin.abilities().migrateIds(); applyNow(); Msg.send(s, "§aconfig.yml 을 다시 읽었어요."); }
             default -> {}
         }
     }
@@ -520,6 +521,9 @@ public class YaCommand implements CommandExecutor, TabCompleter {
 
     /** /ya version [항목] [on|off] */
     /** 1.3.1: 끝 글자 받침에 맞는 을/를 */
+    /** 1.6.3: 다시 읽은 설정 중 바로 바뀌어야 하는 것 (Minecraft 1.8 방식 공격 딜레이·월드 규칙·배고픔) */
+    private void applyNow() { plugin.game().attackDelay(); plugin.rules().apply(true); plugin.game().keepFood(); }
+
     /** 1.3.1 /ya preset save|load|list|delete <이름> */
     private void preset(CommandSender s, String[] args) {
         RulePresets r = plugin.presets();
@@ -534,7 +538,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             case "load" -> {
                 if (plugin.game().running()) { Msg.send(s, "§c게임 중에는 규칙 묶음을 불러올 수 없어요."); return; }
                 int n = r.load(name);
-                if (n < 0) Msg.send(s, "§c'" + name + "' 규칙 묶음이 없어요. §7(/ya preset list)"); else Msg.send(s, "§a'" + name + "' 규칙 묶음을 불러왔어요. §7(" + n + "개 항목, 바로 적용)");
+                if (n < 0) Msg.send(s, "§c'" + name + "' 규칙 묶음이 없어요. §7(/ya preset list)"); else { applyNow(); Msg.send(s, "§a'" + name + "' 규칙 묶음을 불러왔어요. §7(" + n + "개 항목, 바로 적용)"); }
             }
             case "delete" -> {
                 if (!r.exists(name)) { Msg.send(s, "§c'" + name + "' 규칙 묶음이 없어요."); return; }

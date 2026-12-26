@@ -32,7 +32,7 @@ public class Overclock extends Ability {
     }
 
     @Override
-    public void onAttack(Player p, EntityDamageByEntityEvent e) { if (active(p) && e.getEntity() instanceof LivingEntity t) Fx.quickHit(t, 0.5); }
+    public void onAttack(Player p, EntityDamageByEntityEvent e) { if (active(p) && Fx.noDelay() && e.getEntity() instanceof LivingEntity t) Fx.quickHit(t, 0.5); } // 1.6.3: 설명대로 공격 딜레이 없음 설정일 때만
 
     @Override
     public void onShoot(Player p, EntityShootBowEvent e) {
