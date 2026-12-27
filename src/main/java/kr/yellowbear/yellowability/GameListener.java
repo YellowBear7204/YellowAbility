@@ -263,9 +263,12 @@ public class GameListener implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> { // 1.3.1: 팀 정보는 메인 스레드에서 읽음
             if (!game().teamMode() || !game().isParticipant(p)) return;
             String line = game().teamColor(p) + "[팀] §f" + p.getName() + ": " + text;
+            boolean dead = !game().isAlive(p); // 1.6.5: 탈락한 사람의 팀 채팅은 탈락한 팀원끼리만 (살아 있는 팀원에게 정보를 흘리지 않게)
+            if (dead) p.sendMessage(line + " §8(탈락한 팀원에게만)");
             for (UUID id : game().teammates(p)) {
                 Player q = Bukkit.getPlayer(id);
-                if (q != null) q.sendMessage(line);
+                if (q == null || (dead && (q == p || game().isAlive(q)))) continue;
+                q.sendMessage(line);
             }
         });
     }

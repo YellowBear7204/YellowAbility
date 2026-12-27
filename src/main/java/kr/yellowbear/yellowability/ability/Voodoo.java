@@ -26,10 +26,11 @@ public class Voodoo extends Ability {
     record Doll(UUID owner, UUID victim) {}
     static final Map<UUID, Doll> DOLL = new HashMap<>();
     private static boolean listening;
+    private static final java.util.Map<java.util.UUID, Long> LAST = new java.util.HashMap<>();
 
     public Voodoo() {
         super("voodoo", "부두술사", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, SEC,
-                "바라보는 적 플레이어의 저주 인형을 내 앞에 만듦 (최대 20칸, 8초 동안)\n- 인형을 때리면 그 피해의 50%를 적이 받음\n- 벽이 있거나 멀리 있어도 통함\n- 인형은 나만 때릴 수 있음\n- 적이 40칸 밖으로 벗어나면 끝남",
+                "바라보는 적 플레이어의 저주 인형을 내 앞에 만듦 (최대 20칸, 8초 동안)\n- 인형을 때리면 그 피해의 50%를 적이 받음\n- 벽이 있거나 멀리 있어도 통함\n- 인형은 나만 때릴 수 있음 (0.5초에 1번)\n- 적이 40칸 밖으로 벗어나면 끝남",
                 null);
     }
 
@@ -49,6 +50,9 @@ public class Voodoo extends Ability {
                 if (!(src instanceof Player q) || !q.getUniqueId().equals(d.owner())) return;
                 Player v = Bukkit.getPlayer(d.victim());
                 if (v == null || v.isDead()) return;
+                long now = System.currentTimeMillis(); // 1.6.5: 인형은 0.5초에 1번만 전달 (공격 딜레이 없는 설정에서 연타하면 초당 30 넘게 들어가던 것)
+                if (now - LAST.getOrDefault(v.getUniqueId(), 0L) < 500) return;
+                LAST.put(v.getUniqueId(), now);
                 double dmg = by.getDamage() * 0.5;
                 Bukkit.getScheduler().runTask(plugin(), () -> { if (hurt(q, v, dmg)) v.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, v.getLocation().add(0, 1, 0), 4, 0.3, 0.4, 0.3, 0.1); });
                 e.getEntity().getWorld().playSound(e.getEntity().getLocation(), Sound.ENTITY_ARMOR_STAND_HIT, 1f, 0.6f);

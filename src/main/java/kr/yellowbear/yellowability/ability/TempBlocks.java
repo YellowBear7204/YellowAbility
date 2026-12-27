@@ -112,4 +112,11 @@ public final class TempBlocks implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) { if (ALL.containsKey(e.getBlock())) e.setCancelled(true); }
+
+    /** 1.6.5: TNT·크리퍼 같은 폭발도 임시 블록(부술 수 없는 벽)은 못 부숨 */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onExplode(org.bukkit.event.entity.EntityExplodeEvent e) { if (!ALL.isEmpty()) e.blockList().removeIf(ALL::containsKey); }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onBlockExplode(org.bukkit.event.block.BlockExplodeEvent e) { if (!ALL.isEmpty()) e.blockList().removeIf(ALL::containsKey); }
 }

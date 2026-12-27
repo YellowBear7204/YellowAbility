@@ -21,7 +21,7 @@ public class Portal extends Ability {
 
     public Portal() {
         super("portal", "포탈", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 45, SEC,
-                "서 있는 곳에 입구, 다음에 서 있는 곳에 출구를 엶 (40칸 안)\n- 20초 동안 누구나 양쪽으로 오갈 수 있음\n- 한 사람은 2초에 1번만 통과",
+                "서 있는 곳에 입구, 15초 안에 다시 우클릭하면 서 있는 곳에 출구를 엶 (입구에서 2~40칸)\n- 20초 동안 누구나 양쪽으로 오갈 수 있음\n- 한 사람은 2초에 1번만 통과\n- 15초 안에 출구를 열지 않으면 입구가 사라짐 (쿨타임은 돎)",
                 null);
     }
 

@@ -53,6 +53,8 @@ public class RestoreManager {
     /** 바뀌기 직전의 블록을 기억 (처음 한 번만) */
     public void record(Block b) {
         if (!tracking) return;
+        org.bukkit.World gw = plugin.game() == null ? null : plugin.game().world(); // 1.6.5: 경기 월드만 (예전엔 다른 월드에서 지은 것까지 되돌렸음)
+        if (gw != null && b.getWorld() != gw) return;
         String k = key(b.getWorld(), b.getX(), b.getY(), b.getZ());
         if (!original.containsKey(k)) original.put(k, b.getState());
         if (Tag.LEAVES.isTagged(b.getType()) || Tag.LOGS.isTagged(b.getType())) recordLeaves(b);
@@ -142,10 +144,11 @@ public class RestoreManager {
             b.setBlockData(Bukkit.createBlockData(s.getString(k + ".data")), false);
             List<?> items = s.getList(k + ".items");
             if (items != null && b.getState() instanceof Container c) {
-                ItemStack[] arr = new ItemStack[c.getInventory().getSize()];
+                org.bukkit.inventory.Inventory inv = c instanceof org.bukkit.block.Chest ch ? ch.getBlockInventory() : c.getInventory(); // 1.6.5: 큰 상자도 반쪽(27칸)씩 (예전엔 큰 상자 전체에 덮어써 다른 반쪽이 지워졌음)
+                ItemStack[] arr = new ItemStack[inv.getSize()];
                 for (int i = 0; i < Math.min(arr.length, items.size()); i++)
                     if (items.get(i) instanceof ItemStack is) arr[i] = is;
-                c.getInventory().setContents(arr);
+                inv.setContents(arr);
             }
             if (b.getState() instanceof Sign sg && s.isConfigurationSection(k + ".sign")) {
                 for (Side side : Side.values()) {

@@ -20,7 +20,7 @@ import java.util.*;
 public class Absorber extends Ability {
     public Absorber() {
         super("absorb", "흡수", Grade.A, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "적을 처치하면 그 적의 능력을 흡수함\n- 액티브: 처음 흡수한 1개만 씀\n- 발동 방식·쿨타임은 원래 능력 그대로\n- 그 뒤 액티브 능력은 패시브만 가져옴\n- 액티브만 있는 능력은 흡수 안 됨\n- 패시브는 개수 제한 없음 (/ya absorb)", SAME);
+                "적을 처치하면 그 적의 능력을 흡수함\n- 액티브: 처음 흡수한 1개만 씀\n- 발동 방식·쿨타임은 원래 능력 그대로\n- 그 뒤 액티브 능력은 패시브만 가져옴\n- 액티브만 있는 능력, 흡수, 도플갱어는 흡수 안 됨\n- 패시브는 개수 제한 없음 (/ya absorb)", SAME);
     }
 
     private final Map<UUID, Ability> act = new HashMap<>();
@@ -48,7 +48,7 @@ public class Absorber extends Ability {
     public void onKill(Player p, Player victim) {
         for (Ability a : all(p)) a.onKill(p, victim);
         Ability v = plugin().abilities().lastOf(victim);
-        if (v == null || v instanceof Absorber) return;
+        if (v == null || v instanceof Absorber || v instanceof Doppelganger) return; // 1.6.5: 도플갱어는 흡수하면 베낀 능력을 쓸 수 없어 뺌
         UUID u = p.getUniqueId();
         boolean dup = v == act.get(u) || absorbedPassives(p).contains(v);
         if (dup) { Msg.send(p, "§7" + v.name() + " 능력은 이미 흡수했어요."); return; }

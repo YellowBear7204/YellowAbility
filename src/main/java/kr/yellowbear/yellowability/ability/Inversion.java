@@ -35,7 +35,7 @@ public class Inversion extends Ability {
     public void onDamaged(Player p, EntityDamageEvent e) {
         if (!active(p) || e.getCause() == EntityDamageEvent.DamageCause.VOID || e.getCause() == EntityDamageEvent.DamageCause.KILL) return;
         double done = healed.getOrDefault(p.getUniqueId(), 0.0);
-        if (done >= MAX) return;
+        if (done >= MAX || Fx.noHeal(p)) return; // 1.6.5: 회복할 수 없을 때는 막지도 않음 (예전엔 회복 없이 피해만 막았음)
         double h = Math.min(e.getDamage(), MAX - done);
         healed.put(p.getUniqueId(), done + h);
         e.setCancelled(true);

@@ -34,7 +34,11 @@ public class Reaper extends Ability {
         if (inDuel.contains(p.getUniqueId()) || inDuel.contains(t.getUniqueId())) return fail(p, "이미 결투장에 있어요");
         World w = p.getWorld();
         int cx = p.getLocation().getBlockX(), cz = p.getLocation().getBlockZ();
-        int y = Math.min(p.getLocation().getBlockY() + 80, w.getMaxHeight() - 9);
+        int top = w.getMinHeight(); // 1.6.5: 동굴·광산에서 써도 결투장이 돌 속에 생기지 않게, 그 자리 가장 높은 블록보다 위에 만듦
+        for (int x = cx - 5; x <= cx + 4; x++) for (int z = cz - 5; z <= cz + 4; z++) top = Math.max(top, w.getHighestBlockYAt(x, z));
+        int y = Math.min(Math.max(p.getLocation().getBlockY() + 80, top + 2), w.getMaxHeight() - 9);
+        for (int x = cx - 4; x <= cx + 3; x++) for (int z = cz - 4; z <= cz + 3; z++) for (int dy = 1; dy <= 6; dy++)
+            if (!w.getBlockAt(x, y + dy, z).isPassable()) return fail(p, "결투장을 만들 빈 하늘이 없어요");
         Duel d = new Duel();
         d.reaper = p; d.foe = t; d.reaperFrom = p.getLocation().clone(); d.foeFrom = t.getLocation().clone();
         d.box = new BoundingBoxHolder(w, cx - 4, y + 1, cz - 4, cx + 3, y + 6, cz + 3); // 안쪽 빈 공간 8×8 (1.1.1)
@@ -88,6 +92,7 @@ public class Reaper extends Ability {
         Location drop = ra ? d.reaperFrom : fa ? d.foeFrom : d.reaperFrom;
         if (ra && inBox(d.reaper.getLocation(), bx)) { d.reaper.teleport(d.reaperFrom); d.reaper.setFallDistance(0); }
         if (fa && inBox(d.foe.getLocation(), bx)) { d.foe.teleport(d.foeFrom); d.foe.setFallDistance(0); }
+        if (fa) { d.foe.removePotionEffect(PotionEffectType.BLINDNESS); d.foe.removePotionEffect(PotionEffectType.WEAKNESS); } // 1.6.5: 결투가 일찍 끝나도 실명·나약함이 남지 않게
         for (Entity e : bx.w().getNearbyEntities(new org.bukkit.util.BoundingBox(bx.x0() - 1, bx.y0() - 2, bx.z0() - 1, bx.x1() + 2, bx.y1() + 3, bx.z1() + 2)))
             if (e instanceof Item || e instanceof ExperienceOrb) e.teleport(drop);
         for (Block b : d.placed) if (b.getType() == Material.BEDROCK || b.getType() == Material.LIGHT) b.setType(Material.AIR, false);

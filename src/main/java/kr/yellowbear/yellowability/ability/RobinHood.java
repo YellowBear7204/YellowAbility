@@ -38,7 +38,7 @@ public class RobinHood extends Ability {
         if (now - last.getOrDefault(k, 0L) < 10_000) return;
         boolean took = false;
         for (PotionEffect pe : new ArrayList<>(t.getActivePotionEffects())) {
-            if (!GOOD.contains(pe.getType())) continue;
+            if (!GOOD.contains(pe.getType()) || pe.isAmbient() || pe.isInfinite()) continue; // 1.6.5: 능력이 늘 주는 효과(1초마다 다시 걸림)는 뺏지 않음
             t.removePotionEffect(pe.getType());
             p.addPotionEffect(pe);
             took = true;

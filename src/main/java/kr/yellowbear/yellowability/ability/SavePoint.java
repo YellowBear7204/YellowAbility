@@ -55,7 +55,9 @@ public class SavePoint extends Ability {
         p.setFallDistance(0);
         p.setFireTicks(0);
         p.teleport(Fx.free(s.at()));
-        p.setHealth(Math.max(0.5, Math.min(maxHealth(p), s.health())));
+        double to = Math.max(0.5, Math.min(maxHealth(p), s.health()));
+        if (to > p.getHealth() && Fx.noHeal(p)) to = p.getHealth(); // 1.6.5: 회복 불가 상태면 올라가지 않음
+        p.setHealth(to);
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1f, 1.4f);
         p.getWorld().spawnParticle(Particle.REVERSE_PORTAL, p.getLocation().add(0, 1, 0), 40, 0.3, 0.6, 0.3, 0.05);
         Msg.bar(p, "§a저장한 곳으로 돌아왔어요.");

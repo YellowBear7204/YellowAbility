@@ -26,7 +26,7 @@ public class PlagueDoctor extends Ability {
     public PlagueDoctor() {
         super("plaguedoctor", "역병 의사", Grade.S, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 30, 0,
                 "감염된 모든 적에게 피해 4, 감염자 1명당 내 체력 2 회복\n- 감염자가 없으면 쓸 수 없음 (쿨타임 안 돎)",
-                "근접 타격한 적을 감염시킴 (독 I 4초)\n- 감염자 3칸 안의 다른 플레이어에게 옮음 (나는 안 옮음)");
+                "근접 타격한 적을 감염시킴 (독 I 4초)\n- 감염자 3칸 안의 다른 적 플레이어에게 옮음 (나는 안 옮음)");
     }
 
     void infect(Player p, LivingEntity t) {

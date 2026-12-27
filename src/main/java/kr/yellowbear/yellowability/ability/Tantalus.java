@@ -24,7 +24,7 @@ public class Tantalus extends Ability {
 
     public Tantalus() {
         super("tantalus", "탄탈로스", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 35, SEC,
-                "바라보는 적 플레이어가 먹고 마실 수 없게 함 (최대 15칸, 15초 동안)\n- 음식·물약·황금 사과 모두 불가\n- 대상: 허기 III",
+                "바라보는 적 플레이어가 먹고 마실 수 없게 함 (최대 15칸, 15초 동안)\n- 음식·마시는 물약·황금 사과 모두 불가 (던지는 물약은 막지 못함)\n- 대상: 허기 III",
                 null);
     }
 

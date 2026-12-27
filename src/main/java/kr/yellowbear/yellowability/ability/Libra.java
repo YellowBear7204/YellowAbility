@@ -25,6 +25,7 @@ public class Libra extends Ability {
             if (q.isDead() || q.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
             if (plugin().game().running() && !plugin().game().isAlive(q)) continue;
             if ((q != p && plugin().game().invincible(q))) continue; // 1.6.1: 무적 시간인 사람은 빠짐
+            if (q != p && Fx.untouchable(q)) continue; // 1.6.5: 피해를 받지 않는 상태(황금 조각상 등)도 빠짐
             l.add(q);
         }
         return l;
@@ -38,7 +39,9 @@ public class Libra extends Ability {
         for (Player q : all) sum += q.getHealth();
         double avg = sum / all.size();
         for (Player q : all) {
-            q.setHealth(Math.max(0.5, Math.min(maxHealth(q), avg)));
+            double to = Math.max(0.5, Math.min(maxHealth(q), avg));
+            if (to > q.getHealth() && Fx.noHeal(q)) continue; // 1.6.5: 회복 불가인 사람은 올라가지 않음
+            q.setHealth(to);
             q.playSound(q.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.5f, 1.6f);
         }
         Msg.all("§e" + p.getName() + "님이 천칭을 기울였습니다.");

@@ -19,7 +19,7 @@ public class Sentinel extends Ability {
 
     public Sentinel() {
         super("sentinel", "파수꾼", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 20, 90,
-                "서 있는 곳에 보이지 않는 감시 눈을 둠 (최대 2개, 90초)\n- 15칸 안에 적이 들어오면 채팅 알림 + 그 적 발광 5초",
+                "서 있는 곳에 보이지 않는 감시 눈을 둠 (최대 2개, 90초)\n- 15칸 안에 적 플레이어가 들어오면 채팅 알림 + 그 적 발광 5초",
                 null);
         Fx.onClear(eyes::clear);
     }

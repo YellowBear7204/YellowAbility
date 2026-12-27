@@ -53,7 +53,7 @@ public class AbilityManager {
     public void resetCooldown(Player p) {
         UUID id = p.getUniqueId(); long now = System.currentTimeMillis();
         Long r = readyAt.get(id), g = goldReady.get(id);
-        if (g != null && g > now) goldReady.remove(id);
+        if (g != null && g > now) { goldReady.remove(id); counts.moveGoldReady(id, now); } // 1.6.5: 금괴 쪽 안내(3초 전·다시 사용 가능)도 같이 끝냄
         if (r != null && r > now) { readyAt.remove(id); counts.moveReady(id, now); }
     }
 
@@ -477,7 +477,7 @@ public class AbilityManager {
     /** 침묵 중인지 */
     public boolean muted(Player p) { return silenced.getOrDefault(p.getUniqueId(), 0L) > System.currentTimeMillis(); }
 
-    public void silence(Player p, double sec) { silenced.put(p.getUniqueId(), System.currentTimeMillis() + (long) (sec * 1000)); }
+    public void silence(Player p, double sec) { if (sec <= 0) silenced.remove(p.getUniqueId()); else silenced.merge(p.getUniqueId(), System.currentTimeMillis() + (long) (sec * 1000), Math::max); } // 1.6.5: 더 짧은 봉인이 긴 봉인을 덮지 않음 (세이렌이 침묵을 줄이던 것)
 
     private final Map<UUID, Long> pacified = new HashMap<>();
     /** sec 초 동안 공격을 못 하게 (매혹) */

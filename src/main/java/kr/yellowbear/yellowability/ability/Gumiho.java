@@ -26,7 +26,7 @@ public class Gumiho extends Ability {
 
     public Gumiho() {
         super("gumiho", "구미호", Grade.L, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 40, 0,
-                "5초 안의 다음 근접 타격으로 간을 빼먹음\n- 맞은 적: 최대 체력 2를 빼앗김 (경기 끝까지)\n- 나: 빼앗은 만큼 최대 체력 +2\n- 같은 대상에게는 1번만, 합쳐서 최대 +10",
+                "5초 안의 다음 근접 타격으로 적 플레이어의 간을 빼먹음\n- 맞은 적: 최대 체력 2를 빼앗김 (경기 끝까지)\n- 나: 빼앗은 만큼 최대 체력 +2\n- 같은 대상에게는 1번만, 합쳐서 최대 +10",
                 "밤에 신속 I");
     }
 

@@ -44,7 +44,9 @@ public class Janus extends Ability {
         long want = System.currentTimeMillis() - 3000;
         Mark best = d.peekFirst();
         for (Mark m : d) if (Math.abs(m.at() - want) < Math.abs(best.at() - want)) best = m;
-        p.setHealth(Math.max(0.5, Math.min(maxHealth(p), best.hp())));
+        double to = Math.max(0.5, Math.min(maxHealth(p), best.hp()));
+        if (to > p.getHealth() && Fx.noHeal(p)) to = p.getHealth(); // 1.6.5: 회복 불가일 때는 올라가지 않음
+        p.setHealth(to);
         p.getWorld().spawnParticle(Particle.REVERSE_PORTAL, p.getLocation().add(0, 1, 0), 30, 0.3, 0.6, 0.3, 0.05);
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1f, 1.6f);
         return true;

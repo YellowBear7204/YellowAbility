@@ -23,8 +23,11 @@ public class Anubis extends Ability {
         if (t == null) return fail(p, "바라보는 적이 없어요");
         double mine = p.getHealth(), theirs = t.getHealth();
         double tMax = t.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).getValue();
-        p.setHealth(Math.max(0.5, Math.min(maxHealth(p), theirs)));
-        t.setHealth(Math.max(0.5, Math.min(tMax, mine)));
+        double pTo = Math.max(0.5, Math.min(maxHealth(p), theirs)), tTo = Math.max(0.5, Math.min(tMax, mine));
+        if (pTo > mine && Fx.noHeal(p)) pTo = mine; // 1.6.5: 회복 불가 상태면 올라가지 않음
+        if (tTo > theirs && Fx.noHeal(t)) tTo = theirs;
+        p.setHealth(pTo);
+        t.setHealth(tTo);
         for (LivingEntity e : new LivingEntity[]{p, t}) e.getWorld().spawnParticle(Particle.SOUL, e.getLocation().add(0, 1, 0), 20, 0.3, 0.6, 0.3, 0.02);
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 1.2f, 0.8f);
         return true;

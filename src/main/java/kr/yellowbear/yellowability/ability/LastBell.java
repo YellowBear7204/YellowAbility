@@ -15,7 +15,7 @@ import java.util.*;
 public class LastBell extends Ability {
     public LastBell() {
         super("doomsdaybell", "종말의 종소리", Grade.GOD, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 100, 3, // 1.3.2: 쿨 120 → 100
-                "3초 뒤 모든 적의 남은 체력을 절반으로\n- 적: 남은 체력 절반 + 구속 II 3초\n- 같은 월드의 적 플레이어 모두 (거리 상관없음)\n- 종소리는 3초 동안 모두에게 들림\n- 이것만으로 쓰러지지는 않음", null);
+                "3초 뒤 모든 적의 남은 체력을 절반으로\n- 적: 남은 체력 절반 + 구속 II 3초\n- 같은 월드의 적 플레이어 모두 (거리 상관없음)\n- 종소리는 3초 동안 모두에게 들림\n- 이것만으로 쓰러지지는 않음\n- 종이 울리는 3초 안에 내가 죽으면 효과 없음", null);
     }
 
     @Override

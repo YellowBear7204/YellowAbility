@@ -31,7 +31,7 @@ public class RandomCrime extends Ability {
 
     public RandomCrime() {
         super("randomcrime", "묻지마 범죄", Grade.C, Kind.ACTIVE, Effect.INSTANT, Trigger.LEFT_CLICK, 70, 0,
-                "무작위 적 한 명에게 묻지마 범죄를 일으킴\n- 대상: 살아 있는 다른 플레이어 (같은 팀 제외)\n- " + STEAL + "% 아이템 뺏기, " + HIT + "% 피해 " + (int) DAMAGE + "\n- " + TNT + "% 불붙은 TNT(" + TNT_FUSE / 20 + "초 뒤 터짐), " + KILL + "% 즉사\n- 나: 멀미 " + (int) NAUSEA_SEC + "초", null);
+                "무작위 적 한 명에게 묻지마 범죄를 일으킴\n- 대상: 살아 있는 다른 플레이어 (같은 팀 제외)\n- " + STEAL + "% 아이템 뺏기(철괴·금괴 제외), " + HIT + "% 피해 " + (int) DAMAGE + "\n- " + TNT + "% 불붙은 TNT(" + TNT_FUSE / 20 + "초 뒤 터짐), " + KILL + "% 즉사\n- 나: 멀미 " + (int) NAUSEA_SEC + "초", null);
     }
 
     @Override
@@ -63,7 +63,7 @@ public class RandomCrime extends Ability {
     private void steal(Player p, Player t, String head) {
         ItemStack[] inv = t.getInventory().getStorageContents(); // 갑옷·왼손 제외
         List<Integer> slots = new ArrayList<>();
-        for (int i = 0; i < inv.length; i++) if (inv[i] != null && !inv[i].getType().isAir()) slots.add(i);
+        for (int i = 0; i < inv.length; i++) if (inv[i] != null && !inv[i].getType().isAir() && inv[i].getType() != org.bukkit.Material.IRON_INGOT && inv[i].getType() != org.bukkit.Material.GOLD_INGOT && !kr.yellowbear.yellowability.BoundItems.bound(inv[i])) slots.add(i); // 1.6.5: 능력에 쓰는 철괴·금괴와 묶인 아이템은 뺏지 않음 (예전엔 철괴 64개를 통째로 뺏겨 능력을 못 썼음)
         if (slots.isEmpty()) { Msg.send(p, "§a" + t.getName() + "§f님에게 묻지마 범죄! §7(뺏을 아이템 없음)"); return; }
         int s = slots.get(rnd.nextInt(slots.size()));
         ItemStack it = inv[s];

@@ -39,7 +39,7 @@ public class Rewinder extends Ability {
         p.getWorld().spawnParticle(Particle.REVERSE_PORTAL, p.getLocation().add(0, 1, 0), 80, 0.4, 0.8, 0.4, 0.1);
         p.teleport(Fx.free(s.at())); // 1.6.2: 그사이 블록이 생겼으면 가까운 빈자리로
         p.setFallDistance(0);
-        if (s.health() > p.getHealth()) p.setHealth(Math.min(maxHealth(p), s.health()));
+        if (s.health() > p.getHealth() && !Fx.noHeal(p)) p.setHealth(Math.min(maxHealth(p), s.health()));
         p.getWorld().playSound(s.at(), Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.8f);
         q.clear();
         return true;

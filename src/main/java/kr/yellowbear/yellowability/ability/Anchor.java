@@ -55,7 +55,7 @@ public class Anchor extends Ability {
             for (int k = 0; k < 24; k++) { double a = Math.PI * 2 * k / 24; at.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, at.getX() + Math.cos(a) * R, at.getY() + 0.1, at.getZ() + Math.sin(a) * R, 1, 0, 0, 0, 0); }
             if (!(t instanceof Player) && t.getLocation().distanceSquared(at) > R * R) Fx.move(t, pull(at, t.getLocation()));
             return true;
-        });
+        }, () -> { Tie now = TIED.get(t.getUniqueId()); if (now != null && now.at() == at) TIED.remove(t.getUniqueId()); }); // 1.6.5: 내가 죽거나 능력이 바뀌면 닻이 풀림
         return true;
     }
 
@@ -74,6 +74,7 @@ public class Anchor extends Ability {
             if (TIED.isEmpty() || e.getTo() == null) return;
             Tie t = tie(e.getPlayer());
             if (t == null || t.at().getWorld() != e.getTo().getWorld()) return;
+            if (e.getPlayer().getGameMode() == org.bukkit.GameMode.SPECTATOR) { TIED.remove(e.getPlayer().getUniqueId()); return; } // 1.6.5: 탈락해 관전자가 되면 풀림
             if (YellowAbility.get().arena().outside(e.getFrom())) return; // 1.6.1: 자기장 밖에 있으면 안쪽으로 걸어 돌아갈 수 있게
             double dx = e.getTo().getX() - t.at().getX(), dz = e.getTo().getZ() - t.at().getZ();
             if (dx * dx + dz * dz <= R * R) return;
@@ -81,6 +82,10 @@ public class Anchor extends Ability {
             back.setYaw(e.getTo().getYaw()); back.setPitch(e.getTo().getPitch());
             e.setTo(back);
         }
+
+        /** 1.6.5: 묶인 사람이 죽으면 닻이 풀림 (다시 태어나도 옛 자리로 끌려가지 않게) */
+        @EventHandler
+        public void onDeath(org.bukkit.event.entity.PlayerDeathEvent e) { TIED.remove(e.getEntity().getUniqueId()); }
 
         /** 1.6.0: PlayerTeleportEvent 는 PlayerMoveEvent 처리기로 오지 않아 따로 막음 (엔더 진주·명령어·능력 순간이동) */
         @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

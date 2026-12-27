@@ -58,7 +58,7 @@ public class CrashGuard {
             inv.setArmorContents(items(s.getList("갑옷"), 4));
             inv.setItemInOffHand(s.getItemStack("왼손"));
             p.setLevel(s.getInt("레벨")); p.setExp((float) s.getDouble("경험치"));
-        }
+        } else p.getInventory().clear(); // 1.6.5: 보통 끝날 때처럼 경기 무장을 비움
         p.teleport(ArenaManager.safeSpawn(Bukkit.getWorlds().get(0)));
         removePlayer(p.getUniqueId());
         save();

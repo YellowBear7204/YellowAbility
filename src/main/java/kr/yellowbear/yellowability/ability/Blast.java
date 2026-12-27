@@ -52,7 +52,7 @@ final class Blast {
                 Block b = w.getBlockAt((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
                 Material m = b.getType();
                 if (!m.isAir()) left -= (m.getBlastResistance() + 0.3f) * 0.3f;
-                if (left > 0 && !m.isAir() && !b.isLiquid() && m.getHardness() >= 0 && done.add(b)) {
+                if (left > 0 && !m.isAir() && !b.isLiquid() && m.getHardness() >= 0 && !TempBlocks.isTemp(b) && done.add(b)) { // 1.6.5: 능력이 만든 임시 블록(미로 벽 등)은 안 부서짐
                     restore.recordWithNeighbours(b);
                     drop(b);
                     b.setType(Material.AIR, false);

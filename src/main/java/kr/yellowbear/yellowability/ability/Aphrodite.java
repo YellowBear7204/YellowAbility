@@ -15,7 +15,7 @@ import java.util.*;
 public class Aphrodite extends Ability {
     public Aphrodite() {
         super("aphrodite", "아프로디테", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 30, 4,
-                "바라보는 적을 매혹함 (최대 15칸, 4초 동안)\n- 적: 공격과 능력을 쓸 수 없음\n- 적: 나에게 천천히 끌려옴\n- 벽 너머의 적은 고를 수 없음", "근접 공격을 받으면 20% 확률로 반격함\n- 공격자: 나약함 I 3초");
+                "바라보는 적을 매혹함 (최대 15칸, 4초 동안)\n- 적: 공격과 능력을 쓸 수 없음\n- 적: 나에게 천천히 끌려옴\n- 벽 너머의 적은 고를 수 없음", "근접 공격을 받으면 20% 확률로 공격자를 약하게 만듦\n- 공격자: 나약함 I 3초 (피해는 없음)");
     }
 
     @Override

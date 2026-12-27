@@ -40,7 +40,7 @@ public class BountyHunter extends Ability {
         if (!plugin().game().running()) return;
         UUID id = bounty.get(p.getUniqueId());
         Player t = id == null ? null : Bukkit.getPlayer(id);
-        if (t == null || t.isDead() || !plugin().game().isAlive(t) || !hostile(p, t)) {
+        if (t == null || t.isDead() || !plugin().game().isAlive(t) || (t != p && plugin().game().allies(p, t))) { // 1.6.5: 잠깐 무적·유령 상태여도 현상범은 그대로
             List<Player> l = enemyPlayers(p);
             l.removeIf(q -> !plugin().game().isAlive(q));
             if (l.isEmpty()) { bounty.remove(p.getUniqueId()); return; }

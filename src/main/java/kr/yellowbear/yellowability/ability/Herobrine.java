@@ -63,6 +63,10 @@ public class Herobrine extends Ability {
         return true;
     }
 
+    /** 1.6.5: 활을 쏴도 공격이라 바로 드러남 (예전엔 근접만) */
+    @Override
+    public void onShoot(Player p, org.bukkit.event.entity.EntityShootBowEvent e) { reveal(p); }
+
     @Override
     public void onAttack(Player p, EntityDamageByEntityEvent e) {
         if (!melee(e) || !hidden.contains(p.getUniqueId()) || !(e.getEntity() instanceof LivingEntity t)) return;

@@ -12,7 +12,7 @@ public class Stimpack extends Ability {
 
     public Stimpack() {
         super("stimpack", "전투 자극제", Grade.A, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 20, SEC,
-                "체력 4를 내고 8초 동안 몸을 끌어올림\n- 신속 II + 공격 대기시간 30% 감소\n- 체력 4 이하면 쓸 수 없음",
+                "체력 4를 내고 8초 동안 몸을 끌어올림\n- 신속 II + 공격 대기시간 30% 감소\n- 공격 딜레이가 없는 설정(기본)에서는 대신 맞은 적의 무적 시간 30% 감소\n- 체력 4 이하면 쓸 수 없음",
                 null);
     }
 

@@ -148,6 +148,7 @@ public class GameManager {
     // ===================== 시작 =====================
 
     public void start(CommandSender sender, Boolean teamOpt) {
+        if (restoring()) { Msg.send(sender, "§c지난 게임의 맵과 플레이어를 되돌리는 중이에요. 끝나면 시작할 수 있어요."); return; } // 1.6.5
         if (running()) { Msg.send(sender, "§c이미 게임이 진행 중이에요. /ya stop 으로 끝낼 수 있어요."); return; }
         List<Player> players = new ArrayList<>();
         for (Player p : Bukkit.getOnlinePlayers()) if (!excluded.contains(p.getUniqueId())) players.add(p);
@@ -979,7 +980,7 @@ public class GameManager {
 
     /** 1.3.1 무장 다시 주기: 기본 무장이 켜져 있으면 무장 + 능력 아이템, 꺼져 있으면 능력 아이템만 */
     private void rearm(Player p) {
-        if (plugin.getConfig().getBoolean("기본무장지급", true)) giveKit(p); else giveAbilityItems(p);
+        giveKit(p); // 1.6.5: 무장이 꺼져 있어도 시작 때처럼 가방을 비우고 줌 (예전엔 나갔다 돌려받은 원래 물건을 경기에서 쓸 수 있었음)
     }
 
     /** 1.3.1 /ya revive <닉>: 탈락한 사람을 같은 능력으로 다시 살림 (무적 없음) */
@@ -1015,7 +1016,7 @@ public class GameManager {
         excluded.remove(id); extraSpectators.remove(id);
         participants.add(id); alive.add(id); confirmed.add(id); names.put(id, p.getName());
         if (participants.size() > 1) practice = false; // 1.6.3: 혼자 연습하던 판에 들어오면 보통 판으로 (안 그러면 끝나지 않음)
-        snapshots.put(id, new PlayerSnapshot(p)); snapshots.get(id).keep(plugin.guard(), id); plugin.guard().save();
+        snapshots.put(id, new PlayerSnapshot(p, specModes.remove(id))); snapshots.get(id).keep(plugin.guard(), id); plugin.guard().save(); // 1.6.5: 관전자로 보던 사람은 들어오기 전 모드로 (예전엔 끝나도 관전자로 남았음)
         if (teamMode) {
             Map<Integer, Integer> size = new TreeMap<>();
             for (Integer t : team.values()) size.putIfAbsent(t, 0);
@@ -1084,6 +1085,7 @@ public class GameManager {
     private void finish(List<UUID> winners) {
         winHold.clear();
         cancelTasks();
+        boolean drawn = state == State.PREP || state == State.BATTLE; // 1.6.5: 능력 추첨이 끝나기 전에 끝난 판은 기록하지 않음
         state = State.ENDING;
         long sec = state == State.ENDING && startMillis > 0 ? (System.currentTimeMillis() - startMillis) / 1000 : 0;
         String teamSum = teamMode ? teamTotals() : null; // 1.6.4: 팀별 킬·어시스트 합계
@@ -1120,7 +1122,8 @@ public class GameManager {
                 if (p != null && alive.contains(w)) firework(p.getLocation());
             }
         }
-        if (!practice) {
+        if (!practice && !drawn) Msg.all("§7능력 추첨이 끝나기 전에 끝난 게임이라 기록은 남기지 않아요.");
+        if (!practice && drawn) {
             Map<UUID, String> abNames = new HashMap<>();
             for (UUID id : participants) {
                 Player p = Bukkit.getPlayer(id);
@@ -1396,12 +1399,14 @@ public class GameManager {
     private static final class PlayerSnapshot {
         final ItemStack[] contents, armor; final ItemStack offhand;
         final int level; final float exp; final GameMode mode;
-        PlayerSnapshot(Player p) {
+        PlayerSnapshot(Player p) { this(p, null); }
+        /** 1.6.5: mode 가 있으면 지금 모드 대신 그 모드를 경기 전 모드로 (관전자로 있다가 /ya join 된 사람) */
+        PlayerSnapshot(Player p, GameMode was) {
             YellowAbility.get().shield().end(p); // 잠깐 생긴 방패가 아니라 원래 물건을 적음
             PlayerInventory i = p.getInventory();
             contents = clone(i.getStorageContents()); armor = clone(i.getArmorContents());
             offhand = i.getItemInOffHand() == null ? null : i.getItemInOffHand().clone();
-            level = p.getLevel(); exp = p.getExp(); mode = p.getGameMode();
+            level = p.getLevel(); exp = p.getExp(); mode = was != null ? was : p.getGameMode();
         }
         void keep(CrashGuard g, UUID id) { g.putPlayer(id, contents, armor, offhand, level, exp, mode); }
         void apply(Player p) {

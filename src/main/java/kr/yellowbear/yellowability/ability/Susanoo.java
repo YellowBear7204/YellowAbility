@@ -14,7 +14,7 @@ public class Susanoo extends Ability {
 
     public Susanoo() {
         super("susanoo", "스사노오", Grade.L, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 75, SEC,
-                "10초 동안 폭풍을 갑옷처럼 두름\n- 흡수 체력 +12, 넉백 저항 100%, 근접 공격 거리 +1칸\n- 대신 이동 속도 20% 감소",
+                "10초 동안 폭풍을 갑옷처럼 두름\n- 흡수 체력 12 (이미 더 많으면 그대로), 넉백 저항 100%, 근접 공격 거리 +1칸\n- 대신 이동 속도 20% 감소",
                 null);
     }
 

@@ -15,7 +15,7 @@ public class LavaField extends Ability {
 
     public LavaField() {
         super("lavafield", "용암 지대", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 50, SEC,
-                "바라보는 곳의 바닥을 용암으로 바꿈 (최대 " + RANGE + "칸, 반경 3칸, 5초 동안)\n- 끝나면 원래 블록으로 돌아옴",
+                "바라보는 곳의 바닥을 용암으로 바꿈 (최대 " + RANGE + "칸, 반경 3칸, 5초 동안)\n- 같은 팀도 용암 피해를 받음\n- 끝나면 원래 블록으로 돌아옴",
                 "화염·용암 피해 없음");
     }
 

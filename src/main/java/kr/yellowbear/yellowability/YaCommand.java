@@ -76,7 +76,8 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             {"/ya watch [닉]|next · /ya 관전이동 [닉]|next", "관전자: 살아 있는 사람 목록 (누르면 그 사람 조금 뒤로, next 는 차례로, Shift 두 번으로도)", ""},
             {"/ya stats [닉] · /ya 기록 [닉]", "플레이어 기록 (참가·우승·킬·어시스트·많이 쓴 능력)", ""},
             {"/ya top · /ya 순위", "우승 순위 TOP 10", ""},
-            {"/ya stats ability [쪽] · /ya 기록 능력 [쪽]", "능력별 판 수·우승·우승률·평균 킬 (우승률 순 10개씩, 우승·킬은 1.3.1부터 쌓임)", ""},
+            {"/ya stats ability [쪽] · /ya 기록 능력 [쪽]", "능력별 판 수·우승·우승률·평균 킬·평균 순위 (우승률 순 10개씩, 우승·킬은 1.3.1부터, 평균 순위는 1.6.4부터 쌓임)", ""},
+            {"/ya stats file [on|off] · max <10~5000> · /ya 기록 파일 [켜기|끄기] · 최대 <개수>", "판마다 경기 파일(경기기록 폴더) 남기기 켜기·끄기, 몇 개까지 둘지 (빼면 지금 상태와 파일 수)", "a"},
             {"/ya killtop · /ya 킬순위", "킬 순위 TOP 10 (같으면 어시스트 많은 순) + 내 순위", ""},
             {"/ya stats reset <닉>|all · /ya 기록 초기화 <닉>|전체", "그 사람(all = 모두: 우승·킬 순위·내 기록·경기 기록) 기록 초기화. 끝에 confirm(확인)을 붙여야 실행, 먼저 backups 폴더에 백업", "a"},
             {"/ya start [solo|team] · /ya 시작 [개인전|팀전]", "게임 시작 (팀전은 3명부터)", "a"},
@@ -1143,7 +1144,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] args) {
         List<String> out = new ArrayList<>();
-        boolean ko = label.equals("능력");
+        boolean ko = label.equals("능력") || (args.length > 0 && args[0].chars().anyMatch(ch -> ch >= 0xAC00 && ch <= 0xD7A3 || ch >= 0x3131 && ch <= 0x318E)); // 1.6.5: /ya 뒤에 한글로 치면 한글 후보
         boolean adm = isAdmin(s);
         List<String> onoff = ko ? List.of("켜기", "끄기") : List.of("on", "off");
         String conf = ko ? "확인" : "confirm";
@@ -1209,6 +1210,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             else if (args.length == 4 && ns.equals("spawn")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
             return filter(out, args[args.length - 1]);
         }
+        if (args.length == 4 && c0.equals("stats") && a1.equals("file") && adm && (args[2].equalsIgnoreCase("max") || args[2].equals("최대"))) return filter(new ArrayList<>(List.of("100", "500", "1000", "5000")), args[3]); // 1.6.5
         boolean pos = r1.equals("pos") || args[1].equals("모서리") || args[1].equals("꼭짓점");
         if (args.length == 3) {
             switch (c0) {

@@ -29,7 +29,7 @@ public class Cheoyong extends Ability {
     boolean warded(LivingEntity t) { return ward.getOrDefault(t.getUniqueId(), 0L) > System.currentTimeMillis(); }
 
     @Override
-    public void onGain(Player p) { if (!resisting) { resisting = true; Fx.resist((t, kind) -> kind.startsWith("potion:") && warded(t) ? 0 : 1); } }
+    public void onGain(Player p) { if (!resisting) { resisting = true; Fx.resist((t, kind) -> kind.startsWith("potion:") && warded(t) && Fx.BAD.stream().anyMatch(b -> Fx.key(b).equals(kind)) ? 0 : 1 /* 1.6.5: 나쁜 효과만 (예전엔 황금 사과 재생·흡수까지 모두 막았음) */); } }
 
     @Override
     public Set<PotionEffectType> immuneFor(Player p) { return warded(p) ? Fx.BAD : Set.of(); }

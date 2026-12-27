@@ -33,7 +33,7 @@ public class Genie extends Ability {
             t.getWorld().spawnParticle(Particle.ENCHANT, t.getLocation().add(0, 1, 0), 40, 0.3, 0.6, 0.3, 1);
             hurt(p, t, 15);
         } else if (n == 1) buff(p, PotionEffectType.STRENGTH, 30, 2);
-        else p.setHealth(maxHealth(p));
+        else { if (Fx.noHeal(p)) return fail(p, "지금은 회복할 수 없어요 (1번째 소원)"); p.setHealth(maxHealth(p)); } // 1.6.5: 회복 불가 상태 따름
         wishes.put(p.getUniqueId(), n + 1);
         p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(0, 1, 0), 30, 0.4, 0.8, 0.4, 0.05);
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.5f, 1.4f);

@@ -18,7 +18,7 @@ public class Echo extends Ability {
 
     public Echo() {
         super("echo", "메아리", Grade.B, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 25, SEC,
-                "5초 동안 준 근접 피해를 기억해 둠\n- 끝나고 2초 뒤, 맞았던 적 각자에게 받은 피해의 40%를 한 번 더 줌",
+                "5초 동안 준 근접 피해를 기억해 둠\n- 끝나고 2초 뒤, 맞았던 적 각자에게 준 피해의 40%를 한 번 더 줌 (방어구에 한 번 더 줄어듦)",
                 null);
     }
 

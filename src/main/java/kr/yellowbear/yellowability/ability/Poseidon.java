@@ -80,6 +80,7 @@ public class Poseidon extends Ability {
 
     /** 지금 세운 물 경기장 (쓴 사람 → 블록) */
     private final Map<UUID, TempBlocks.Set> arenas = new HashMap<>();
+    private final Map<UUID, org.bukkit.Location> mids = new HashMap<>(); // 1.6.5
     private final Map<UUID, Set<UUID>> slowed = new HashMap<>();
 
     /** 금괴 우클릭 (1.4.1): 14×14 경기장, 유리 벽 한 겹 + 안쪽 12×12×5 모두 물, 주변 10칸 적과 나를 물 안으로 */
@@ -103,6 +104,7 @@ public class Poseidon extends Ability {
             s.put(b, shell ? glass : wet ? water : air);
         }
         arenas.put(p.getUniqueId(), s);
+        mids.put(p.getUniqueId(), new org.bukkit.Location(w, x0 + SIZE / 2.0, y0 + 3, z0 + SIZE / 2.0));
         // 물 안으로 옮김: 나는 가운데, 적은 그 둘레
         Location mid = new Location(w, x0 + (double) HALF, y0 + 1, z0 + (double) HALF, p.getLocation().getYaw(), p.getLocation().getPitch());
         List<LivingEntity> foes = new java.util.ArrayList<>(enemies(p, PULL));
@@ -144,6 +146,8 @@ public class Poseidon extends Ability {
     private void clearArena(Player p) {
         TempBlocks.Set s = arenas.remove(p.getUniqueId());
         if (s != null) s.restore();
+        org.bukkit.Location mid = mids.remove(p.getUniqueId());
+        if (s != null && mid != null) Fx.unstick(mid, SIZE / 2.0 + 1); // 1.6.5: 물이 빠지며 돌아온 블록에 낀 사람을 빼냄 (방벽·함정과 같게)
         Set<UUID> m = slowed.remove(p.getUniqueId());
         if (m != null) for (UUID u : m) unslow(u);
     }

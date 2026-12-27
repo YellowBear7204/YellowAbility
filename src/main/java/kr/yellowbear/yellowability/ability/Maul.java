@@ -40,7 +40,10 @@ public class Maul extends Ability {
     private final java.util.Map<java.util.UUID, Long> stunEnd = new java.util.HashMap<>();
 
     private void stun(LivingEntity target) {
-        long end = System.currentTimeMillis() + 1000;
+        double f = Fx.factor(target, "root"); // 1.6.5: 근성(절반)·탈로스(안 걸림) 같은 이동 불가 줄이기를 따름
+        if (f <= 0) return;
+        long ticks = Math.max(1, Math.round(20 * f));
+        long end = System.currentTimeMillis() + ticks * 50;
         stunEnd.put(target.getUniqueId(), end); // 1.3.1: 1초 안에 다시 기절시키면 앞 기절의 해제가 뒤 기절을 일찍 풀던 것
         Attrs.add(target, org.bukkit.attribute.Attribute.GENERIC_MOVEMENT_SPEED, "mace_stun", -1, org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1);
         Attrs.add(target, org.bukkit.attribute.Attribute.GENERIC_JUMP_STRENGTH, "mace_stun", -1, org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1);
@@ -48,7 +51,7 @@ public class Maul extends Ability {
             if (!stunEnd.remove(target.getUniqueId(), end)) return; // 그 뒤에 다시 기절함
             Attrs.remove(target, org.bukkit.attribute.Attribute.GENERIC_MOVEMENT_SPEED, "mace_stun");
             Attrs.remove(target, org.bukkit.attribute.Attribute.GENERIC_JUMP_STRENGTH, "mace_stun");
-        }, 20L);
+        }, ticks);
     }
 
     /** 마크 철퇴 내려찍기(떨어지며 철퇴로 타격)가 맞으면 1초 이동 불가 (피해는 마크 그대로). 쿨타임 없음 */

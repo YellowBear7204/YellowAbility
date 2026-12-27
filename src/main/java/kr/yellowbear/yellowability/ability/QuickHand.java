@@ -12,7 +12,7 @@ public class QuickHand extends Ability {
 
     public QuickHand() {
         super("quickhand", "잰손", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "공격 대기시간 10% 감소", SAME);
+                "공격 대기시간 10% 감소\n- 공격 딜레이가 없는 설정(기본)에서는 대신 맞은 적의 무적 시간 10% 감소", SAME);
     }
 
     @Override

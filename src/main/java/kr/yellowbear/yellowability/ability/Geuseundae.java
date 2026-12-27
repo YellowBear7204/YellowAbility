@@ -33,7 +33,7 @@ public class Geuseundae extends Ability {
 
     @Override
     public void onDamaged(Player p, EntityDamageEvent e) {
-        if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || !(e instanceof EntityDamageByEntityEvent)) return;
+        if (!melee(e) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || !(e instanceof EntityDamageByEntityEvent)) return; // 1.6.5: 능력 기술 피해로는 커지지 않음
         int n = grown.getOrDefault(p.getUniqueId(), 0);
         if (n >= 10) return;
         grown.put(p.getUniqueId(), n + 1);

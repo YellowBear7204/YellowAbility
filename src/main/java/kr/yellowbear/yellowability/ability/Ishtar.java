@@ -29,7 +29,7 @@ public class Ishtar extends Ability {
             m.setPatrolLeader(false);
             m.setCanJoinRaid(false);
         });
-        Minions.own(this, p, r, SEC);
+        Minions.own(this, p, track(p, r), SEC); // 1.6.5: 경기가 끝나거나 능력이 바뀌면 황소도 바로 사라짐 (예전엔 15초까지 남았음)
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 1f);
         return true;
     }

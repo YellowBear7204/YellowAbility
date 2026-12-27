@@ -17,7 +17,7 @@ public class Thanatos extends Ability {
 
     public Thanatos() {
         super("thanatos", "타나토스", Grade.GOD, Kind.ACTIVE, Effect.INSTANT, Trigger.RIGHT_CLICK, 90, 0,
-                "바라보는 적에게 죽음을 선고함 (최대 " + RANGE + "칸)\n- 10초 뒤 그 적의 체력이 8 이하면 즉사, 아니면 피해 8\n- 선고받은 적 머리 위에 남은 시간이 보임",
+                "바라보는 적에게 죽음을 선고함 (최대 " + RANGE + "칸)\n- 10초 뒤 그 적의 체력이 8 이하면 즉사, 아니면 피해 8\n- 선고받은 적 머리 위에 남은 시간이 보임\n- 그 전에 내가 죽거나 능력을 잃으면 선고가 풀림",
                 "플레이어를 처치하면 체력 6 회복");
     }
 

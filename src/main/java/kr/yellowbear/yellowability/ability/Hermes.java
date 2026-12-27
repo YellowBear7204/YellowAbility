@@ -31,7 +31,7 @@ public class Hermes extends Ability {
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.5f);
         repeat(p, 5, duration() * 4, i -> { if (p.isFlying()) p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation(), 3, 0.2, 0.1, 0.2, 0.01); return true; });
         // 능력을 잃거나 죽어도 반드시 끝나게 따로 예약
-        org.bukkit.Bukkit.getScheduler().runTaskLater(plugin(), () -> land(p), duration() * 20L);
+        org.bukkit.Bukkit.getScheduler().runTaskLater(plugin(), () -> { if (holds(p)) land(p); }, duration() * 20L); // 1.6.5: 그새 능력이 바뀌었으면 (바뀔 때 이미 내려옴) 새 능력의 비행을 끄지 않음
         return true;
     }
 

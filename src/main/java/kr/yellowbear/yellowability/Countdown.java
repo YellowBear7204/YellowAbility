@@ -33,6 +33,8 @@ public class Countdown {
     public void stop(UUID u) { counts.remove(u); gold.remove(u); }
     /** 1.2.0: 쿨타임이 줄었을 때 알림 시각도 맞춤 */
     public void moveReady(UUID u, long ready) { Count c = counts.get(u); if (c != null) { c.ready = ready; c.cool = -1; } }
+    /** 1.6.5: 금괴 기술 쪽도 (써 보기에서 금괴 쿨타임을 바로 끝낼 때) */
+    public void moveGoldReady(UUID u, long ready) { Count c = gold.get(u); if (c != null) { c.ready = ready; c.cool = -1; } }
     public void clear() { counts.clear(); gold.clear(); }
 
     /** 2틱마다 */

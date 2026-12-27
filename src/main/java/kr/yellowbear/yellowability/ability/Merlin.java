@@ -70,7 +70,7 @@ public class Merlin extends Ability {
             Location l = t.getLocation();
             if (s.getWorld() != l.getWorld() || s.getLocation().distanceSquared(l) > 0.0025) s.teleport(l);
             return true;
-        });
+        }, () -> { if (SHEEP.containsKey(s.getUniqueId())) undo.run(); }); // 1.6.5: 내가 죽거나 능력이 바뀌면 바로 풀림 (예전엔 양만 사라지고 대상이 4초까지 투명했음)
         return true;
     }
 

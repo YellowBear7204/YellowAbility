@@ -33,6 +33,7 @@ public class TryMode implements Listener {
 
     /** 능력 써 보기 시작 (이미 써 보는 중이면 능력만 바꿈). 실패하면 이유, 성공하면 null */
     public String start(Player p, Ability a) {
+        if (plugin.game().restoring()) return "맵과 플레이어를 되돌리는 중이에요. 끝난 뒤에 써 주세요."; // 1.6.5
         if (plugin.game().running()) return "게임 중에는 써 볼 수 없어요. 게임이 끝난 뒤에 써 주세요.";
         UUID id = p.getUniqueId();
         if (!saved.containsKey(id)) {
@@ -84,7 +85,7 @@ public class TryMode implements Listener {
     private void tick() {
         for (UUID id : saved.keySet()) {
             Player p = Bukkit.getPlayer(id);
-            if (p != null && plugin.abilities().cooldownLeft(p) > 0) plugin.abilities().resetCooldown(p);
+            if (p != null && (plugin.abilities().cooldownLeft(p) > 0 || plugin.abilities().goldCooldownLeft(p) > 0)) plugin.abilities().resetCooldown(p);
         }
     }
 

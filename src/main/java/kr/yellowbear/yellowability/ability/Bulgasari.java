@@ -31,7 +31,7 @@ public class Bulgasari extends Ability {
     public void onDamaged(Player p, EntityDamageEvent e) {
         if (!(e instanceof EntityDamageByEntityEvent b)) return;
         if (b.getDamager() instanceof AbstractArrow) { e.setDamage(e.getDamage() * 0.7); return; }
-        if (!active(p) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK && e.getCause() != EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK) return;
+        if (!active(p) || !melee(e)) return; // 1.6.5: 능력 기술 피해는 근접이 아님
         e.setDamage(e.getDamage() * 0.6);
         if (b.getDamager() instanceof Player a) Fx.wear(a, EquipmentSlot.HAND, 10);
     }

@@ -51,7 +51,7 @@ public class Zeus extends Ability {
 
     @Override
     public void onDamaged(Player p, EntityDamageEvent e) {
-        if (e.getCause() == EntityDamageEvent.DamageCause.LIGHTNING) e.setCancelled(true);
+        if (e.getCause() == EntityDamageEvent.DamageCause.LIGHTNING || lightning()) e.setCancelled(true); // 1.6.5: 능력 번개도 (토르와 같게)
         else if (e.getCause() == EntityDamageEvent.DamageCause.FALL) e.setDamage(e.getDamage() * 0.5);
     }
 }

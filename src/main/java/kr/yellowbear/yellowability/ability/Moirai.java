@@ -42,7 +42,7 @@ public class Moirai extends Ability {
     static final class Cut implements Listener {
         @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
         public void onHit(EntityDamageByEntityEvent e) {
-            if (FATE.isEmpty() || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+            if (FATE.isEmpty() || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || Ability.dealing() || Installment.paying()) return; // 1.6.5: 능력 피해(같은 원인 이름)는 근접이 아님
             Long u = FATE.remove(e.getEntity().getUniqueId());
             if (u == null || u < System.currentTimeMillis()) return;
             e.setDamage(e.getDamage() * 1.5);

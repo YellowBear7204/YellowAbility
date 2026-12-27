@@ -21,7 +21,7 @@ public class Taunt extends Ability {
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
         LivingEntity t = aim(p, target, 12);
         if (t == null) return fail(p, "바라보는 적이 없어요");
-        if (Fx.factor(t, "control") <= 0) return true;
+        if (Fx.factor(t, "control") <= 0) { fail(p, "도발할 수 없는 적이에요"); return true; } // 1.6.5: 안내 없이 쿨타임만 돌던 것 (꼭두각시와 같게)
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.5f, 0.6f);
         repeat(p, 2, SEC * 10, i -> {
             if (!t.isValid() || t.isDead() || t.getWorld() != p.getWorld()) return false;

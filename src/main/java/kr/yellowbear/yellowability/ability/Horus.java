@@ -13,7 +13,7 @@ public class Horus extends Ability {
 
     public Horus() {
         super("horus", "호루스", Grade.SS, Kind.ACTIVE, Effect.LASTING, Trigger.RIGHT_CLICK, 55, SEC,
-                "10초 동안 모든 적 플레이어가 발광으로 보임 (나에게만)\n- 그동안 내 근접·화살 피해 +3",
+                "10초 동안 모든 적 플레이어가 노란 입자 표시로 보임 (나에게만)\n- 그동안 내 근접·화살 피해 +3",
                 "20칸 안의 투명한 적이 입자로 보임");
     }
 

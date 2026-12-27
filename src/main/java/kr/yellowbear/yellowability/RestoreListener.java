@@ -33,6 +33,8 @@ public class RestoreListener implements Listener {
     public RestoreListener(YellowAbility plugin) { this.r = plugin.restore(); }
 
     private boolean on() { return r.tracking(); }
+    /** 1.6.5: 경기 월드에서만 막음 (다른 월드의 엔더 상자·액자·거치대는 그대로) */
+    private boolean on(org.bukkit.World w) { if (!r.tracking()) return false; org.bukkit.World g = YellowAbility.get().game() == null ? null : YellowAbility.get().game().world(); return g == null || w == g; }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) { if (on()) r.recordWithNeighbours(e.getBlock()); }
@@ -82,7 +84,7 @@ public class RestoreListener implements Listener {
     /** 1.3.1: 경기 중에는 엔더 상자를 못 염 (경기장 상자 아이템을 넣어 두면 복원 뒤 복사되던 것) */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onEnder(InventoryOpenEvent e) {
-        if (!on() || e.getInventory().getType() != org.bukkit.event.inventory.InventoryType.ENDER_CHEST) return;
+        if (!on(e.getPlayer().getWorld()) || e.getInventory().getType() != org.bukkit.event.inventory.InventoryType.ENDER_CHEST) return;
         e.setCancelled(true);
         kr.yellowbear.yellowability.Msg.bar((org.bukkit.entity.Player) e.getPlayer(), "§c경기 중에는 엔더 상자를 열 수 없어요");
     }
@@ -112,17 +114,17 @@ public class RestoreListener implements Listener {
 
     /** 그림·액자·갑옷 거치대는 블록이 아니라 되돌릴 수 없으므로 경기 중에는 안 부서지게 함 */
     @EventHandler(ignoreCancelled = true)
-    public void onHanging(HangingBreakEvent e) { if (on()) e.setCancelled(true); }
+    public void onHanging(HangingBreakEvent e) { if (on(e.getEntity().getWorld())) e.setCancelled(true); }
 
     @EventHandler(ignoreCancelled = true)
-    public void onHangingDamage(EntityDamageEvent e) { if (on() && (e.getEntity() instanceof Hanging || e.getEntity() instanceof ArmorStand)) e.setCancelled(true); }
+    public void onHangingDamage(EntityDamageEvent e) { if (on(e.getEntity().getWorld()) && (e.getEntity() instanceof Hanging || e.getEntity() instanceof ArmorStand)) e.setCancelled(true); }
 
     /** 액자·갑옷 거치대에 물건을 넣거나 빼는 것도 막음 */
     @EventHandler(ignoreCancelled = true)
-    public void onHangingUse(PlayerInteractEntityEvent e) { if (on() && e.getRightClicked() instanceof Hanging) e.setCancelled(true); }
+    public void onHangingUse(PlayerInteractEntityEvent e) { if (on(e.getRightClicked().getWorld()) && e.getRightClicked() instanceof Hanging) e.setCancelled(true); }
 
     @EventHandler(ignoreCancelled = true)
-    public void onStand(PlayerArmorStandManipulateEvent e) { if (on()) e.setCancelled(true); }
+    public void onStand(PlayerArmorStandManipulateEvent e) { if (on(e.getRightClicked().getWorld())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onGrow(BlockGrowEvent e) { if (on()) r.record(e.getBlock()); }

@@ -17,7 +17,7 @@ public class Jumong extends Ability {
 
     public Jumong() {
         super("jumong", "주몽", Grade.S, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "화살을 연달아 맞힐수록 화살 피해가 늘어남\n- 맞힐 때마다 +1.5 (최대 +6)\n- 한 발이라도 빗나가면 처음부터", SAME);
+                "적 플레이어를 화살로 연달아 맞힐수록 화살 피해가 늘어남\n- 맞힐 때마다 +1.5 (최대 +6)\n- 한 발이라도 빗나가면 처음부터", SAME);
         Fx.onClear(streak::clear);
     }
 
