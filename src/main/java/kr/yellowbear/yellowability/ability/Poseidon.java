@@ -129,7 +129,7 @@ public class Poseidon extends Ability {
                 Block b = t.getLocation().getBlock();
                 if (!s.contains(b) || b.getType() != Material.WATER) continue;
                 now.add(t.getUniqueId());
-                effect(t, PotionEffectType.SLOWNESS, 1, 1);
+                Fx.effectFrom("poseidon", t, PotionEffectType.SLOWNESS, 1, 1); // 1.6.6
                 Attrs.add(t, Attribute.GENERIC_MOVEMENT_SPEED, FOE, -FOE_SLOW, org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1);
             }
             for (UUID u : new ArrayList<>(mine)) if (!now.contains(u)) { unslow(u); mine.remove(u); }
@@ -140,7 +140,7 @@ public class Poseidon extends Ability {
 
     private static void unslow(UUID u) {
         var e = org.bukkit.Bukkit.getEntity(u);
-        if (e instanceof LivingEntity t) { Attrs.remove(t, Attribute.GENERIC_MOVEMENT_SPEED, FOE); t.removePotionEffect(PotionEffectType.SLOWNESS); }
+        if (e instanceof LivingEntity t) { Attrs.remove(t, Attribute.GENERIC_MOVEMENT_SPEED, FOE); Fx.clearEffect("poseidon", t, PotionEffectType.SLOWNESS); } // 1.6.6: 다른 사람이 건 구속은 그대로
     }
 
     private void clearArena(Player p) {

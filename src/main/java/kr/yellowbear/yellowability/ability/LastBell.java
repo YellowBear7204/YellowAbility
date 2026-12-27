@@ -22,10 +22,10 @@ public class LastBell extends Ability {
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
         repeat(p, 20, duration() + 1, i -> {
             Location c = p.getLocation();
-            for (Player q : Bukkit.getOnlinePlayers()) q.playSound(q.getLocation(), Sound.BLOCK_BELL_USE, 1.5f, 0.5f); // 모든 플레이어가 자기 자리에서 들음
+            for (Player q : audience(p)) q.playSound(q.getLocation(), Sound.BLOCK_BELL_USE, 1.5f, 0.5f); // 모든 플레이어가 자기 자리에서 들음
             for (int a = 0; a < 40; a++) c.getWorld().spawnParticle(Particle.SCULK_SOUL, c.clone().add(Math.cos(a * Math.PI / 20) * (5 + i * 5), 0.5, Math.sin(a * Math.PI / 20) * (5 + i * 5)), 1, 0, 0, 0, 0);
             if (i < duration()) return true;
-            for (Player q : Bukkit.getOnlinePlayers()) q.playSound(q.getLocation(), Sound.BLOCK_BELL_RESONATE, 1.5f, 0.6f);
+            for (Player q : audience(p)) q.playSound(q.getLocation(), Sound.BLOCK_BELL_RESONATE, 1.5f, 0.6f);
             for (Player t : Bukkit.getOnlinePlayers()) {
                 if (t.getWorld() != p.getWorld() || !hostile(p, t)) continue; // 자신·아군·관전자 제외, 거리는 상관없음
                 t.setHealth(Math.max(Math.min(1, t.getHealth()), t.getHealth() / 2));

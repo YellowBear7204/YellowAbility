@@ -63,7 +63,7 @@ public class MenuGui implements Listener {
     }
 
     /** 1.6.4: 되돌리는 중까지 구분 */
-    static String stateKo(GameManager g) { return g.restoring() ? "되돌리는 중" : stateKo(g.state()); }
+    static String stateKo(GameManager g) { if (!g.restoring()) return stateKo(g.state()); int pc = YellowAbility.get().restore().progress(); return "되돌리는 중 " + Math.max(0, pc) + "%"; } // 1.6.6: 진행률
 
     /** 쪽이 2개 이상일 때만 " (1/3)" */
     private static String pageText(int now, int pages) { return pages > 1 ? " (" + (now + 1) + "/" + pages + ")" : ""; }
@@ -84,13 +84,15 @@ public class MenuGui implements Listener {
             put(s, 12, Material.LIME_CONCRETE, "§a능력 확정", c -> say(p, "ya yes"), "추첨된 능력으로 정해요.", "§8명령어: /ya yes");
             put(s, 13, Material.RED_CONCRETE, "§c재추첨", c -> say(p, "ya no"), "능력을 다시 뽑아요. 결과는 자동으로 확정돼요.", "§7남은 기회 " + g.rerollsLeft(p) + "회", "§8명령어: /ya no");
         }
+        if (plugin.tryMode().trying(p)) put(s, 12, Material.BARRIER, "§c써 보기 끝", c -> { run(p, "ya try off"); openMain(p); }, // 1.6.6: 써 보는 중일 때만
+                "능력 써 보기를 끝내고 원래 능력·인벤토리·게임 모드로 돌아가요.", "§7써 보는 동안 바뀐 블록도 되돌려요.", "§e클릭: 끝내기", "§8명령어: /ya try off · /ya 써보기 끄기");
         boolean ob = g.isOb(p);
         if (admin(p)) put(s, 14, ob ? Material.ENDER_EYE : Material.ENDER_PEARL, "§e다음 게임 불참: " + (ob ? "§a[켜짐]" : "§c[꺼짐]"), c -> { run(p, "ya ob"); openMain(p); },
                 ob ? "다음 게임 추첨에서 빠져요." : "다음 게임에 참가해요.", "§e클릭: 바꾸기", "§8명령어: /ya ob · /ya 불참");
         label(s, 18, "정보");
         put(s, 19, Material.CLOCK, "§f게임 상태", c -> say(p, "ya status"), "지금 단계와 생존자를 봐요.", "§8명령어: /ya status · /ya 상태");
         put(s, 20, Material.PAPER, "§f내 기록", c -> say(p, "ya stats"), "참가·우승·킬·어시스트, 많이 쓴 능력을 봐요.", "§8명령어: /ya stats · /ya 기록");
-        put(s, 25, Material.KNOWLEDGE_BOOK, "§f능력 통계", c -> openAbilityStats(p, 0), "능력별 판 수·우승·우승률·평균 킬·평균 순위를 봐요.", "§7우승률 높은 순, 우승·킬은 1.3.1부터 쌓여요.", "§e클릭: 통계 열기", "§8명령어: /ya stats ability · /ya 능력통계");
+        put(s, 25, Material.KNOWLEDGE_BOOK, "§f능력 통계", c -> openAbilityStats(p, 0), "능력별 판 수·우승·우승률·평균 킬·평균 순위·평균 상위 %를 봐요.", "§7기본은 우승률 높은 순 (안에서 정렬을 바꿀 수 있어요). 우승·킬은 1.3.1부터 쌓여요.", "§e클릭: 통계 열기", "§8명령어: /ya stats ability · /ya 능력통계");
         put(s, 21, Material.GOLD_INGOT, "§f우승 순위", c -> say(p, "ya top"), "우승을 많이 한 10명을 봐요.", "§8명령어: /ya top · /ya 순위");
         put(s, 22, Material.DIAMOND_SWORD, "§f킬 순위", c -> say(p, "ya killtop"), "킬을 많이 한 10명과 내 순위를 봐요.", "§7킬이 같으면 어시스트 많은 순", "§8명령어: /ya killtop · /ya 킬순위");
         put(s, 23, Material.ENCHANTED_BOOK, "§f능력 목록 (" + plugin.abilities().all().size() + "개)", c -> openList(p, View.of(Mode.LIST, null)), "모든 능력을 등급별로 봐요.", "등급·종류로 고르고 이름으로 찾을 수 있어요.", "§e클릭: 목록 열기", "§8명령어: /ya info · /ya 정보");
@@ -155,7 +157,7 @@ public class MenuGui implements Listener {
         label(s, 27, "시작·종료 때");
         sw(s, p, 28, "기본 무장 주기", "kit", plugin.getConfig().getBoolean("기본무장지급", true), true, "시작할 때 무기와 갑옷을 줘요.", this::openGame);
         sw(s, p, 29, "레벨 주기", "level", plugin.getConfig().getBoolean("레벨지급", false), false, "시작할 때 레벨 " + plugin.getConfig().getInt("시작레벨", 51) + "과 마법 부여 재료를 줘요.", this::openGame);
-        sw(s, p, 30, "나가기 보호", "quitsafe", plugin.getConfig().getBoolean("나가기보호", false), false, "켜면 게임 중에 나가도 탈락하지 않고, 다시 들어오면 그 자리에서 이어서 해요. 꺼져 있어도 무적 시간 중엔 이어서 해요.", this::openGame);
+        quitSafe(s, p, 30); // 1.6.6: 켜기·끄기 + 끊김 유예 시간
         sw(s, p, 31, "종료 때 스폰 이동", "endtp", plugin.getConfig().getBoolean("종료이동", true), true, "게임이 끝나면 모두 스폰으로 옮겨요.", this::openGame);
         // 4줄: 팀·플레이어
         label(s, 36, "팀·플레이어");
@@ -251,6 +253,25 @@ public class MenuGui implements Listener {
         String k = koCmd(cmd);
         lore.add("§8명령어: /ya " + cmd + " on|off" + (k != null ? " · /ya " + k + " 켜기|끄기" : ""));
         put(s, slot, on ? Material.LIME_DYE : Material.RED_DYE, "§e" + name + ": " + (on ? "§a[" + yes + "]" : "§c[" + no + "]"), c -> { run(p, "ya " + cmd + " " + (on ? "off" : "on")); again.accept(p); }, lore.toArray(new String[0]));
+    }
+
+    /** 1.6.6: 나가기 보호 버튼. 좌클릭 = 켜기·끄기, 우클릭 = 끊김 유예 +30초, Shift+우클릭 = -30초 */
+    private void quitSafe(Screen s, Player p, int slot) {
+        boolean on = plugin.getConfig().getBoolean("나가기보호", false);
+        int g = plugin.game().graceSeconds();
+        List<String> lore = new ArrayList<>(wrap("켜면 게임 중에 언제 나가도 탈락하지 않고, 다시 들어오면 그 자리에서 이어서 해요. 꺼져 있어도 무적 시간 중엔 이어서 해요.", "§7"));
+        lore.addAll(wrap("꺼져 있을 때 끊김 유예: 전투 중에 나가도 정한 초 안에 돌아오면 이어서 해요. 10초 안에 플레이어에게 맞고 나가면 바로 탈락해요. 0 = 바로 탈락.", "§7"));
+        lore.add("§f현재: " + (on ? "§a켜짐" : "§c꺼짐") + " §7/ 기본: 꺼짐");
+        lore.add("§f끊김 유예: " + (g == 0 ? "§c0초 (바로 탈락)" : "§a" + g + "초") + " §7/ 기본: 60초" + (on ? " §8(켜져 있는 동안은 쓰지 않음)" : ""));
+        lore.add("§e좌클릭: " + (on ? "꺼짐" : "켜짐") + "으로 바꾸기");
+        lore.add("§e우클릭: 유예 +30초 §7(최대 600) §e· Shift+우클릭: -30초");
+        lore.add("§8명령어: /ya quitsafe on|off · /ya 나가기보호 켜기|끄기");
+        lore.add("§8/ya quitsafe time <초> · /ya 나가기보호 시간 <초>");
+        put(s, slot, on ? Material.LIME_DYE : Material.RED_DYE, "§e나가기 보호: " + (on ? "§a[켜짐]" : "§c[꺼짐]") + " §7(유예 " + g + "초)", c -> {
+            if (c.isRightClick()) run(p, "ya quitsafe time " + Math.max(0, Math.min(600, c.isShiftClick() ? g - 30 : g + 30)));
+            else run(p, "ya quitsafe " + (on ? "off" : "on"));
+            openGame(p);
+        }, lore.toArray(new String[0]));
     }
 
     /** 1.6.1: 1.8 항목 이름과 켜짐·꺼짐 말 {이름, 켜졌을 때, 꺼졌을 때}. 설정 값 true = 1.8 방식 */
@@ -789,8 +810,11 @@ public class MenuGui implements Listener {
 
     /** 1.3.1: 능력 통계 (우승률 순) */
     private void openAbilityStats(Player p, int page) { openAbilityStats(p, page, null); }
+    /** 1.6.6: 사람마다 고른 능력 통계 정렬 */
+    private final Map<UUID, RecordManager.Sort> statSort = new HashMap<>();
     private void openAbilityStats(Player p, int page, Grade only) {
-        var all = new ArrayList<>(plugin.records().abilityStats());
+        RecordManager.Sort sort = statSort.getOrDefault(p.getUniqueId(), RecordManager.Sort.RATE);
+        var all = new ArrayList<>(plugin.records().abilityStats(sort));
         if (only != null) all.removeIf(st -> st.ability().grade != only); // 1.6.0: 등급 고르기
         int pages = pages(all.size()), now = Math.max(0, Math.min(page, pages - 1));
         Screen s = screen("능력 통계 (" + (only == null ? "" : only.name() + " ") + (now + 1) + "/" + pages + ")");
@@ -798,10 +822,21 @@ public class MenuGui implements Listener {
         for (int i = 0; i < PER_PAGE && now * PER_PAGE + i < all.size(); i++) {
             var st = all.get(now * PER_PAGE + i); int rank = now * PER_PAGE + i + 1;
             put(s, i, AbilityIcons.of(st.ability().id, statIcons), "§e" + rank + ". " + gradeColor(st.ability().grade) + org.bukkit.ChatColor.stripColor(st.ability().name()), null, st.ability().rankText(),
-                    "§f" + st.games() + "판 · 우승 " + st.wins(), "§f우승률 §a" + String.format("%.1f", st.rate()) + "%", "§f평균 킬 §e" + String.format("%.2f", st.avgKills()), st.rankGames() > 0 ? "§f평균 순위 §e" + String.format("%.1f", st.avgRank()) + "위 §7(" + st.rankGames() + "판)" : "§7평균 순위: 1.6.4부터 쌓여요");
+                    "§f" + st.games() + "판 · 우승 " + st.wins(), "§f우승률 §a" + String.format("%.1f", st.rate()) + "%", "§f평균 킬 §e" + String.format("%.2f", st.avgKills()), st.rankGames() > 0 ? "§f평균 순위 §e" + String.format("%.1f", st.avgRank()) + "위 §7(" + st.rankGames() + "판)" : "§7평균 순위: 1.6.4부터 쌓여요",
+                    st.topGames() > 0 ? "§f평균 상위 §e" + String.format("%.0f", st.avgTop()) + "% §7(" + st.topGames() + "판, 낮을수록 좋음)" : "§7평균 상위 %: 1.6.6부터 쌓여요");
         }
         if (all.isEmpty()) put(s, 22, Material.BARRIER, only == null ? "§7아직 능력 기록이 없어요." : "§7" + only.name() + " 등급 능력의 기록이 아직 없어요.", null); // 1.6.5
-        put(s, 50, Material.PAPER, "§f우승률 높은 순", null, "판 수는 예전 기록까지 세요.", "우승·킬은 1.3.1부터, 평균 순위는 1.6.4부터 쌓여요.", "§8명령어: /ya stats ability [쪽] · /ya 능력통계 [쪽]");
+        List<String> sl = new ArrayList<>();
+        for (RecordManager.Sort x : RecordManager.Sort.values()) sl.add((x == sort ? "§a▶ " : "§7  ") + x.ko + (x == RecordManager.Sort.RANK || x == RecordManager.Sort.TOP ? " (낮은 순)" : " (높은 순)"));
+        sl.add("§7판 수는 예전 기록까지 세요. 우승·킬은 1.3.1부터, 평균 순위는 1.6.4부터, 상위 % 는 1.6.6부터 쌓여요.");
+        sl.add("§7탈락을 끈 판은 판 수·킬에만 들어가고 우승률에서는 빠져요.");
+        sl.add("§e좌클릭: 다음 기준 · 우클릭: 앞 기준");
+        sl.add("§8명령어: /ya stats ability [쪽] [rate|games|kills|rank|top] · /ya 기록 능력 [쪽] [우승률|판수|평균킬|평균순위|상위]");
+        put(s, 50, Material.COMPARATOR, "§e정렬: §a" + sort.ko, c -> { // 1.6.6: 누를 때마다 정렬 기준이 바뀜
+            RecordManager.Sort[] v = RecordManager.Sort.values();
+            statSort.put(p.getUniqueId(), c.isRightClick() ? v[(sort.ordinal() + v.length - 1) % v.length] : sort.next());
+            openAbilityStats(p, 0, only);
+        }, sl.toArray(new String[0]));
         gradeButton(s, only, g -> openAbilityStats(p, 0, g));
         arrows(s, now, pages, n -> openAbilityStats(p, n, only));
         nav(s, p, this::openMain);

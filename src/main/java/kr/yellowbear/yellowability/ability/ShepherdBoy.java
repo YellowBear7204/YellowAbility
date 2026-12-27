@@ -24,7 +24,7 @@ public class ShepherdBoy extends Ability {
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
         int n = cries.merge(p.getUniqueId(), 1, Integer::sum);
-        Msg.all("§e" + p.getName() + ": §f늑대가 나타났다!");
+        tellAll(p, "§e" + p.getName() + ": §f늑대가 나타났다!");
         for (LivingEntity t : enemies(p, 15)) if (t instanceof Player q) q.playSound(p.getLocation(), Sound.ENTITY_WOLF_HOWL, 1.5f, 1f);
         p.playSound(p.getLocation(), Sound.ENTITY_WOLF_HOWL, 0.6f, 1f);
         if (n % 3 != 0) return true;

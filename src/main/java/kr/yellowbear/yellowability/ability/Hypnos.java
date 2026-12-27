@@ -41,10 +41,12 @@ public class Hypnos extends Ability {
         double sec = SEC * Fx.factor(t, "sleep");
         p.getWorld().playSound(t.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.5f, 0.5f);
         if (sec <= 0) { fail(p, "잠들지 않는 적이에요"); return true; }
-        sec = Fx.hold(t, sec, false);
+        double[] held = {0}; double want = sec;
+        Fx.as("hypnos", () -> held[0] = Fx.hold(t, want, false)); // 1.6.6
+        sec = held[0];
         if (sec <= 0) return true;
         ASLEEP.put(t.getUniqueId(), System.currentTimeMillis() + (long) (sec * 1000));
-        effect(t, PotionEffectType.BLINDNESS, sec, 1);
+        Fx.effectFrom("hypnos", t, PotionEffectType.BLINDNESS, sec, 1);
         double s = sec;
         repeat(p, 10, (int) Math.ceil(s * 2), i -> { if (!asleep(t)) return false; t.getWorld().spawnParticle(Particle.NOTE, t.getLocation().add(0, 2.2, 0), 1, 0.2, 0.1, 0.2, 0); return true; });
         return true;
@@ -52,8 +54,8 @@ public class Hypnos extends Ability {
 
     static void wake(LivingEntity t) {
         ASLEEP.remove(t.getUniqueId());
-        Fx.release(t);
-        t.removePotionEffect(PotionEffectType.BLINDNESS);
+        Fx.clearFrom(t, "hypnos"); // 1.6.6: 다른 능력이 건 꼼짝 못함·실명은 그대로
+        Fx.clearEffect("hypnos", t, PotionEffectType.BLINDNESS);
     }
 
     static final class Wake implements Listener {

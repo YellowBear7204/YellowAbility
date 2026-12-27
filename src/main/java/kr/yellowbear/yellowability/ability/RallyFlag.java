@@ -24,7 +24,7 @@ public class RallyFlag extends Ability {
         c.getWorld().playSound(c, Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.5f);
         repeat(p, 10, duration() * 2, i -> {
             for (int a = 0; a < 24; a++) c.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, c.clone().add(Math.cos(a * Math.PI / 12) * 4, 0.2, Math.sin(a * Math.PI / 12) * 4), 1, 0, 0, 0, 0);
-            if (i % 2 == 1) for (Player q : c.getWorld().getPlayers()) if (q.getGameMode() != org.bukkit.GameMode.SPECTATOR && !q.isDead() && q.getLocation().distance(c) <= 4) heal(q, 1);
+            if (i % 2 == 1) for (Player q : c.getWorld().getPlayers()) if (q.getGameMode() != org.bukkit.GameMode.SPECTATOR && !q.isDead() && !spared(p, q) && q.getLocation().distance(c) <= 4) heal(q, 1);
             return true;
         });
         return true;

@@ -33,10 +33,25 @@ public class GameListener implements Listener {
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent e) {
         if (e.getDamager() instanceof Firework fw && fw.hasMetadata("ya_safe")) { e.setCancelled(true); return; }
+        if (tryBlocked(e)) { e.setCancelled(true); return; } // 1.6.6: 써 보기
         if (!game().running() || !(e.getEntity() instanceof Player victim)) return;
         Player attacker = attacker(e.getDamager());
         if (attacker == null || attacker == victim) return;
         if (!game().canHarm(attacker, victim)) e.setCancelled(true);
+    }
+
+    /** 1.6.6: 써 보는 사람과 다른 플레이어(그 사람의 소환물·동물 포함) 사이의 피해 */
+    private boolean tryBlocked(EntityDamageByEntityEvent e) {
+        TryMode tm = plugin.tryMode();
+        if (tm == null || tm.all().isEmpty()) return false;
+        Entity d = e.getDamager();
+        Player by = attacker(d);
+        UUID byId = by != null ? by.getUniqueId() : kr.yellowbear.yellowability.ability.Ability.summonOwner(d instanceof Projectile pr && pr.getShooter() instanceof Entity s ? s : d);
+        if (byId == null) return false;
+        Entity v = e.getEntity();
+        UUID vId = v instanceof Player vp ? vp.getUniqueId() : kr.yellowbear.yellowability.ability.Ability.summonOwner(v);
+        if (vId == null || vId.equals(byId)) return false;
+        return tm.all().contains(byId) || tm.all().contains(vId);
     }
 
     public static Player attacker(Entity d) {
@@ -95,6 +110,13 @@ public class GameListener implements Listener {
     /** 죽인 사람: 10초 안에 마지막으로 피해를 준 플레이어 (불·독·낙하로 끝나도 인정) */
     /** 다음 사망의 처치자로 기록 (길동무처럼 능력이 대신 죽일 때) */
     public static void credit(Player v, Player by) { LAST.put(v.getUniqueId(), new Hit(by.getUniqueId(), System.currentTimeMillis())); }
+
+    /** 1.6.6: 10초 안에 이 사람을 때린 플레이어 (없으면 null). 끊김 유예에서 "싸우다 나감" 판정 */
+    public static Player recentHitter(Player v) {
+        Hit h = LAST.get(v.getUniqueId());
+        Player k = h != null && System.currentTimeMillis() - h.at() <= 10_000 ? Bukkit.getPlayer(h.by()) : null;
+        return k == v ? null : k;
+    }
 
     public static Player killer(Player v) {
         Hit h = LAST.get(v.getUniqueId());
@@ -163,6 +185,13 @@ public class GameListener implements Listener {
             }
         });
     }
+
+    /** 1.6.6: 경기 중에 생긴 보트·수레·거치대·엔드 수정 기억 (끝날 때 지움) */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSpawn(org.bukkit.event.entity.EntitySpawnEvent e) { game().noteSpawned(e.getEntity()); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onVehicle(org.bukkit.event.vehicle.VehicleCreateEvent e) { game().noteSpawned(e.getVehicle()); }
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent e) {

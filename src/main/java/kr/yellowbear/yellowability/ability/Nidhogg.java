@@ -32,7 +32,7 @@ public class Nidhogg extends Ability {
             n++;
         }
         if (n == 0) return fail(p, "더 깎을 적이 없어요");
-        Msg.all("§2" + p.getName() + "님이 세계수의 뿌리를 갉아먹었습니다.");
+        tellAll(p, "§2" + p.getName() + "님이 세계수의 뿌리를 갉아먹었습니다.");
         return true;
     }
 }

@@ -30,8 +30,8 @@ public class Nuke extends Ability {
         if (r == null) return fail(p, RANGE + "칸 안의 땅을 바라봐 주세요");
         Location c = r.getHitPosition().toLocation(p.getWorld());
         if (r.getHitBlockFace() != null) c.add(r.getHitBlockFace().getDirection().multiply(0.1));
-        Msg.all("§4핵 공격이 감지되었습니다.");
-        for (Player q : p.getWorld().getPlayers()) q.playSound(q.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 0.5f);
+        tellAll(p, "§4핵 공격이 감지되었습니다.");
+        for (Player q : trialOf(p) ? java.util.List.of(p) : p.getWorld().getPlayers()) q.playSound(q.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 0.5f);
         repeat(p, 5, WAIT * 4 + 1, i -> {
             for (int k = 0; k < 48; k++) {
                 double a = Math.PI * 2 * k / 48;

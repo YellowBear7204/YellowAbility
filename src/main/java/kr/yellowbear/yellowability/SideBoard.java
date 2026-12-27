@@ -96,12 +96,24 @@ public class SideBoard {
         } else skill.addAll(List.of("§c쿨타임: §f" + cd, "§c지속시간: §f" + dur));
         List<String> l = new ArrayList<>(List.of("", "§f능력: " + name));
         l.addAll(skill);
+        int away = g.awayCount(); // 1.6.6: 끊김 유예 중인 사람도 남은 인원에 들어감
         l.addAll(List.of("",
-                "§f킬: " + g.killsOf(p.getUniqueId()), "§f어시스트: " + g.assistsOf(p.getUniqueId()), "", "§a남은 인원수: §e" + g.aliveCount() + "명")); // 1.0.1
+                "§f킬: " + g.killsOf(p.getUniqueId()), "§f어시스트: " + g.assistsOf(p.getUniqueId()), "", "§a남은 인원수: §e" + g.aliveCount() + "명" + (away > 0 ? " §7(끊김 " + away + ")" : ""))); // 1.0.1
+        List<String> tail = new ArrayList<>();
         String addr = address();
-        if (addr != null && !addr.isBlank()) { l.add(""); l.add("§f" + org.bukkit.ChatColor.translateAlternateColorCodes('&', addr)); }
+        if (addr != null && !addr.isBlank()) { tail.add(""); tail.add("§f" + org.bukkit.ChatColor.translateAlternateColorCodes('&', addr)); }
         org.bukkit.Location at = p.getLocation(); // 1.2.1: 맨 아래 줄에 내 좌표 (관전자도 자기 위치)
-        l.add(""); l.add("§f좌표: X " + at.getBlockX() + " Y " + at.getBlockY() + " Z " + at.getBlockZ());
+        tail.add(""); tail.add("§f좌표: X " + at.getBlockX() + " Y " + at.getBlockY() + " Z " + at.getBlockZ());
+        List<String> teams = g.teamSummary(); // 1.6.6: 팀전은 팀마다 색·생존/전체 (예: RED 2/2), 줄이 15줄을 넘지 않게 묶음
+        if (!teams.isEmpty()) {
+            int room = KEYS.length - l.size() - tail.size();
+            if (room <= 0) l.set(l.size() - 1, String.join(" ", teams));
+            else {
+                int per = Math.max(2, (int) Math.ceil(teams.size() / (double) room));
+                for (int i = 0; i < teams.size(); i += per) l.add(String.join(" §7| ", teams.subList(i, Math.min(teams.size(), i + per))));
+            }
+        }
+        l.addAll(tail);
         return l;
     }
 

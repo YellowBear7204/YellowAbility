@@ -62,7 +62,7 @@ public class Portal extends Ability {
                 from.getWorld().spawnParticle(Particle.PORTAL, from.clone().add(0, 1, 0), 8, 0.3, 0.6, 0.3, 0.3);
                 for (var e : from.getWorld().getNearbyEntities(from.clone().add(0, 1, 0), 0.8, 1.2, 0.8)) {
                     if (!(e instanceof LivingEntity l) || e instanceof org.bukkit.entity.ArmorStand) continue;
-                    if (l instanceof Player q && q.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
+                    if (l instanceof Player q && (q.getGameMode() == org.bukkit.GameMode.SPECTATOR || spared(p, q))) continue; // 1.6.6: 써 보는 중이면 나만 통과
                     if (now - passed.getOrDefault(l.getUniqueId(), 0L) < 2000) continue;
                     passed.put(l.getUniqueId(), now);
                     Location dst = to.clone(); dst.setYaw(l.getLocation().getYaw()); dst.setPitch(l.getLocation().getPitch());

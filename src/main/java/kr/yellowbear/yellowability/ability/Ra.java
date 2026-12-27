@@ -31,7 +31,7 @@ public class Ra extends Ability {
 
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
-        Msg.all("§6" + p.getName() + "님이 태양을 불렀습니다.");
+        tellAll(p, "§6" + p.getName() + "님이 태양을 불렀습니다.");
         p.getWorld().playSound(p.getLocation(), Sound.ITEM_TOTEM_USE, 0.8f, 1.4f);
         repeat(p, 20, SEC, i -> {
             for (Player t : enemyPlayers(p)) {

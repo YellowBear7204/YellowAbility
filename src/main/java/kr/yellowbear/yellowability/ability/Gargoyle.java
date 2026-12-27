@@ -21,8 +21,7 @@ public class Gargoyle extends Ability {
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
         activate(p, SEC);
-        Fx.root(p, SEC);
-        Fx.disarm(p, SEC);
+        Fx.as("gargoyle", () -> { Fx.root(p, SEC); Fx.disarm(p, SEC); }); // 1.6.6
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_STONE_PLACE, 1.5f, 0.6f);
         repeat(p, 20, SEC + 1, i -> {
             p.getWorld().spawnParticle(Particle.BLOCK, p.getLocation().add(0, 1, 0), 12, 0.3, 0.6, 0.3, Material.STONE.createBlockData());
@@ -36,5 +35,5 @@ public class Gargoyle extends Ability {
     public void onDamaged(Player p, EntityDamageEvent e) { if (active(p) && e.getCause() != EntityDamageEvent.DamageCause.VOID && e.getCause() != EntityDamageEvent.DamageCause.KILL) e.setDamage(e.getDamage() * 0.2); }
 
     @Override
-    public void reset(Player p) { if (active(p)) { Fx.unroot(p); Fx.release(p); } deactivate(p); }
+    public void reset(Player p) { if (active(p)) Fx.clearFrom(p, "gargoyle"); deactivate(p); } // 1.6.6: 다른 능력이 건 묶임은 그대로
 }

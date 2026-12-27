@@ -153,6 +153,28 @@ public abstract class Ability {
     /** 1.6.0: 다른 사람의 모습을 대신하는 몹 (멀린의 양). 기술 대상에서 빠짐 (맞으면 안의 사람이 대신 맞음) */
     public static final String SHELL = "ya_shell";
 
+    /** 1.6.6: 능력을 써 보는 중(/ya try)인지 */
+    public static boolean trialOf(Player p) { var tm = YellowAbility.get().tryMode(); return p != null && tm != null && tm.trying(p); }
+    /** 1.6.6: 써 보는 중이라 q 에게 닿으면 안 되는지 (나 자신은 늘 닿음) */
+    public static boolean spared(Player user, Player q) { return q != user && (trialOf(user) || trialOf(q)); }
+    /** 1.6.6: 전체 알림. 써 보는 중이면 나에게만 */
+    public static void tellAll(Player user, String msg) { if (trialOf(user)) Msg.send(user, msg); else Msg.all(msg); }
+    /** 1.6.6: 소리·화면을 받을 사람. 써 보는 중이면 나만 */
+    public static Collection<? extends Player> audience(Player user) { return trialOf(user) ? List.of(user) : org.bukkit.Bukkit.getOnlinePlayers(); }
+
+    /** 1.6.6: 불러낸 것·길들인 동물의 주인 (능력이 만든 것, 부하 몹, 가스트, 길들인 늑대·말 등). 없으면 null */
+    public static UUID summonOwner(Entity e) {
+        if (e == null || e instanceof Player) return null;
+        try {
+            if (e.hasMetadata("ya_owner")) return UUID.fromString(e.getMetadata("ya_owner").get(0).asString());
+            if (e.hasMetadata(Ghast.OWNER)) return UUID.fromString(e.getMetadata(Ghast.OWNER).get(0).asString());
+        } catch (RuntimeException ignored) { }
+        Minions.Own o = Minions.OWNER.get(e.getUniqueId());
+        if (o != null) return o.owner();
+        if (e instanceof org.bukkit.entity.Tameable t && t.isTamed() && t.getOwner() != null) return t.getOwner().getUniqueId();
+        return null;
+    }
+
     public static boolean harmable(Player p, Entity e) {
         return e != p && e instanceof LivingEntity t && !(t instanceof ArmorStand) && !t.isDead() && !Fx.untouchable(t) && !t.getScoreboardTags().contains(SHELL)
                 && !(t instanceof Player q && q.getGameMode() == org.bukkit.GameMode.SPECTATOR) && YellowAbility.get().game().canHarm(p, t);

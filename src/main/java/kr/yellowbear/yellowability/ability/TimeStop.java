@@ -21,7 +21,7 @@ public class TimeStop extends Ability {
         all.removeIf(t -> t instanceof Player);
         for (Player q : Bukkit.getOnlinePlayers()) if (hostile(p, q)) all.add(q);
         TimeLock.lock(p, all, duration() * 20);
-        Bukkit.broadcastMessage("§a" + p.getName() + "§f님이 시간을 멈췄습니다."); // 1.0.3: 전체 알림
+        tellAll(p, "§a" + p.getName() + "§f님이 시간을 멈췄습니다."); // 1.0.3: 전체 알림
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BELL_RESONATE, 1.5f, 0.5f);
         return true;
     }

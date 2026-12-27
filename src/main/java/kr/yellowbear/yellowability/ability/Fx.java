@@ -89,6 +89,7 @@ public final class Fx implements Listener {
         if (sec <= 0 || t.isDead()) return 0;
         long until = System.currentTimeMillis() + (long) (sec * 1000);
         ROOT.merge(t.getUniqueId(), until, Math::max);
+        SRC_ROOT.add(t.getUniqueId(), src(), until); // 1.6.6
         Attrs.add(t, Attribute.GENERIC_MOVEMENT_SPEED, ROOT_SPEED, -1, AttributeModifier.Operation.MULTIPLY_SCALAR_1);
         Attrs.add(t, Attribute.GENERIC_JUMP_STRENGTH, ROOT_JUMP, -1, AttributeModifier.Operation.MULTIPLY_SCALAR_1);
         org.bukkit.util.Vector v = t.getVelocity();
@@ -111,6 +112,7 @@ public final class Fx implements Listener {
         long until = System.currentTimeMillis() + (long) (sec * 1000);
         Hold old = HOLD.get(t.getUniqueId());
         HOLD.put(t.getUniqueId(), new Hold(old != null ? old.at : t.getLocation().clone(), Math.max(until, old != null ? old.until : 0), safe || (old != null && old.safe)));
+        SRC_HOLD.add(t.getUniqueId(), src(), until); // 1.6.6
         disarm(t, sec);
         t.setVelocity(new org.bukkit.util.Vector());
         return sec;
@@ -120,7 +122,7 @@ public final class Fx implements Listener {
 
     /** 피해를 받지 않는 상태 (황금 동상·정지장·삼켜짐·유령·빙의 등). 기술 대상에서도 빠짐 */
     private static final Map<UUID, Long> SAFE = new HashMap<>();
-    public static void safe(Entity t, double sec) { listen(); SAFE.merge(t.getUniqueId(), System.currentTimeMillis() + (long) (sec * 1000), Math::max); }
+    public static void safe(Entity t, double sec) { listen(); long u = System.currentTimeMillis() + (long) (sec * 1000); SAFE.merge(t.getUniqueId(), u, Math::max); SRC_SAFE.add(t.getUniqueId(), src(), u); }
     public static void unsafe(Entity t) { SAFE.remove(t.getUniqueId()); }
     public static boolean untouchable(Entity t) {
         if (SAFE.isEmpty() && HOLD.isEmpty()) return false;
@@ -133,11 +135,100 @@ public final class Fx implements Listener {
     // ===================== 공격 불가 =====================
 
     private static final Map<UUID, Long> DISARM = new HashMap<>();
-    public static void disarm(LivingEntity t, double sec) { listen(); DISARM.merge(t.getUniqueId(), System.currentTimeMillis() + (long) (sec * 1000), Math::max); }
+    public static void disarm(LivingEntity t, double sec) { listen(); long u = System.currentTimeMillis() + (long) (sec * 1000); DISARM.merge(t.getUniqueId(), u, Math::max); SRC_DISARM.add(t.getUniqueId(), src(), u); }
     public static boolean disarmed(Entity t) { return !DISARM.isEmpty() && DISARM.getOrDefault(t.getUniqueId(), 0L) > System.currentTimeMillis(); }
 
     /** 기술 봉인 (= 침묵) */
-    public static void seal(LivingEntity t, double sec) { if (t instanceof Player q) pl().abilities().silence(q, sec); }
+    public static void seal(LivingEntity t, double sec) { if (t instanceof Player q) { pl().abilities().silence(q, sec); SRC_SEAL.add(q.getUniqueId(), src(), System.currentTimeMillis() + (long) (sec * 1000)); } }
+
+    // ===================== 1.6.6: 누가 건 상태인지 (효과를 지우는 능력이 자기가 건 것만 지우게) =====================
+
+    /** 같은 상태를 여러 곳에서 걸 때 건 곳마다 끝나는 시각 */
+    private static final class Sources {
+        private final Map<UUID, Map<String, Long>> m = new HashMap<>();
+        void add(UUID t, String src, long until) { m.computeIfAbsent(t, k -> new HashMap<>()).merge(src, until, Math::max); }
+        /** src 가 건 것을 빼고 남은 가장 늦은 끝 시각 (남은 것이 없으면 0) */
+        long remove(UUID t, String src) {
+            Map<String, Long> s = m.get(t);
+            if (s == null) return 0;
+            s.remove(src);
+            long now = System.currentTimeMillis();
+            s.values().removeIf(u -> u <= now);
+            if (s.isEmpty()) { m.remove(t); return 0; }
+            return Collections.max(s.values());
+        }
+        void clear() { m.clear(); }
+    }
+    private static final Sources SRC_ROOT = new Sources(), SRC_HOLD = new Sources(), SRC_SAFE = new Sources(), SRC_DISARM = new Sources(), SRC_SEAL = new Sources();
+    /** 지금 상태를 거는 곳 (as 안에서만 바뀜). 따로 정하지 않은 것은 "?" */
+    private static String curSrc = "?";
+    private static String src() { return curSrc; }
+
+    /** src 이름으로 상태를 검 (이동 불가·꼼짝 못함·피해 무시·공격 불가·봉인). 나중에 clearFrom(t, src) 로 이것만 풀 수 있음 */
+    public static void as(String src, Runnable r) {
+        String before = curSrc; curSrc = src;
+        try { r.run(); } finally { curSrc = before; }
+    }
+
+    /** src 가 건 피해 무시만 풂 */
+    public static void unsafeFrom(Entity t, String src) {
+        long sf = SRC_SAFE.remove(t.getUniqueId(), src);
+        if (sf <= System.currentTimeMillis()) SAFE.remove(t.getUniqueId()); else SAFE.put(t.getUniqueId(), sf);
+    }
+
+    /** src 가 건 이동 불가·꼼짝 못함·피해 무시·공격 불가·봉인만 풂. 다른 곳에서 건 것은 남은 시간 그대로 */
+    public static void clearFrom(LivingEntity t, String src) {
+        UUID id = t.getUniqueId();
+        long now = System.currentTimeMillis();
+        long r = SRC_ROOT.remove(id, src);
+        if (r <= now) unroot(t); else ROOT.put(id, r);
+        long h = SRC_HOLD.remove(id, src);
+        Hold old = HOLD.get(id);
+        if (h <= now) HOLD.remove(id); else if (old != null) HOLD.put(id, new Hold(old.at, h, old.safe));
+        long sf = SRC_SAFE.remove(id, src);
+        if (sf <= now) SAFE.remove(id); else SAFE.put(id, sf);
+        long d = SRC_DISARM.remove(id, src);
+        if (d <= now) DISARM.remove(id); else DISARM.put(id, d);
+        long sl = SRC_SEAL.remove(id, src);
+        if (t instanceof Player q) { pl().abilities().silence(q, 0); if (sl > now) pl().abilities().silence(q, (sl - now) / 1000.0); }
+    }
+
+    /** 건 효과 기록: 세기·끝 시각, 걸기 전에 다른 곳에서 걸어 둔 같은 효과 */
+    private record Stamp(int amp, long until, PotionEffect before, long beforeAt) {}
+    private static final Map<String, Stamp> STAMPS = new HashMap<>();
+    private static String stampKey(String src, Entity t, PotionEffectType type) { return src + "|" + t.getUniqueId() + "|" + type.getKey().getKey(); }
+
+    /** src 이름으로 효과를 검. 나중에 clearEffect 로 이것만 지울 수 있음 (다른 곳에서 걸어 둔 같은 효과는 남은 시간대로 되돌아옴) */
+    public static void effectFrom(String src, LivingEntity t, PotionEffectType type, double sec, int level) {
+        String k = stampKey(src, t, type);
+        Stamp old = STAMPS.get(k);
+        PotionEffect cur = t.getPotionEffect(type);
+        PotionEffect before; long at;
+        if (old != null && cur != null && mine(cur, old)) { before = old.before; at = old.beforeAt; } // 내가 건 것을 다시 걸면 처음 기록 그대로
+        else { before = cur; at = System.currentTimeMillis(); }
+        int ticks = (int) (sec * 20);
+        t.addPotionEffect(new PotionEffect(type, ticks, level - 1));
+        STAMPS.put(k, new Stamp(level - 1, System.currentTimeMillis() + ticks * 50L, before, at));
+    }
+
+    private static boolean mine(PotionEffect cur, Stamp s) {
+        if (cur.isInfinite() || cur.getAmplifier() != s.amp) return false;
+        return Math.abs(cur.getDuration() * 50L - (s.until - System.currentTimeMillis())) <= 1500;
+    }
+
+    /** src 가 건 효과만 지움. 그 뒤에 다른 곳에서 덮어 건 효과면 그대로 둠 */
+    public static void clearEffect(String src, LivingEntity t, PotionEffectType type) {
+        Stamp s = STAMPS.remove(stampKey(src, t, type));
+        if (s == null) return;
+        PotionEffect cur = t.getPotionEffect(type);
+        if (cur == null || !mine(cur, s)) return;
+        t.removePotionEffect(type);
+        PotionEffect b = s.before;
+        if (b == null) return;
+        if (b.isInfinite()) { t.addPotionEffect(b); return; }
+        int left = b.getDuration() - (int) ((System.currentTimeMillis() - s.beforeAt) / 50);
+        if (left > 0) t.addPotionEffect(new PotionEffect(b.getType(), left, b.getAmplifier(), b.isAmbient(), b.hasParticles(), b.hasIcon()));
+    }
 
     // ===================== 출혈 =====================
 
@@ -458,6 +549,7 @@ public final class Fx implements Listener {
     public static void clearAll() {
         for (UUID u : ROOT.keySet()) if (Bukkit.getEntity(u) instanceof LivingEntity l) { Attrs.remove(l, Attribute.GENERIC_MOVEMENT_SPEED, ROOT_SPEED); Attrs.remove(l, Attribute.GENERIC_JUMP_STRENGTH, ROOT_JUMP); }
         ROOT.clear(); HOLD.clear(); SAFE.clear(); DISARM.clear(); BLEED.clear(); NOHEAL.clear(); GLOW.clear();
+        SRC_ROOT.clear(); SRC_HOLD.clear(); SRC_SAFE.clear(); SRC_DISARM.clear(); SRC_SEAL.clear(); STAMPS.clear(); // 1.6.6
         for (Map.Entry<UUID, Map<String, Mod>> en : MODS.entrySet())
             if (Bukkit.getEntity(en.getKey()) instanceof LivingEntity l) for (Map.Entry<String, Mod> x : en.getValue().entrySet()) Attrs.remove(l, x.getValue().at, x.getKey());
         MODS.clear();

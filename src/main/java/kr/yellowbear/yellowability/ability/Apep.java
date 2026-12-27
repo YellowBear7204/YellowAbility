@@ -40,6 +40,7 @@ public class Apep extends Ability {
 
     @Override
     public Set<PotionEffectType> immune() { return Set.of(PotionEffectType.POISON); }
+    private static final String SRC = "apep";
 
     @Override
     public void onGain(Player p) {
@@ -55,10 +56,7 @@ public class Apep extends Ability {
         if (t == null) return fail(p, "바라보는 적이 없어요");
         if (INSIDE.containsKey(t.getUniqueId())) return fail(p, "이미 삼켜진 적이에요");
         INSIDE.put(t.getUniqueId(), p.getUniqueId());
-        Fx.safe(t, SEC + 0.5);
-        Fx.root(t, SEC);
-        Fx.disarm(t, SEC);
-        Fx.seal(t, SEC);
+        Fx.as(SRC, () -> { Fx.safe(t, SEC + 0.5); Fx.root(t, SEC); Fx.disarm(t, SEC); Fx.seal(t, SEC); }); // 1.6.6: 뱉을 때 내가 건 것만 풂
         hide(t, true);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1f, 1.4f);
         t.getWorld().spawnParticle(Particle.SQUID_INK, t.getLocation().add(0, 1, 0), 30, 0.3, 0.6, 0.3, 0.05);
@@ -67,8 +65,8 @@ public class Apep extends Ability {
             if (!t.isValid() || t.isDead() || !INSIDE.containsKey(t.getUniqueId())) { letGo(t); return false; }
             boolean gone0 = !p.isValid() || p.isDead() || !plugin().abilities().has(p, this);
             if (!gone0 && i > 0 && i % 20 == 0) {
-                Fx.unsafe(t);
-                try { hurtPierce(p, t, HURT); } finally { if (!t.isDead() && i < SEC * 20) Fx.safe(t, SEC + 0.5 - i / 20.0); }
+                Fx.unsafeFrom(t, SRC);
+                try { hurtPierce(p, t, HURT); } finally { if (!t.isDead() && i < SEC * 20) { double left = SEC + 0.5 - i / 20.0; Fx.as(SRC, () -> Fx.safe(t, left)); } }
                 p.getWorld().playSound(p.getLocation(), Sound.ENTITY_GENERIC_EAT, 1f, 0.6f);
                 if (t.isDead()) { letGo(t); return false; }
             }
@@ -87,15 +85,13 @@ public class Apep extends Ability {
     /** 1.6.3: 삼킨 적이 안에서 죽으면 묶임·무장 해제·봉인도 풀어 줌 (예전엔 되살아나도 묶여 있었음) */
     private void letGo(LivingEntity t) {
         INSIDE.remove(t.getUniqueId());
-        Fx.unsafe(t); Fx.unroot(t); Fx.release(t);
-        if (t instanceof Player q) plugin().abilities().silence(q, 0);
+        Fx.clearFrom(t, SRC); // 1.6.6: 다른 능력이 건 묶임·봉인은 남은 시간 그대로
         hide(t, false);
     }
 
     private void spit(LivingEntity t, Player by) {
         INSIDE.remove(t.getUniqueId());
-        Fx.unsafe(t); Fx.unroot(t); Fx.release(t);
-        if (t instanceof Player q) plugin().abilities().silence(q, 0);
+        Fx.clearFrom(t, SRC);
         hide(t, false);
         if (by != null) {
             Location out = by.getLocation().clone().add(by.getLocation().getDirection().setY(0).normalize().multiply(1.5));

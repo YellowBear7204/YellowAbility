@@ -76,7 +76,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             {"/ya watch [닉]|next · /ya 관전이동 [닉]|next", "관전자: 살아 있는 사람 목록 (누르면 그 사람 조금 뒤로, next 는 차례로, Shift 두 번으로도)", ""},
             {"/ya stats [닉] · /ya 기록 [닉]", "플레이어 기록 (참가·우승·킬·어시스트·많이 쓴 능력)", ""},
             {"/ya top · /ya 순위", "우승 순위 TOP 10", ""},
-            {"/ya stats ability [쪽] · /ya 기록 능력 [쪽]", "능력별 판 수·우승·우승률·평균 킬·평균 순위 (우승률 순 10개씩, 우승·킬은 1.3.1부터, 평균 순위는 1.6.4부터 쌓임)", ""},
+            {"/ya stats ability [쪽] [정렬] · /ya 기록 능력 [쪽] [정렬]", "능력별 판 수·우승·우승률·평균 킬·평균 순위·평균 상위 % (10개씩, 정렬: rate 우승률·games 판수·kills 평균킬·rank 평균순위·top 상위, 기본 우승률. 우승·킬은 1.3.1부터, 평균 순위는 1.6.4부터, 상위 % 는 1.6.6부터 쌓임)", ""},
             {"/ya stats file [on|off] · max <10~5000> · /ya 기록 파일 [켜기|끄기] · 최대 <개수>", "판마다 경기 파일(경기기록 폴더) 남기기 켜기·끄기, 몇 개까지 둘지 (빼면 지금 상태와 파일 수)", "a"},
             {"/ya killtop · /ya 킬순위", "킬 순위 TOP 10 (같으면 어시스트 많은 순) + 내 순위", ""},
             {"/ya stats reset <닉>|all · /ya 기록 초기화 <닉>|전체", "그 사람(all = 모두: 우승·킬 순위·내 기록·경기 기록) 기록 초기화. 끝에 confirm(확인)을 붙여야 실행, 먼저 backups 폴더에 백업", "a"},
@@ -147,6 +147,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             {"/ya killlog [on|off] · /ya 킬로그 [켜기|끄기]", "처치하면 '…님과의 전투에서 승리' 문구 (끄면 승리 줄 없이 능력·탈락 줄만)", "a"},
             {"/ya keepinv [on|off] · /ya 인벤세이브 [켜기|끄기]", "죽어도 아이템·경험치 유지 (기본 꺼짐, 모든 월드)", "a"},
             {"/ya quitsafe [on|off] · /ya 나가기보호 [켜기|끄기]", "게임 중 나가도 탈락 안 하고 다시 들어오면 이어서 (기본 꺼짐, 무적 시간 중엔 늘 이어서)", "a"},
+            {"/ya quitsafe time [초] · /ya 나가기보호 시간 [초]", "나가기 보호가 꺼져 있을 때 전투 중 나간 사람이 이 안에 돌아오면 이어서 (0~600, 기본 60, 0 = 바로 탈락, 10초 안에 맞고 나가면 바로 탈락)", "a"},
             {"/ya scoreboard [on|off] · /ya 스코어보드 [켜기|끄기]", "게임 중 오른쪽 스코어보드 (능력·쿨타임·지속시간·킬·어시스트)", "a"},
             {"/ya scoreboard address [글]|clear · /ya 스코어보드 주소 [글]|지우기", "스코어보드 맨 아래 서버 주소 줄 (clear = 줄 없음)", "a"},
             {"/ya endtp [on|off] · /ya 종료이동 [켜기|끄기]", "게임이 끝나면 모두 스폰으로 이동", "a"},
@@ -470,7 +471,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             case "team" -> team(s, args);
             case "alisthide" -> onOff(s, args, "탈락자 숨김", "탈락자숨김", plugin.getConfig().getBoolean("탈락자숨김", true), "능력자 목록에서 탈락한 사람을 빼요.", "능력자 목록에 탈락한 사람도 (탈락)으로 보여요.", false); // 1.6.2: 숨은 옛 이름 (지금은 /ya alist hide)
 
-            case "quitsafe" -> onOff(s, args, "나가기 보호", "나가기보호", plugin.getConfig().getBoolean("나가기보호", false), "게임 중에 나가도 탈락하지 않고, 다시 들어오면 그 자리에서 이어서 해요.", "게임 중에 나가면 탈락해요. (무적 시간 중에 나가는 건 늘 괜찮아요)", false);
+            case "quitsafe" -> { if (args.length >= 2 && norm(args[1]).equals("time")) quitGrace(s, args); else onOff(s, args, "나가기 보호", "나가기보호", plugin.getConfig().getBoolean("나가기보호", false), "게임 중에 나가도 탈락하지 않고, 다시 들어오면 그 자리에서 이어서 해요.", graceText(), false); } // 1.6.6: time
             case "keepinv" -> { if (onOff(s, args, "인벤토리 세이브", "인벤세이브", plugin.getConfig().getBoolean("인벤세이브", false), "죽어도 아이템과 경험치가 그대로예요. (게임 중에도, 사망 시 아이템 떨굼보다 먼저)", "죽으면 아이템과 경험치를 떨궈요.", false)) plugin.rules().apply(true); }
             case "scoreboard" -> {
                 if (args.length >= 2 && norm(args[1]).equals("address")) {
@@ -668,6 +669,24 @@ public class YaCommand implements CommandExecutor, TabCompleter {
     }
 
     /** 1.3.1: 초 설정. 0 이면 끄기, 10 이상이면 켜고 그 초로 */
+    /** 1.6.6: 나가기 보호가 꺼져 있을 때의 설명 (끊김 유예 시간 포함) */
+    private String graceText() {
+        int g = plugin.game().graceSeconds();
+        return g > 0 ? "전투 중에 나가도 " + g + "초 안에 돌아오면 이어서 해요. 10초 안에 플레이어에게 맞고 나가면 바로 탈락해요. (무적 시간 중에는 늘 이어서)"
+                : "게임 중에 나가면 바로 탈락해요. (무적 시간 중에 나가는 건 늘 괜찮아요)";
+    }
+
+    /** 1.6.6: /ya quitsafe time <0~600> — 끊김 유예 시간 */
+    private void quitGrace(CommandSender s, String[] args) {
+        if (args.length < 3) { Msg.send(s, "§f끊김 유예 시간: §e" + plugin.game().graceSeconds() + "초 §7(나가기 보호가 꺼져 있을 때, 전투 중 나간 사람이 이 안에 돌아오면 이어서. 0 = 바로 탈락) §f/ya quitsafe time <0~600>"); return; }
+        if (!admin(s)) return;
+        if (!args[2].matches("\\d{1,4}") || parseInt(args[2]) > 600) { Msg.send(s, "§c0부터 600까지의 초로 넣어 주세요. (0 = 바로 탈락)"); return; }
+        int v = parseInt(args[2]);
+        plugin.getConfig().set("나가기보호시간", v); plugin.saveConfig();
+        Msg.send(s, v == 0 ? "§f끊김 유예를 §c껐어요. §7전투 중에 나가면 바로 탈락해요." : "§f끊김 유예 시간을 §e" + v + "초§f로 정했어요. §7" + graceText());
+        if (plugin.getConfig().getBoolean("나가기보호", false)) Msg.send(s, "§7지금은 나가기 보호가 켜져 있어서, 언제 나가도 시간과 상관없이 이어서 해요.");
+    }
+
     private void secondsOrOff(CommandSender s, String name, String key, String onKey, int v) {
         if (!admin(s)) return;
         if (v == 0) { plugin.getConfig().set(onKey, false); plugin.saveConfig(); Msg.send(s, "§f" + name.replace(" 간격", "").replace(" 시간", "") + eul(name.replace(" 간격", "").replace(" 시간", "")) + "§c껐어요. §7(0 = 끔)"); return; }
@@ -1060,9 +1079,19 @@ public class YaCommand implements CommandExecutor, TabCompleter {
         Msg.send(s, "§c" + use);
     }
 
+    /** 1.6.6: 쪽 번호와 정렬 기준(rate·games·kills·rank·top / 우승률·판수·평균킬·평균순위·상위) 을 순서 상관없이 */
+    static final List<String> SORT_EN = List.of("rate", "games", "kills", "rank", "top"), SORT_KO = List.of("우승률", "판수", "평균킬", "평균순위", "상위");
     private void abilityStats(CommandSender s, String[] args, int idx) {
-        if (args.length > idx + 1 || (args.length == idx + 1 && !args[idx].matches("\\d{1,4}"))) { Msg.send(s, "§c/ya stats ability [쪽]"); return; }
-        plugin.records().showAbilityStats(s, page(args, idx));
+        int page = 1; RecordManager.Sort sort = RecordManager.Sort.RATE;
+        String use = "§c/ya stats ability [쪽] [rate|games|kills|rank|top] · /ya 기록 능력 [쪽] [우승률|판수|평균킬|평균순위|상위]";
+        if (args.length > idx + 2) { Msg.send(s, use); return; }
+        for (int i = idx; i < args.length; i++) {
+            if (args[i].matches("\\d{1,4}")) { page = Math.max(1, parseInt(args[i])); continue; }
+            int k = SORT_EN.indexOf(args[i].toLowerCase(Locale.ROOT)); if (k < 0) k = SORT_KO.indexOf(args[i]);
+            if (k < 0) { Msg.send(s, use); return; }
+            sort = RecordManager.Sort.values()[k];
+        }
+        plugin.records().showAbilityStats(s, page, sort);
     }
 
     /** 1.6.1: 능력 이름(표시·기본)이나 id 에 글자가 들어가면. 띄어쓰기·대소문자 무시 */
@@ -1179,7 +1208,8 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 case "coords" -> { out.addAll(onoff); out.addAll(List.of("0", "30", "60")); }
                 case "reroll" -> out.addAll(List.of("0", "1", "2", "3"));
                 case "regen" -> { out.addAll(onoff); out.addAll(ko ? List.of("회복량", "간격") : List.of("amount", "time")); }
-                case "elimination", "delay", "sweep", "snowball", "weapon", "armor", "mob", "hunger", "keepinv", "quitsafe", "shield", "kit", "level", "alisthide", "killlog", "durability", "endtp", "duplicate" -> out.addAll(onoff);
+                case "quitsafe" -> { out.addAll(onoff); out.add(ko ? "시간" : "time"); } // 1.6.6
+                case "elimination", "delay", "sweep", "snowball", "weapon", "armor", "mob", "hunger", "keepinv", "shield", "kit", "level", "alisthide", "killlog", "durability", "endtp", "duplicate" -> out.addAll(onoff);
                 case "commands", "ability" -> { for (int i = 1; i <= helpPages(s); i++) out.add(String.valueOf(i)); }
                 case "help" -> { if (!(s instanceof Player)) for (int i = 1; i <= helpPages(s); i++) out.add(String.valueOf(i)); }
                 case "time" -> out.addAll(ko ? List.of("낮", "밤", "끄기") : List.of("day", "night", "off"));
@@ -1210,7 +1240,9 @@ public class YaCommand implements CommandExecutor, TabCompleter {
             else if (args.length == 4 && ns.equals("spawn")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
             return filter(out, args[args.length - 1]);
         }
+        if (args.length == 3 && c0.equals("quitsafe") && adm && norm(args[1]).equals("time")) return filter(new ArrayList<>(List.of("0", "30", "60", "120", "300")), args[2]); // 1.6.6
         if (args.length == 4 && c0.equals("stats") && a1.equals("file") && adm && (args[2].equalsIgnoreCase("max") || args[2].equals("최대"))) return filter(new ArrayList<>(List.of("100", "500", "1000", "5000")), args[3]); // 1.6.5
+        if (args.length == 4 && c0.equals("stats") && a1.equals("ability")) { if (args[2].matches("\\d{1,4}")) out.addAll(ko ? SORT_KO : SORT_EN); else statPages(out); return filter(out, args[3]); } // 1.6.6
         boolean pos = r1.equals("pos") || args[1].equals("모서리") || args[1].equals("꼭짓점");
         if (args.length == 3) {
             switch (c0) {
@@ -1254,7 +1286,7 @@ public class YaCommand implements CommandExecutor, TabCompleter {
                 case "preset" -> { if (a1.equals("load") || a1.equals("delete") || a1.equals("save")) out.addAll(plugin.presets().names()); }
                 case "stats" -> {
                     if (a1.equals("reset") && adm) { out.add(ko ? "전체" : "all"); out.addAll(plugin.records().names()); }
-                    else if (a1.equals("ability")) statPages(out);
+                    else if (a1.equals("ability")) { statPages(out); out.addAll(ko ? SORT_KO : SORT_EN); } // 1.6.6: 정렬
                     else if (a1.equals("file") && adm) out.addAll(ko ? List.of("켜기", "끄기", "최대") : List.of("on", "off", "max"));
                 }
                 case "scoreboard" -> { if (a1.equals("address")) out.add(ko ? "지우기" : "clear"); }

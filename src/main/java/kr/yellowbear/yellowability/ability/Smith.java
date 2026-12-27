@@ -12,13 +12,13 @@ import org.bukkit.inventory.meta.Damageable;
 
 import java.util.concurrent.ThreadLocalRandom;
 
-/** 대장장이 (C, 1.6.0): 내 장비의 내구도가 절반만 닳음, 플레이어 처치 시 손에 든 무기가 전부 고쳐짐. 내구도 무한이 꺼져 있을 때만 */
+/** 대장장이 (F, 1.6.0): 내 장비의 내구도가 절반만 닳음, 플레이어 처치 시 손에 든 무기가 전부 고쳐짐 (내구도 무한이 꺼져 있을 때만). 1.6.6: 처치하면 손에 든 검·도끼 날카로움 +1 (최대 III) */
 public class Smith extends Ability {
     private static boolean listening;
 
     public Smith() {
         super("smith", "대장장이", Grade.F, Kind.PASSIVE, Effect.AUTO, null, 0, 0,
-                "내 장비의 내구도가 절반만 닳음 (내구도 무한이 꺼져 있을 때만)\n- 플레이어를 처치하면 손에 든 무기가 전부 고쳐짐", SAME);
+                "내 장비의 내구도가 절반만 닳음 (내구도 무한이 꺼져 있을 때만)\n- 플레이어를 처치하면 손에 든 무기가 전부 고쳐짐\n- 플레이어를 처치하면 손에 든 검·도끼에 날카로움 +1 (최대 III)", SAME);
     }
 
     @Override
@@ -37,12 +37,22 @@ public class Smith extends Ability {
 
     @Override
     public void onKill(Player p, Player victim) {
-        if (plugin().getConfig().getBoolean("내구도무한", true)) return;
         ItemStack it = p.getInventory().getItemInMainHand();
+        // 1.6.6: 날카로움 +1 (최대 III, 헤파이스토스 강화와 같은 한도). 이미 III 이상이면 그대로
+        if (Hephaestus.enchantFor(it.getType()) == org.bukkit.enchantments.Enchantment.SHARPNESS) {
+            int lv = it.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.SHARPNESS);
+            if (lv < Hephaestus.MAX_LEVEL) {
+                it.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SHARPNESS, lv + 1);
+                p.playSound(p.getLocation(), Sound.BLOCK_SMITHING_TABLE_USE, 1f, 1.2f);
+                kr.yellowbear.yellowability.Msg.bar(p, "§6대장장이: 날카로움 " + roman(lv + 1));
+            }
+        }
+        if (plugin().getConfig().getBoolean("내구도무한", true)) return;
         if (it.getItemMeta() instanceof Damageable m && m.getDamage() > 0) {
             m.setDamage(0);
             it.setItemMeta(m);
             p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 0.8f, 1.4f);
         }
     }
+    private static String roman(int n) { return n == 1 ? "I" : n == 2 ? "II" : "III"; }
 }

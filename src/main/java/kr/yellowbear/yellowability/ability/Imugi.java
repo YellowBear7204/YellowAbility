@@ -32,7 +32,7 @@ public class Imugi extends Ability {
         int k = kills.merge(p.getUniqueId(), 1, Integer::sum);
         if (k != 3) return;
         Attrs.add(p, Attribute.GENERIC_MAX_HEALTH, HP, 10, AttributeModifier.Operation.ADD_NUMBER);
-        Msg.all("§b" + p.getName() + "님이 용이 되어 승천했습니다.");
+        tellAll(p, "§b" + p.getName() + "님이 용이 되어 승천했습니다.");
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1.5f, 1.2f);
     }
 

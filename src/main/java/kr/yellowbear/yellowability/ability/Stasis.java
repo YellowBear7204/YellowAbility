@@ -37,7 +37,7 @@ public class Stasis extends Ability {
             for (Player q : c.getWorld().getPlayers()) {
                 if (q.getGameMode() == org.bukkit.GameMode.SPECTATOR || q.isDead() || done.contains(q.getUniqueId()) || q.getLocation().distanceSquared(c) > R * R) continue;
                 if (plugin().game().running() && !plugin().game().isAlive(q)) continue;
-                if ((q != p && plugin().game().invincible(q))) continue; // 1.6.1: 무적 시간인 사람은 빠짐
+                if ((q != p && plugin().game().invincible(q)) || spared(p, q)) continue; // 1.6.1: 무적 시간인 사람은 빠짐 (1.6.6: 써 보는 중이면 나만)
                 done.add(q.getUniqueId());
                 Fx.hold(q, left, true);
             }

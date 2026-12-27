@@ -19,10 +19,10 @@ public class Ragnarok extends Ability {
 
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
-        Msg.all("§4" + p.getName() + "님이 라그나로크를 일으켰습니다.");
+        tellAll(p, "§4" + p.getName() + "님이 라그나로크를 일으켰습니다.");
         for (Player q : p.getWorld().getPlayers()) {
             if (q.getGameMode() == org.bukkit.GameMode.SPECTATOR || (plugin().game().running() && !plugin().game().isAlive(q))) continue;
-            if ((q != p && plugin().game().invincible(q))) continue; // 1.6.1: 무적 시간인 사람은 빠짐
+            if ((q != p && plugin().game().invincible(q)) || spared(p, q)) continue; // 1.6.1: 무적 시간인 사람은 빠짐 (1.6.6: 써 보는 중이면 나만)
             Fx.armorCut(q, KEY, 1, SEC);
             q.playSound(q.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.8f, 0.6f);
         }

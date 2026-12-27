@@ -7,7 +7,12 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
@@ -41,6 +46,7 @@ public class TryMode implements Listener {
             PlayerInventory i = p.getInventory();
             Saved s = new Saved(plugin.abilities().of(p), copy(i.getStorageContents()), copy(i.getArmorContents()),
                     i.getItemInOffHand() == null ? null : i.getItemInOffHand().clone(), p.getLevel(), p.getExp(), p.getGameMode());
+            if (saved.isEmpty()) plugin.restore().startTrial(); // 1.6.6: 써 보는 동안 바뀐 블록을 기억했다가 끝나면 되돌림
             saved.put(id, s);
             plugin.guard().putPlayer(id, s.contents(), s.armor(), s.offhand(), s.level(), s.exp(), s.mode()); // 서버가 갑자기 꺼져도 다음 접속 때 돌려줌
             plugin.guard().save();
@@ -71,6 +77,7 @@ public class TryMode implements Listener {
         p.setGameMode(s.mode());
         plugin.guard().removePlayer(p.getUniqueId());
         plugin.guard().save();
+        if (saved.isEmpty()) plugin.restore().endTrial(); // 1.6.6: 마지막 사람이 끝내면 바뀐 블록을 되돌림
         return true;
     }
 
@@ -91,6 +98,43 @@ public class TryMode implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) { stop(e.getPlayer()); }
+
+    // ===== 1.6.6: 써 보기 안전장치 (죽어도 안 떨굼, 버리기·상자 넣기 막기) =====
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDeath(PlayerDeathEvent e) {
+        if (!trying(e.getEntity())) return;
+        e.setKeepInventory(true); e.getDrops().clear();
+        e.setKeepLevel(true); e.setDroppedExp(0);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent e) {
+        if (!trying(e.getPlayer())) return;
+        e.setCancelled(true);
+        Msg.bar(e.getPlayer(), "§7써 보는 중에는 아이템을 버릴 수 없어요");
+    }
+
+    /** 상자·화로·엔더 상자·당나귀 등 물건을 넣을 수 있는 곳은 열지 못함 (메뉴는 열림) */
+    @EventHandler(ignoreCancelled = true)
+    public void onOpen(InventoryOpenEvent e) {
+        if (!(e.getPlayer() instanceof Player p) || !trying(p)) return;
+        InventoryHolder h = e.getInventory().getHolder();
+        boolean store = e.getInventory().getType() == InventoryType.ENDER_CHEST || h instanceof org.bukkit.block.BlockState || h instanceof org.bukkit.block.DoubleChest
+                || h instanceof org.bukkit.entity.Entity && !(h instanceof Player);
+        if (!store) return;
+        e.setCancelled(true);
+        Msg.bar(p, "§7써 보는 중에는 상자에 물건을 넣을 수 없어요");
+    }
+
+    /** 액자·갑옷 거치대에 물건 넣기도 막음 */
+    @EventHandler(ignoreCancelled = true)
+    public void onFrame(PlayerInteractEntityEvent e) {
+        if (trying(e.getPlayer()) && (e.getRightClicked() instanceof org.bukkit.entity.ItemFrame || e.getRightClicked() instanceof org.bukkit.entity.ArmorStand)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onStand(PlayerArmorStandManipulateEvent e) { if (trying(e.getPlayer())) e.setCancelled(true); }
 
     private static ItemStack[] copy(ItemStack[] a) {
         ItemStack[] r = new ItemStack[a.length];

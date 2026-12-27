@@ -35,7 +35,7 @@ public class DecisiveBlow extends Ability {
         long t0 = System.currentTimeMillis();
         charging.put(p.getUniqueId(), t0 + CHARGE * 1000L);
         ready.remove(p.getUniqueId());
-        effect(p, PotionEffectType.SLOWNESS, CHARGE, 2);
+        Fx.effectFrom("decisiveblow", p, PotionEffectType.SLOWNESS, CHARGE, 2); // 1.6.6
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1.5f, 1.4f);
         repeat(p, 2, CHARGE * 10 + 1, i -> {
             Long c = charging.get(p.getUniqueId());
@@ -54,7 +54,7 @@ public class DecisiveBlow extends Ability {
     public void onDamaged(Player p, EntityDamageEvent e) {
         if (!charging(p) || e.getFinalDamage() <= 0) return;
         charging.remove(p.getUniqueId());
-        p.removePotionEffect(PotionEffectType.SLOWNESS);
+        Fx.clearEffect("decisiveblow", p, PotionEffectType.SLOWNESS); // 1.6.6: 다른 사람이 건 구속은 그대로
         plugin().abilities().cutCooldown(p, 0.5);
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 1.5f, 1.2f);
         Msg.bar(p, "§7기를 모으다 맞아서 실패했어요 (쿨타임 절반)");

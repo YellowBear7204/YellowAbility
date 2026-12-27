@@ -60,8 +60,8 @@ public class JadeEmperor extends Ability {
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
         long until = System.currentTimeMillis() + SEC * 1000L;
         for (Player q : enemyPlayers(p)) BAN.put(q.getUniqueId(), new Ban(p.getUniqueId(), until));
-        Msg.all("§6" + p.getName() + "님이 싸움을 금지했습니다.");
-        for (Player q : Bukkit.getOnlinePlayers()) q.playSound(q.getLocation(), org.bukkit.Sound.BLOCK_BELL_USE, 1f, 0.6f);
+        tellAll(p, "§6" + p.getName() + "님이 싸움을 금지했습니다.");
+        for (Player q : audience(p)) q.playSound(q.getLocation(), org.bukkit.Sound.BLOCK_BELL_USE, 1f, 0.6f);
         return true;
     }
 

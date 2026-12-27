@@ -38,7 +38,39 @@ public class RestoreManager {
         file = new File(plugin.getDataFolder(), "복원대기.yml");
     }
 
+    /** 1.6.6: 능력 써 보기(/ya try)로 바뀐 블록을 되돌리는 중 (써 보는 사람 근처만 기억) */
+    private boolean trial;
+    public boolean trial() { return trial; }
+    public static final int TRIAL_RANGE = 64;
+
+    /** 1.6.6: 첫 사람이 써 보기를 시작할 때. 경기와 같은 방법으로 기억하고 파일로도 저장 (서버가 갑자기 꺼져도 다음에 켤 때 되돌림) */
+    public void startTrial() {
+        if (tracking) return;
+        start();
+        trial = true;
+    }
+
+    /** 1.6.6: 마지막 사람이 써 보기를 끝낼 때: 바로 되돌림 */
+    public void endTrial() {
+        if (!trial) return;
+        int n = original.size();
+        restoreNow();
+        if (n > 0) plugin.getLogger().info("능력 써 보기로 바뀐 블록 " + n + "개를 되돌렸어요.");
+    }
+
+    private boolean nearTrial(World w, int x, int y, int z) {
+        for (UUID id : plugin.tryMode().all()) {
+            org.bukkit.entity.Player p = Bukkit.getPlayer(id);
+            if (p == null || p.getWorld() != w) continue;
+            org.bukkit.Location l = p.getLocation();
+            double dx = l.getX() - x, dy = l.getY() - y, dz = l.getZ() - z;
+            if (dx * dx + dy * dy + dz * dz <= TRIAL_RANGE * TRIAL_RANGE) return true;
+        }
+        return false;
+    }
+
     public void start() {
+        trial = false;
         original.clear();
         treeSeen.clear();
         tracking = true;
@@ -53,8 +85,11 @@ public class RestoreManager {
     /** 바뀌기 직전의 블록을 기억 (처음 한 번만) */
     public void record(Block b) {
         if (!tracking) return;
+        if (trial) { if (!nearTrial(b.getWorld(), b.getX(), b.getY(), b.getZ())) return; } // 1.6.6
+        else {
         org.bukkit.World gw = plugin.game() == null ? null : plugin.game().world(); // 1.6.5: 경기 월드만 (예전엔 다른 월드에서 지은 것까지 되돌렸음)
         if (gw != null && b.getWorld() != gw) return;
+        }
         String k = key(b.getWorld(), b.getX(), b.getY(), b.getZ());
         if (!original.containsKey(k)) original.put(k, b.getState());
         if (Tag.LEAVES.isTagged(b.getType()) || Tag.LOGS.isTagged(b.getType())) recordLeaves(b);
@@ -85,6 +120,7 @@ public class RestoreManager {
 
     /** 설치 이벤트처럼 블록이 이미 바뀐 뒤라면, 이벤트가 알려 주는 원래 상태를 기억 */
     public void record(BlockState before) {
+        if (trial && !nearTrial(before.getWorld(), before.getX(), before.getY(), before.getZ())) return; // 1.6.6
         if (tracking) original.putIfAbsent(key(before.getWorld(), before.getX(), before.getY(), before.getZ()), before);
     }
 
@@ -97,18 +133,40 @@ public class RestoreManager {
     /** 기억한 블록을 모두 되돌림. 되돌리는 동안 물이 더 흐를 수 있어 잠시 뒤 한 번 더 되돌림. done 은 끝난 뒤 실행 */
     public void restore(Runnable done) { restorePass(1, done); }
 
+    /** 1.6.6: 되돌리기 진행률 (첫 번째 되돌리기 0~90%, 물 흐름까지 한 번 더 90~100%). 되돌리는 중이 아니면 -1 */
+    private int progPass, progDone, progTotal;
+    private org.bukkit.boss.BossBar bar;
+    public int progress() {
+        if (progPass == 0) return -1;
+        double f = progTotal <= 0 ? 1 : (double) progDone / progTotal;
+        return (int) Math.min(100, Math.floor(progPass == 1 ? f * 90 : 90 + f * 10));
+    }
+    private void showBar() {
+        if (!plugin.getConfig().getBoolean("자기장보스바", true)) { hideBar(); return; } // 자기장 보스바와 같은 설정으로 끄고 켬
+        if (bar == null) bar = Bukkit.createBossBar("", org.bukkit.boss.BarColor.GREEN, org.bukkit.boss.BarStyle.SOLID);
+        int pc = Math.max(0, progress());
+        bar.setTitle("§a맵을 되돌리는 중 §f· §e" + pc + "%");
+        bar.setProgress(pc / 100.0);
+        for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) if (!bar.getPlayers().contains(p)) bar.addPlayer(p);
+        bar.setVisible(true);
+    }
+    private void hideBar() { if (bar != null) { bar.removeAll(); bar.setVisible(false); bar = null; } }
+
     private void restorePass(int pass, Runnable done) {
         if (saver != null) { saver.cancel(); saver = null; }
         List<BlockState> list = new ArrayList<>(original.values());
         Collections.reverse(list);
         Iterator<BlockState> it = list.iterator();
         int total = list.size();
+        progPass = pass; progDone = 0; progTotal = total;
         Bukkit.getScheduler().runTaskTimer(plugin, task -> {
             int n = 0;
-            while (it.hasNext() && n++ < 3000) it.next().update(true, false);
+            while (it.hasNext() && n++ < 3000) { it.next().update(true, false); progDone++; }
+            showBar();
             if (!it.hasNext()) {
                 task.cancel();
                 if (pass == 1) { restorePass(2, done); return; }
+                progPass = 0; hideBar();
                 tracking = false;
                 original.clear();
                 file.delete();
@@ -121,6 +179,7 @@ public class RestoreManager {
     /** 서버가 꺼질 때: 한 번에 즉시 복원 */
     public void restoreNow() {
         tracking = false;
+        trial = false;
         if (saver != null) { saver.cancel(); saver = null; }
         List<BlockState> list = new ArrayList<>(original.values());
         original.clear();

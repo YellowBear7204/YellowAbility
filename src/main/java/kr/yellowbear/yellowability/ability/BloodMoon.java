@@ -39,6 +39,9 @@ public class BloodMoon extends Ability {
     }
 
     static boolean up(World w) { return !MOON.isEmpty() && MOON.getOrDefault(w.getUID(), 0L) > System.currentTimeMillis(); }
+    /** 1.6.6: 써 보는 사람 → 끝 시각 (그 사람의 피해만 늘어남) */
+    private static final Map<UUID, Long> TRIAL = new HashMap<>();
+    private static boolean trialUp(Player p) { return p != null && TRIAL.getOrDefault(p.getUniqueId(), 0L) > System.currentTimeMillis(); }
 
     @Override
     public void onGain(Player p) {
@@ -51,6 +54,15 @@ public class BloodMoon extends Ability {
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
         World w = p.getWorld();
+        if (trialOf(p)) { // 1.6.6: 써 보는 중에는 월드 시간·다른 사람의 피해는 그대로, 나에게만 밤이 보임
+            TRIAL.put(p.getUniqueId(), System.currentTimeMillis() + SEC * 1000L);
+            activate(p, SEC);
+            Msg.send(p, "§4핏빛 달이 떠올랐습니다. §7(써 보는 중: 나에게만)");
+            p.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.6f, 0.5f);
+            p.setPlayerTime(18000, false);
+            Bukkit.getScheduler().runTaskLater(plugin(), () -> { TRIAL.remove(p.getUniqueId()); if (p.isOnline()) p.resetPlayerTime(); }, SEC * 20L);
+            return true;
+        }
         if (!BEFORE.containsKey(w.getUID())) BEFORE.put(w.getUID(), new long[]{w.getTime(), System.currentTimeMillis()});
         MOON.put(w.getUID(), System.currentTimeMillis() + SEC * 1000L);
         activate(p, SEC);
@@ -81,16 +93,17 @@ public class BloodMoon extends Ability {
     final class Moon implements Listener {
         @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
         public void onHit(EntityDamageByEntityEvent e) {
-            if (MOON.isEmpty() || !up(e.getEntity().getWorld())) return;
             Player by = GameListener.attacker(e.getDamager());
             if (by == null) by = e.getDamager() instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof Player s ? s : null;
+            boolean mine = trialUp(by);
+            if (!mine && (MOON.isEmpty() || !up(e.getEntity().getWorld()))) return;
             if (by == null || by == e.getEntity()) return;
             e.setDamage(e.getDamage() * MORE);
         }
 
         @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
         public void onDrain(EntityDamageByEntityEvent e) {
-            if (MOON.isEmpty() || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || !(e.getDamager() instanceof Player p)) return;
+            if ((MOON.isEmpty() && TRIAL.isEmpty()) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || !(e.getDamager() instanceof Player p)) return;
             if (!active(p) || !plugin().abilities().has(p, BloodMoon.this)) return;
             heal(p, e.getFinalDamage() * DRAIN);
             p.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, p.getLocation().add(0, 1, 0), 3, 0.2, 0.3, 0.2, 0);

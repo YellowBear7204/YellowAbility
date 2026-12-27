@@ -36,7 +36,7 @@ public class Heimdall extends Ability {
 
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
-        for (Player q : p.getWorld().getPlayers()) q.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 3f, 1f);
+        for (Player q : trialOf(p) ? java.util.List.of(p) : p.getWorld().getPlayers()) q.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 3f, 1f);
         buff(p, PotionEffectType.STRENGTH, SEC, 1); buff(p, PotionEffectType.SPEED, SEC, 1);
         for (Player f : friends(p, R)) { if (f == p) continue; buff(f, PotionEffectType.STRENGTH, SEC, 1); buff(f, PotionEffectType.SPEED, SEC, 1); }
         for (LivingEntity t : enemies(p, R)) effect(t, PotionEffectType.GLOWING, SEC, 1);

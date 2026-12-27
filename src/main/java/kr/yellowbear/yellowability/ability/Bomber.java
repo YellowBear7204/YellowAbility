@@ -81,7 +81,7 @@ public class Bomber extends Ability {
         if (b.left % 4 == 0) c.getWorld().spawnParticle(Particle.SMOKE, head.clone().add(0, 0.4, 0), 2, 0.05, 0.05, 0.05, 0.01);
         if (b.left % 20 == 0 && b.left > 0) {
             c.getWorld().playSound(head, Sound.ENTITY_TNT_PRIMED, 0.6f, 1.4f);
-            if (b.left <= 60) Bukkit.broadcastMessage("§c[폭탄마] §f" + c.getName() + "님 머리 위 TNT 폭발까지 §c" + (b.left / 20) + "§f초!"); // 1.0.1: 3초 남으면 전체 카운트
+            if (b.left <= 60) tellAll(b.bomber, "§c[폭탄마] §f" + c.getName() + "님 머리 위 TNT 폭발까지 §c" + (b.left / 20) + "§f초!"); // 1.0.1: 3초 남으면 전체 카운트
             if (c instanceof Player cp) cp.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent("§c머리 위 TNT 폭발까지 " + (b.left / 20) + "초! 다른 플레이어를 때려 넘기세요"));
         }
         if (b.left > 0) return;

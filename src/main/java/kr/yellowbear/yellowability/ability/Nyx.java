@@ -19,7 +19,7 @@ public class Nyx extends Ability {
 
     @Override
     public boolean use(Player p, LivingEntity target, EntityDamageByEntityEvent hit) {
-        Msg.all("§8" + p.getName() + "님이 밤을 불렀습니다.");
+        tellAll(p, "§8" + p.getName() + "님이 밤을 불렀습니다.");
         buff(p, PotionEffectType.NIGHT_VISION, SEC, 1);
         buff(p, PotionEffectType.SPEED, SEC, 1);
         repeat(p, 20, SEC, i -> {

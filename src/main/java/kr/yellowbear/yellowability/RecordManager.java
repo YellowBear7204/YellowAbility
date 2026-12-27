@@ -79,7 +79,11 @@ public class RecordManager {
     static final int MAX_HISTORY = 200;
 
     public void saveMatch(String mode, Map<UUID, String> names, Map<UUID, Integer> kills,
-                          Map<UUID, String> abilities, Collection<UUID> winners, long seconds) {
+                          Map<UUID, String> abilities, Collection<UUID> winners, long seconds) { saveMatch(mode, names, kills, abilities, winners, seconds, false); }
+
+    /** 1.6.6: noOutcome = 탈락을 끈 판 (승패 없음). 참가·킬·능력 판 수만 쌓고, 능력 우승률 계산에서는 뺌 */
+    public void saveMatch(String mode, Map<UUID, String> names, Map<UUID, Integer> kills,
+                          Map<UUID, String> abilities, Collection<UUID> winners, long seconds, boolean noOutcome) {
         int no = Math.max(data.getInt("경기번호"), lastMatchFileNo()) + 1; // 1.6.4: 통계를 초기화해도 경기 파일 번호가 00001부터 다시 겹치지 않게 이어서
         data.set("경기번호", no);
         for (Map.Entry<UUID, String> e : names.entrySet()) {
@@ -99,13 +103,14 @@ public class RecordManager {
                 data.set(s + "판", data.getInt(s + "판") + 1);
                 data.set(s + "처치", data.getInt(s + "처치") + kills.getOrDefault(e.getKey(), 0));
                 if (winners.contains(e.getKey())) data.set(s + "우승", data.getInt(s + "우승") + 1);
+                if (noOutcome) data.set(s + "승패없음", data.getInt(s + "승패없음") + 1);
             }
         }
         List<String> win = new ArrayList<>();
         for (UUID w : winners) win.add(names.getOrDefault(w, "?") + "(" + abilities.getOrDefault(w, "?") + ")");
         List<String> hist = data.getStringList("경기기록");
         hist.add(new SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date()) + " | " + mode + " | " + names.size()
-                + "명 | 우승: " + String.join(", ", win) + " | " + seconds / 60 + "분 " + seconds % 60 + "초");
+                + "명 | " + (noOutcome ? "승패 없음 (탈락 끔)" : "우승: " + String.join(", ", win)) + " | " + seconds / 60 + "분 " + seconds % 60 + "초");
         // 1.6.1: 경기 기록 줄은 최근 200경기만 (우승·처치·참가 합계는 플레이어별로 따로 쌓여서 줄지 않음)
         if (hist.size() > MAX_HISTORY) hist = new ArrayList<>(hist.subList(hist.size() - MAX_HISTORY, hist.size()));
         data.set("경기기록", hist);
@@ -113,7 +118,9 @@ public class RecordManager {
     }
 
     /** 1.6.4: 경기 파일 한 줄 (플레이어 한 명) */
-    public record Row(String name, String abilityId, String ability, String grade, String team, int kills, int assists, int rank, long aliveSec, boolean win) {}
+    public record Row(String name, String abilityId, String ability, String grade, String team, int kills, int assists, int rank, long aliveSec, boolean win, Integer deaths) {
+        public Row(String name, String abilityId, String ability, String grade, String team, int kills, int assists, int rank, long aliveSec, boolean win) { this(name, abilityId, ability, grade, team, kills, assists, rank, aliveSec, win, null); }
+    }
 
     public int matchFileMax() { return Math.max(10, Math.min(5000, plugin.getConfig().getInt("경기파일.최대", 500))); }
     private File matchDir() { return new File(plugin.getDataFolder(), "경기기록"); }
@@ -128,12 +135,18 @@ public class RecordManager {
     public int matchFileCount() { File[] f = matchDir().listFiles((d, n) -> n.endsWith(".yml")); return f == null ? 0 : f.length; }
 
     /** 1.6.4: 능력별 평균 순위를 쌓고, 켜져 있으면 경기기록/번호_날짜.yml 로 남김 (saveMatch 다음에 부름) */
-    public void saveMatchFile(String mode, List<Row> rows, long seconds) {
-        for (Row r : rows) if (r.abilityId() != null) {
+    public void saveMatchFile(String mode, List<Row> rows, long seconds) { saveMatchFile(mode, rows, seconds, false); }
+
+    /** 1.6.6: noOutcome = 탈락을 끈 판. 순위는 킬 순이라 능력별 평균 순위·상위 % 에는 넣지 않음 */
+    public void saveMatchFile(String mode, List<Row> rows, long seconds, boolean noOutcome) {
+        if (!noOutcome) for (Row r : rows) if (r.abilityId() != null) {
             String b = "능력통계." + r.abilityId() + ".";
             data.set(b + "순위판", data.getInt(b + "순위판") + 1);
             data.set(b + "순위합", data.getInt(b + "순위합") + r.rank());
             data.set(b + "생존합", data.getLong(b + "생존합") + r.aliveSec());
+            // 1.6.6: 상위 % = 순위 ÷ 인원 × 100 (4인전 1위 25%, 12인전 1위 약 8%)
+            data.set(b + "상위판", data.getInt(b + "상위판") + 1);
+            data.set(b + "상위합", data.getDouble(b + "상위합") + 100.0 * r.rank() / Math.max(1, rows.size()));
         }
         save();
         if (!plugin.getConfig().getBoolean("경기파일.사용", true)) return;
@@ -145,23 +158,29 @@ public class RecordManager {
         List<Row> sorted = new ArrayList<>(rows);
         sorted.sort(Comparator.comparingInt(Row::rank).thenComparing(Row::name));
         YamlConfiguration y = new YamlConfiguration();
-        y.options().setHeader(List.of("YellowAbility 경기 기록. 순위 1 = 우승 (팀전은 이긴 팀 전원), 생존초 = 게임 시작부터 탈락까지 (끝까지 살면 끝날 때까지)"));
+        y.options().setHeader(noOutcome
+                ? List.of("YellowAbility 경기 기록 (탈락 끔: 승패 없음). 순위 = 킬 많은 순 (같으면 어시스트 많은 순, 그다음 죽은 횟수 적은 순)")
+                : List.of("YellowAbility 경기 기록. 순위 1 = 우승 (팀전은 이긴 팀 전원), 생존초 = 게임 시작부터 탈락까지 (끝까지 살면 끝날 때까지)"));
         y.set("경기번호", no);
         y.set("날짜", new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(now));
         y.set("플러그인버전", plugin.getDescription().getVersion());
         y.set("모드", mode);
+        if (noOutcome) y.set("탈락", "끔 (승패 없음)");
         y.set("인원", rows.size());
         y.set("경기시간초", seconds);
         List<String> win = new ArrayList<>();
         for (Row r : sorted) if (r.win()) win.add(r.name());
-        y.set("우승", win.isEmpty() ? List.of("없음") : win);
+        y.set("우승", noOutcome ? List.of("없음 (탈락 끔)") : win.isEmpty() ? List.of("없음") : win);
         List<Map<String, Object>> list = new ArrayList<>();
         for (Row r : sorted) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("순위", r.rank()); m.put("이름", r.name());
             if (r.team() != null) m.put("팀", r.team());
             m.put("능력", r.ability()); m.put("능력id", r.abilityId() == null ? "?" : r.abilityId()); m.put("등급", r.grade());
-            m.put("킬", r.kills()); m.put("어시스트", r.assists()); m.put("생존초", r.aliveSec()); m.put("우승", r.win());
+            m.put("킬", r.kills()); m.put("어시스트", r.assists());
+            if (r.deaths() != null) m.put("죽음", r.deaths());
+            if (!noOutcome) m.put("생존초", r.aliveSec());
+            if (!noOutcome) m.put("우승", r.win());
             list.add(m);
         }
         y.set("참가자", list);
@@ -282,7 +301,20 @@ public class RecordManager {
     }
 
     /** 1.3.1 능력 통계 한 줄: 능력, 판 수(예전 기록 포함), 우승, 우승률(%), 평균 킬 */
-    public record AbilityStat(Ability ability, int games, int wins, double rate, double avgKills, int rankGames, double avgRank) {}
+    public record AbilityStat(Ability ability, int games, int wins, double rate, double avgKills, int rankGames, double avgRank, int topGames, double avgTop) {}
+
+    /** 1.6.6: 능력 통계 정렬 기준 */
+    public enum Sort {
+        RATE("우승률"), GAMES("판 수"), KILLS("평균 킬"), RANK("평균 순위"), TOP("평균 상위 %");
+        public final String ko;
+        Sort(String ko) { this.ko = ko; }
+        public Sort next() { return values()[(ordinal() + 1) % values().length]; }
+        public static Sort of(String s) {
+            if (s == null) return RATE;
+            for (Sort x : values()) if (x.name().equalsIgnoreCase(s) || x.ko.replace(" ", "").equals(s.replace(" ", ""))) return x;
+            return switch (s.toLowerCase(Locale.ROOT)) { case "winrate", "win", "우승" -> RATE; case "kill", "킬" -> KILLS; case "순위" -> RANK; case "상위", "%" -> TOP; case "판" -> GAMES; default -> null; };
+        }
+    }
 
     /** 1.3.1: 능력별 통계. 판 수 = 모든 플레이어의 '능력횟수' 합(예전 기록 포함). 우승·킬은 1.3.1부터 쌓인 값 (평균 킬은 1.3.1 판 수로 나눔). 우승률 높은 순 */
     public List<AbilityStat> abilityStats() {
@@ -299,23 +331,42 @@ public class RecordManager {
             String b = "능력통계." + a.id + ".";
             int g = e.getValue(), w = data.getInt(b + "우승"), newG = data.getInt(b + "판");
             int rg = data.getInt(b + "순위판"); // 1.6.4: 평균 순위 (이번 버전부터 쌓임)
-            l.add(new AbilityStat(a, g, w, 100.0 * w / g, newG > 0 ? (double) data.getInt(b + "처치") / newG : 0, rg, rg > 0 ? (double) data.getInt(b + "순위합") / rg : 0));
+            int tg = data.getInt(b + "상위판"); // 1.6.6: 평균 상위 % (이번 버전부터 쌓임)
+            int counted = Math.max(0, g - data.getInt(b + "승패없음")); // 1.6.6: 탈락을 끈 판은 우승률에서 뺌
+            l.add(new AbilityStat(a, g, w, counted > 0 ? 100.0 * w / counted : 0, newG > 0 ? (double) data.getInt(b + "처치") / newG : 0, rg, rg > 0 ? (double) data.getInt(b + "순위합") / rg : 0,
+                    tg, tg > 0 ? data.getDouble(b + "상위합") / tg : 0));
         }
         l.sort((x, y) -> x.rate() != y.rate() ? Double.compare(y.rate(), x.rate()) : Integer.compare(y.games(), x.games()));
         return l;
     }
 
-    /** /ya stats ability [쪽]: 10개씩 */
-    public void showAbilityStats(CommandSender to, int page) {
+    /** 1.6.6: 정렬 기준대로. 순위·상위 % 는 낮을수록 위, 기록이 없는 능력은 맨 아래 */
+    public List<AbilityStat> abilityStats(Sort sort) {
         List<AbilityStat> l = abilityStats();
+        Comparator<AbilityStat> c = switch (sort == null ? Sort.RATE : sort) {
+            case RATE -> null;
+            case GAMES -> Comparator.comparingInt(AbilityStat::games).reversed();
+            case KILLS -> Comparator.comparingDouble(AbilityStat::avgKills).reversed();
+            case RANK -> Comparator.<AbilityStat>comparingInt(x -> x.rankGames() > 0 ? 0 : 1).thenComparingDouble(AbilityStat::avgRank);
+            case TOP -> Comparator.<AbilityStat>comparingInt(x -> x.topGames() > 0 ? 0 : 1).thenComparingDouble(AbilityStat::avgTop);
+        };
+        if (c != null) l.sort(c.thenComparing(Comparator.comparingInt(AbilityStat::games).reversed()));
+        return l;
+    }
+
+    /** /ya stats ability [쪽]: 10개씩 */
+    public void showAbilityStats(CommandSender to, int page) { showAbilityStats(to, page, Sort.RATE); }
+
+    public void showAbilityStats(CommandSender to, int page, Sort sort) {
+        List<AbilityStat> l = abilityStats(sort);
         if (l.isEmpty()) { Msg.send(to, "§7아직 능력 기록이 없어요."); return; }
         int pages = (l.size() + 9) / 10; page = Math.max(1, Math.min(pages, page));
-        Msg.send(to, "§6능력 통계 §7(" + page + "/" + pages + "쪽, 우승률 순. 우승·킬은 1.3.1부터 쌓여요)");
+        Msg.send(to, "§6능력 통계 §7(" + page + "/" + pages + "쪽, " + sort.ko + " 순. 우승·킬은 1.3.1부터 쌓여요)");
         for (int i = (page - 1) * 10; i < Math.min(l.size(), page * 10); i++) {
             AbilityStat a = l.get(i);
-            to.sendMessage("§e" + (i + 1) + ". §b" + a.ability().name() + "§7(" + a.ability().rankText() + "§7) §f" + a.games() + "판 · 우승 " + a.wins() + " · 우승률 " + String.format("%.1f", a.rate()) + "% · 평균 킬 " + String.format("%.2f", a.avgKills()) + (a.rankGames() > 0 ? " · 평균 순위 " + String.format("%.1f", a.avgRank()) + "위" : ""));
+            to.sendMessage("§e" + (i + 1) + ". §b" + a.ability().name() + "§7(" + a.ability().rankText() + "§7) §f" + a.games() + "판 · 우승 " + a.wins() + " · 우승률 " + String.format("%.1f", a.rate()) + "% · 평균 킬 " + String.format("%.2f", a.avgKills()) + (a.rankGames() > 0 ? " · 평균 순위 " + String.format("%.1f", a.avgRank()) + "위" : "") + (a.topGames() > 0 ? " · 평균 상위 " + String.format("%.0f", a.avgTop()) + "%" : ""));
         }
-        if (page < pages) Msg.send(to, "§7다음 쪽: /ya stats ability " + (page + 1));
+        if (page < pages) Msg.send(to, "§7다음 쪽: /ya stats ability " + (page + 1) + (sort == Sort.RATE ? "" : " " + sort.name().toLowerCase(Locale.ROOT)));
     }
 
     /** 한 사람 기록 지우기 (우승·킬 순위에서도 빠짐). 돌려준 값 = 백업 파일, 기록이 없으면 "" */

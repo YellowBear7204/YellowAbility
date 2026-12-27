@@ -34,14 +34,16 @@ public class RestoreListener implements Listener {
 
     private boolean on() { return r.tracking(); }
     /** 1.6.5: 경기 월드에서만 막음 (다른 월드의 엔더 상자·액자·거치대는 그대로) */
-    private boolean on(org.bukkit.World w) { if (!r.tracking()) return false; org.bukkit.World g = YellowAbility.get().game() == null ? null : YellowAbility.get().game().world(); return g == null || w == g; }
+    /** 1.6.6: 써 보기 중에는 써 보는 사람이 바꾼 것만 (다른 사람이 지은 것은 되돌리지 않음) */
+    private boolean by(org.bukkit.entity.Entity p) { return !r.trial() || (p instanceof org.bukkit.entity.Player q && YellowAbility.get().tryMode().trying(q)); }
+    private boolean on(org.bukkit.World w) { if (!r.tracking() || r.trial()) return false; org.bukkit.World g = YellowAbility.get().game() == null ? null : YellowAbility.get().game().world(); return g == null || w == g; }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent e) { if (on()) r.recordWithNeighbours(e.getBlock()); }
+    public void onBreak(BlockBreakEvent e) { if (on() && by(e.getPlayer())) r.recordWithNeighbours(e.getBlock()); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
-        if (!on()) return;
+        if (!on() || !by(e.getPlayer())) return;
         if (e instanceof BlockMultiPlaceEvent m) for (BlockState s : m.getReplacedBlockStates()) r.record(s);
         r.record(e.getBlockReplacedState());
         // 줄기를 잎 옆에 놓아도 잎의 거리 값이 바뀜
@@ -92,7 +94,7 @@ public class RestoreListener implements Listener {
     /** 상자 등을 열면 내용물을 꺼내기 전 상태로 기억 */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent e) {
-        if (!on()) return;
+        if (!on() || !by(e.getPlayer())) return;
         InventoryHolder h = e.getInventory().getHolder();
         if (h instanceof DoubleChest d) {
             if (d.getLeftSide() instanceof BlockState l) r.record(l.getBlock());
@@ -104,7 +106,7 @@ public class RestoreListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onUse(PlayerInteractEvent e) {
         Block b = e.getClickedBlock();
-        if (!on() || b == null || e.useInteractedBlock() == Event.Result.DENY) return;
+        if (!on() || b == null || e.useInteractedBlock() == Event.Result.DENY || !by(e.getPlayer())) return;
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK && e.getAction() != Action.PHYSICAL) return;
         if (b.getBlockData() instanceof Powerable && !(b.getBlockData() instanceof Openable)) return;
         r.record(b);
@@ -165,10 +167,10 @@ public class RestoreListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBucketEmpty(PlayerBucketEmptyEvent e) { if (on()) r.record(e.getBlock()); }
+    public void onBucketEmpty(PlayerBucketEmptyEvent e) { if (on() && by(e.getPlayer())) r.record(e.getBlock()); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBucketFill(PlayerBucketFillEvent e) { if (on()) r.record(e.getBlock()); }
+    public void onBucketFill(PlayerBucketFillEvent e) { if (on() && by(e.getPlayer())) r.record(e.getBlock()); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSponge(SpongeAbsorbEvent e) {

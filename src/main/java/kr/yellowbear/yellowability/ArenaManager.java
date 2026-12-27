@@ -117,6 +117,14 @@ public class ArenaManager {
         try { saves.save(savesFile); } catch (IOException e) { plugin.getLogger().warning("경기장목록.yml 저장 실패: " + e.getMessage()); }
     }
 
+    /** 1.6.6: 지금 경기장이 있는 월드 (꼭짓점·저장한 경기장, 아니면 직접 정한 중심). 정한 것이 없으면 null */
+    public World arenaWorld() {
+        List<String> v = vertexList();
+        if (!v.isEmpty()) { World w = Bukkit.getWorld(v.get(0).split(";")[0]); if (w != null) return w; }
+        if (data.getDouble("경기장.크기", 0) > 0) { Location c = loadLoc("경기장.중심"); if (c != null) return c.getWorld(); }
+        return null;
+    }
+
     public Location center() { return center; }
     public double size() { return size; }
     public boolean finalStarted() { return finalStarted; }
