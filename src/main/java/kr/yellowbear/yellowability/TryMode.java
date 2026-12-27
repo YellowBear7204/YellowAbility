@@ -49,6 +49,7 @@ public class TryMode implements Listener {
             if (saved.isEmpty()) plugin.restore().startTrial(); // 1.6.6: 써 보는 동안 바뀐 블록을 기억했다가 끝나면 되돌림
             saved.put(id, s);
             plugin.guard().putPlayer(id, s.contents(), s.armor(), s.offhand(), s.level(), s.exp(), s.mode()); // 서버가 갑자기 꺼져도 다음 접속 때 돌려줌
+            plugin.guard().markTrial(id); // 1.6.8
             plugin.guard().save();
         }
         p.setGameMode(GameMode.SURVIVAL);
@@ -135,6 +136,87 @@ public class TryMode implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onStand(PlayerArmorStandManipulateEvent e) { if (trying(e.getPlayer())) e.setCancelled(true); }
+
+    // ===== 1.6.8: 써 보기로 바뀐 블록을 되돌릴 때 아이템이 늘어나지 않게 =====
+
+    /** 써 보는 사람이 부순 블록은 아이템을 떨구지 않음. 상자 같은 보관함은 안의 물건을 기억한 뒤 비워서 쏟아지지 않게 (끝나면 그대로 돌아옴) */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBreak(org.bukkit.event.block.BlockBreakEvent e) {
+        RestoreManager r = plugin.restore();
+        if (!r.trial()) return;
+        if (trying(e.getPlayer())) {
+            r.record(e.getBlock());
+            e.setDropItems(false); e.setExpToDrop(0);
+            emptyBox(e.getBlock());
+            return;
+        }
+        if (r.recorded(e.getBlock())) { // 써 보는 사람이 바꾼 칸은 써 보기가 끝날 때 되돌아가니 다른 사람은 바꾸지 못함 (부숴서 얻은 블록이 남는 복제 막기)
+            e.setCancelled(true);
+            Msg.bar(e.getPlayer(), "§7써 보는 중에 바뀐 칸이라 써 보기가 끝날 때까지 바꿀 수 없어요");
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPlace(org.bukkit.event.block.BlockPlaceEvent e) {
+        RestoreManager r = plugin.restore();
+        if (r.trial() && !trying(e.getPlayer()) && r.recorded(e.getBlockPlaced())) {
+            e.setCancelled(true);
+            Msg.bar(e.getPlayer(), "§7써 보는 중에 바뀐 칸이라 써 보기가 끝날 때까지 바꿀 수 없어요");
+        }
+    }
+
+    /** 써 보는 사람 근처의 폭발: 블록·보관함 물건을 떨구지 않음 (블록은 끝나면 되돌아옴) */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onExplode(org.bukkit.event.entity.EntityExplodeEvent e) { blast(e.blockList()); if (near(e.blockList())) e.setYield(0); }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBlockExplode(org.bukkit.event.block.BlockExplodeEvent e) { blast(e.blockList()); if (near(e.blockList())) e.setYield(0); }
+
+    private boolean near(List<org.bukkit.block.Block> l) {
+        RestoreManager r = plugin.restore();
+        if (!r.trial()) return false;
+        for (org.bukkit.block.Block b : l) if (r.trialNear(b)) return true;
+        return false;
+    }
+
+    private void blast(List<org.bukkit.block.Block> l) {
+        RestoreManager r = plugin.restore();
+        if (!r.trial()) return;
+        for (org.bukkit.block.Block b : l) if (r.trialNear(b)) { r.record(b); emptyBox(b); }
+    }
+
+    private static void emptyBox(org.bukkit.block.Block b) {
+        org.bukkit.block.BlockState s = b.getState();
+        if (s instanceof org.bukkit.block.Chest ch) ch.getBlockInventory().clear(); // 큰 상자는 이 칸 몫만 (다른 칸은 기억하지 않았으니 건드리지 않음)
+        else if (s instanceof org.bukkit.block.Container c) c.getInventory().clear();
+    }
+
+    /** 써 보는 사람 근처의 액자·그림·갑옷 거치대는 써 보는 사람·폭발로 부서지지 않음 (블록과 달리 되돌릴 수 없어서) */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHangingBreak(org.bukkit.event.hanging.HangingBreakEvent e) {
+        RestoreManager r = plugin.restore();
+        if (!r.trial() || !r.trialNear(e.getEntity().getLocation().getBlock())) return;
+        if (e instanceof org.bukkit.event.hanging.HangingBreakByEntityEvent be) {
+            org.bukkit.entity.Entity by = be.getRemover();
+            if (by instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof org.bukkit.entity.Entity s) by = s;
+            if (by instanceof Player q && !trying(q)) return; // 다른 사람이 직접 부순 것은 그대로
+        } else if (e.getCause() != org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION) return;
+        e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDecorHit(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof org.bukkit.entity.Hanging || e.getEntity() instanceof org.bukkit.entity.ArmorStand)) return;
+        RestoreManager r = plugin.restore();
+        if (!r.trial() || !r.trialNear(e.getEntity().getLocation().getBlock())) return;
+        if (e instanceof org.bukkit.event.entity.EntityDamageByEntityEvent be) {
+            org.bukkit.entity.Entity by = be.getDamager();
+            if (by instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof org.bukkit.entity.Entity s) by = s;
+            if (by instanceof Player q && !trying(q)) return;
+            if (!(by instanceof Player) && e.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_EXPLOSION) return;
+        } else if (e.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.BLOCK_EXPLOSION) return;
+        e.setCancelled(true);
+    }
 
     private static ItemStack[] copy(ItemStack[] a) {
         ItemStack[] r = new ItemStack[a.length];

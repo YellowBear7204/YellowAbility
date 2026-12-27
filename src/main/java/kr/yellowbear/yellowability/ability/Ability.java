@@ -473,6 +473,13 @@ public abstract class Ability {
         for (PotionEffectType t : constantFor(p).keySet()) p.removePotionEffect(t);
     }
 
+    /** 1.6.8: 나가 있는 채 탈락하거나 경기가 끝날 때: 기억을 지우고 이 능력이 만든 것(갑옷 거치대·말 등)도 치움 */
+    public final void forgetOffline(UUID u) {
+        List<Entity> made = new ArrayList<>(spawned.getOrDefault(u, List.of()));
+        forget(u);
+        for (Entity e : made) if (e != null && e.isValid()) e.remove();
+    }
+
     /** 나가 있는 플레이어의 기억만 지움 */
     public void forget(UUID u) {
         until.remove(u);

@@ -58,6 +58,11 @@ public class RestoreManager {
         if (n > 0) plugin.getLogger().info("능력 써 보기로 바뀐 블록 " + n + "개를 되돌렸어요.");
     }
 
+    /** 1.6.8: 써 보기 중이고 이 블록이 써 보는 사람 근처(64칸)인지 */
+    public boolean trialNear(Block b) { return trial && tracking && nearTrial(b.getWorld(), b.getX(), b.getY(), b.getZ()); }
+    /** 1.6.8: 되돌릴 목록에 있는 칸인지 */
+    public boolean recorded(Block b) { return tracking && original.containsKey(key(b.getWorld(), b.getX(), b.getY(), b.getZ())); }
+
     private boolean nearTrial(World w, int x, int y, int z) {
         for (UUID id : plugin.tryMode().all()) {
             org.bukkit.entity.Player p = Bukkit.getPlayer(id);

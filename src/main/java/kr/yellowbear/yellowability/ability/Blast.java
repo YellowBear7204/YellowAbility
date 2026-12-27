@@ -66,9 +66,10 @@ final class Blast {
 
     /** 블록과 상자 같은 보관함 내용물을 그 자리에 떨어뜨림 */
     static void drop(Block b) {
+        if (kr.yellowbear.yellowability.YellowAbility.get().restore().trialNear(b)) return; // 1.6.8: 써 보기 중엔 떨구지 않음 (블록은 끝나면 되돌아와서 아이템이 늘어남)
         Location at = b.getLocation().add(0.5, 0.5, 0.5);
         if (b.getState() instanceof org.bukkit.block.Container box && !(b.getState() instanceof org.bukkit.block.ShulkerBox))
-            for (ItemStack it : box.getInventory().getContents()) if (it != null && !it.getType().isAir()) b.getWorld().dropItemNaturally(at, it.clone());
+            for (ItemStack it : (box instanceof org.bukkit.block.Chest ch ? ch.getBlockInventory() : box.getInventory()).getContents()) if (it != null && !it.getType().isAir()) b.getWorld().dropItemNaturally(at, it.clone()); // 1.6.8: 큰 상자는 이 칸 몫만 (두 칸 다 부서질 때 두 번 떨구던 것)
         for (ItemStack it : b.getDrops()) b.getWorld().dropItemNaturally(at, it);
     }
 }

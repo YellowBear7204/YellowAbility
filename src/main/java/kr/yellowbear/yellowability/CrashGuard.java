@@ -39,6 +39,9 @@ public class CrashGuard {
     }
 
     public void removePlayer(UUID id) { data.set("플레이어." + id, null); }
+    /** 1.6.8: 능력 써 보기로 맡긴 것 (서버가 튕긴 뒤에도 설정과 상관없이 원래 인벤토리를 돌려주고, 스폰으로 옮기지 않음) */
+    public void markTrial(UUID id) { data.set("플레이어." + id + ".써보기", true); }
+    public boolean isTrial(UUID id) { return data.getBoolean("플레이어." + id + ".써보기"); }
 
     /** 지난 경기가 강제로 끊겨 못 돌려준 인벤토리가 있으면 돌려줌 */
     public boolean giveBack(Player p) {
@@ -51,7 +54,8 @@ public class CrashGuard {
         p.setFireTicks(0);
         var mh = p.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH);
         if (mh != null && !p.isDead()) p.setHealth(Math.min(mh.getValue(), 20));
-        if (plugin.getConfig().getBoolean("경기후.원래인벤토리돌려주기", true)) {
+        boolean trial = s.getBoolean("써보기"); // 1.6.8
+        if (trial || plugin.getConfig().getBoolean("경기후.원래인벤토리돌려주기", true)) {
             var inv = p.getInventory();
             inv.clear();
             inv.setStorageContents(items(s.getList("가방"), inv.getStorageContents().length));
@@ -59,7 +63,7 @@ public class CrashGuard {
             inv.setItemInOffHand(s.getItemStack("왼손"));
             p.setLevel(s.getInt("레벨")); p.setExp((float) s.getDouble("경험치"));
         } else p.getInventory().clear(); // 1.6.5: 보통 끝날 때처럼 경기 무장을 비움
-        p.teleport(ArenaManager.safeSpawn(Bukkit.getWorlds().get(0)));
+        if (!trial) p.teleport(ArenaManager.safeSpawn(Bukkit.getWorlds().get(0)));
         removePlayer(p.getUniqueId());
         save();
         return true;

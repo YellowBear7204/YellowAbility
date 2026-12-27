@@ -78,6 +78,21 @@ public class GameListener implements Listener {
         CHAT_TEAM = Map.copyOf(m);
     }
 
+    /** 1.6.8: 싸우다 나가 탈락할 때의 어시스트 (죽었을 때와 같은 판정) */
+    public static List<Player> quitAssists(Player v, Player k) {
+        GameManager g = YellowAbility.get().game();
+        Map<UUID, Long> m = HITS.remove(v.getUniqueId());
+        List<Player> out = new ArrayList<>();
+        if (m == null) return out;
+        long now = System.currentTimeMillis();
+        for (Map.Entry<UUID, Long> e : m.entrySet()) {
+            if (now - e.getValue() > 10_000 || (k != null && e.getKey().equals(k.getUniqueId())) || g.sameTeam(e.getKey(), v.getUniqueId())) continue;
+            Player q = Bukkit.getPlayer(e.getKey());
+            if (q != null && q != v && g.isParticipant(q)) out.add(q);
+        }
+        return out;
+    }
+
     /** 마지막 10초 안에 피해를 준 사람 중 처치자·같은 팀이 아닌 사람 */
     private List<Player> assisters(Player v, Player k) {
         Map<UUID, Long> m = HITS.remove(v.getUniqueId());

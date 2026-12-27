@@ -405,7 +405,7 @@ public class AbilityManager {
     /** 1.3.1: 접속이 끊긴 채 탈락한 사람의 능력을 지움 (다시 들어와 관전할 때 능력 효과가 붙지 않게) */
     public void clearOffline(UUID id) {
         Ability old = assigned.remove(id);
-        if (old != null) { lost.put(id, old); old.forget(id); }
+        if (old != null) { lost.put(id, old); old.forgetOffline(id); } // 1.6.8: 만든 것도 치움
         readyAt.remove(id); activeUntil.remove(id); goldReady.remove(id); goldUntil.remove(id);
         silenced.remove(id); pacified.remove(id);
         counts.stop(id);
@@ -442,7 +442,7 @@ public class AbilityManager {
             Player p = Bukkit.getPlayer(id);
             Ability a = assigned.remove(id);
             if (p != null) a.cleanup(p);
-            else a.forget(id);
+            else a.forgetOffline(id); // 1.6.8
         }
         readyAt.clear(); activeUntil.clear(); goldReady.clear(); goldUntil.clear();
         silenced.clear();

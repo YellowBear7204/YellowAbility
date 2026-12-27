@@ -1328,6 +1328,7 @@ public class GameManager {
 
     private void restorePlayer(Player p, boolean giveBack) {
         plugin.shield().end(p);
+        kr.yellowbear.yellowability.ability.Attrs.strip(p); // 1.6.8: 능력이 남긴 속성이 있으면 경기 뒤에 모두 지움 (공격 딜레이 없음은 바로 아래에서 다시 걺)
         PlayerSnapshot s = snapshots.get(p.getUniqueId());
         p.setGameMode(s != null && s.mode != null ? s.mode : GameMode.SURVIVAL); // 1.6.4: 경기 전 게임 모드로 (크리에이티브로 들어왔으면 크리에이티브)
         attackDelay(p);
@@ -1399,6 +1400,7 @@ public class GameManager {
     /** 1.6.6: 유예 시간이 지나도 돌아오지 않으면 탈락 */
     private void graceOver(UUID id, int no) {
         if (no != matchNo || state != State.BATTLE || !away.contains(id) || !alive.contains(id) || !graceUntil.containsKey(id)) return;
+        if (graceUntil.get(id) > System.currentTimeMillis() + 500) return; // 1.6.8: 돌아왔다 다시 나간 사람은 앞 타이머로 일찍 탈락하지 않음 (새 타이머가 따로 있음)
         away.remove(id); graceUntil.remove(id);
         alive.remove(id); diedAt.put(id, System.currentTimeMillis());
         plugin.abilities().clearOffline(id);
@@ -1430,8 +1432,10 @@ public class GameManager {
             tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> graceOver(id, no), grace * 20L));
             return;
         }
+        List<Player> help = hitBy != null && isAlive(p) && state != State.ENDING ? GameListener.quitAssists(p, hitBy) : List.of(); // 1.6.8: 싸우다 나감도 어시스트를 셈 (죽었을 때와 같게)
+        for (Player q : help) addAssist(q.getUniqueId());
         if (hitBy != null && plugin.getConfig().getBoolean("킬로그", true))
-            Bukkit.broadcastMessage("§a" + hitBy.getName() + "§f님이 §c" + p.getName() + "§f님과의 전투에서 승리하였습니다. §7(싸우다 나감)");
+            Bukkit.broadcastMessage("§a" + hitBy.getName() + "§f님이 §c" + p.getName() + "§f님과의 전투에서 승리하였습니다. §7(싸우다 나감)" + (help.isEmpty() ? "" : " §f(어시스트: " + String.join(", ", help.stream().map(Player::getName).toList()) + ")"));
         if (isAlive(p) && state != State.ENDING) eliminate(p, hitBy, true); // 1.6.3: 끝난 뒤 5초 사이에 나간 우승자를 탈락이라고 알리지 않음
         if (isParticipant(p)) {
             restorePlayer(p, plugin.getConfig().getBoolean("경기후.원래인벤토리돌려주기", true));
@@ -1458,8 +1462,9 @@ public class GameManager {
             Msg.all("§a" + p.getName() + " 다시 접속 §7- 이어서 게임해요.");
             return;
         }
+        boolean wasTrial = plugin.guard().isTrial(p.getUniqueId()); // 1.6.8
         if (!isParticipant(p) && plugin.guard().giveBack(p))
-            Msg.send(p, "§a지난 경기가 갑자기 끊겨서, 경기 전 인벤토리를 돌려줬어요.");
+            Msg.send(p, wasTrial ? "§a능력을 써 보던 중에 서버가 꺼져서, 써 보기 전 인벤토리·레벨·게임 모드를 돌려줬어요." : "§a지난 경기가 갑자기 끊겨서, 경기 전 인벤토리를 돌려줬어요.");
         if (!running() || state == State.ENDING) return;
         if (isAlive(p)) return;
         if (excluded.contains(p.getUniqueId()) && !isParticipant(p)) return;
