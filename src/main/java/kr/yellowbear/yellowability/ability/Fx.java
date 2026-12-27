@@ -397,6 +397,11 @@ public final class Fx implements Listener {
         if (!pl().game().running()) return;
         LivingEntity t = e.getEntity();
         if (t instanceof ArmorStand) return;
+        noteDeath(t);
+    }
+
+    /** 1.6.9: 죽은 자리 기록 (싸우다 나가 탈락한 사람은 나간 자리) */
+    public static void noteDeath(LivingEntity t) {
         DEATHS.add(new Death(t.getLocation().clone(), System.currentTimeMillis(), t.getUniqueId(), t.getName(), t instanceof Player));
         if (DEATHS.size() > 400) DEATHS.remove(0);
     }

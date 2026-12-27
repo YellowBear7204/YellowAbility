@@ -1096,13 +1096,21 @@ public class GameManager {
         if (teamMode) {
             Set<Integer> teams = new HashSet<>();
             for (UUID id : alive) teams.add(team.get(id));
+            if (teams.size() <= 1 && allAwayInGrace()) return; // 1.6.9: 남은 팀이 모두 끊김 유예 중이면 돌아오거나 시간이 다 될 때까지 판정을 미룸
             if (teams.size() <= 1) { // 1.6.3: 이긴 팀은 먼저 탈락한 팀원까지 우승으로
                 List<UUID> win = new ArrayList<>();
                 Integer wt = alive.isEmpty() ? null : team.get(alive.iterator().next());
                 if (wt != null) for (UUID id : participants) if (wt.equals(team.get(id))) win.add(id);
                 finish(win);
             }
-        } else if (alive.size() <= 1) finish(new ArrayList<>(alive));
+        } else if (alive.size() <= 1 && !allAwayInGrace()) finish(new ArrayList<>(alive)); // 1.6.9: 남은 한 명이 끊김 유예 중이면 판정을 미룸 (돌아오면 우승, 안 돌아오면 우승자 없음)
+    }
+
+    /** 1.6.9: 살아 있는 사람이 모두 끊김 유예 중인지 (접속 중인 생존자가 없음) */
+    private boolean allAwayInGrace() {
+        if (alive.isEmpty()) return false;
+        for (UUID id : alive) if (!away.contains(id) || !graceUntil.containsKey(id)) return false;
+        return true;
     }
 
     // ===================== 종료 =====================
@@ -1436,7 +1444,13 @@ public class GameManager {
         for (Player q : help) addAssist(q.getUniqueId());
         if (hitBy != null && plugin.getConfig().getBoolean("킬로그", true))
             Bukkit.broadcastMessage("§a" + hitBy.getName() + "§f님이 §c" + p.getName() + "§f님과의 전투에서 승리하였습니다. §7(싸우다 나감)" + (help.isEmpty() ? "" : " §f(어시스트: " + String.join(", ", help.stream().map(Player::getName).toList()) + ")"));
-        if (isAlive(p) && state != State.ENDING) eliminate(p, hitBy, true); // 1.6.3: 끝난 뒤 5초 사이에 나간 우승자를 탈락이라고 알리지 않음
+        boolean fell = isAlive(p) && state != State.ENDING;
+        if (fell && hitBy != null) kr.yellowbear.yellowability.ability.Fx.noteDeath(p); // 1.6.9: 구울·시체 폭발 등은 나간 자리를 죽은 자리로
+        if (fell) eliminate(p, hitBy, true); // 1.6.3: 끝난 뒤 5초 사이에 나간 우승자를 탈락이라고 알리지 않음
+        if (fell && hitBy != null) { // 1.6.9: 싸우다 나감도 평소 처치처럼 처치 효과 (현상금 사냥꾼·대장장이·흡수 등). 나간 사람의 죽을 때 능력은 발동하지 않음
+            if (plugin.abilities().find("freyja") instanceof kr.yellowbear.yellowability.ability.Freyja fr) fr.died(p);
+            if (AbilityListener.get() != null) AbilityListener.get().killed(hitBy, p);
+        }
         if (isParticipant(p)) {
             restorePlayer(p, plugin.getConfig().getBoolean("경기후.원래인벤토리돌려주기", true));
             p.teleport(ArenaManager.safeSpawn(world));
@@ -1460,6 +1474,7 @@ public class GameManager {
             p.setFlying(false); p.setAllowFlight(false); // 1.3.1: 헤르메스 비행 중 나갔다 오면 비행이 남던 것
             for (Player q : Bukkit.getOnlinePlayers()) if (q != p) { q.showPlayer(plugin, p); p.showPlayer(plugin, q); } // 1.3.1: 허수아비 숨김이 남던 것
             Msg.all("§a" + p.getName() + " 다시 접속 §7- 이어서 게임해요.");
+            checkWinSoon(); // 1.6.9: 끊김 유예 중이라 미뤄 둔 승패 판정
             return;
         }
         boolean wasTrial = plugin.guard().isTrial(p.getUniqueId()); // 1.6.8

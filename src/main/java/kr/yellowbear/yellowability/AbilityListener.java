@@ -27,7 +27,9 @@ import org.bukkit.inventory.EquipmentSlot;
 /** 능력 발동(철괴·금괴 + 타격/좌클릭/우클릭)과 패시브 연결 */
 public class AbilityListener implements Listener {
     private final YellowAbility plugin;
-    public AbilityListener(YellowAbility plugin) { this.plugin = plugin; }
+    private static AbilityListener INSTANCE; // 1.6.9: 싸우다 나감 처치에서 처치 효과를 부르려고
+    public static AbilityListener get() { return INSTANCE; }
+    public AbilityListener(YellowAbility plugin) { this.plugin = plugin; INSTANCE = this; }
 
     @EventHandler
     public void onInteract(PlayerInteractEvent e) {
@@ -255,11 +257,13 @@ public class AbilityListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onKill(PlayerDeathEvent e) {
-        Player k = GameListener.killer(e.getEntity());
-        if (k == null || k.isDead()) return;
+    public void onKill(PlayerDeathEvent e) { killed(GameListener.killer(e.getEntity()), e.getEntity()); }
+
+    /** 처치한 사람의 처치 효과 (1.6.9: 싸우다 나가 탈락시킨 것도 여기로) */
+    public void killed(Player k, Player victim) {
+        if (k == null || k.isDead() || !k.isOnline()) return;
         Ability a = usable(k);
-        if (a != null) a.onKill(k, e.getEntity());
+        if (a != null) a.onKill(k, victim);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

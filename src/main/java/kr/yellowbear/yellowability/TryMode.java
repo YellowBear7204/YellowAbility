@@ -218,6 +218,81 @@ public class TryMode implements Listener {
         e.setCancelled(true);
     }
 
+
+    // ===== 1.6.9: 써 보는 사람이 만든 불·용암·마그마·선인장·가루눈·TNT 는 다른 사람을 다치게 하지 않음 (다른 사람이 놓은 것은 그대로) =====
+
+    private static final String TRIAL_TNT = "ya_trial_tnt";
+
+    /** 써 보는 동안 바뀐 칸 (써 보는 사람 근처에서 되돌릴 목록에 든 칸). 끝나면 되돌아가서 더는 해당 없음 */
+    private boolean trialBlock(org.bukkit.block.Block b) { RestoreManager r = plugin.restore(); return r.trial() && r.trialNear(b) && r.recorded(b); }
+
+    /** 몸이 닿은 칸(발밑 포함) 중 써 보는 동안 바뀐 칸이 있는지 */
+    private boolean touchesTrial(org.bukkit.entity.Entity v) {
+        org.bukkit.util.BoundingBox bb = v.getBoundingBox();
+        org.bukkit.World w = v.getWorld();
+        for (int x = (int) Math.floor(bb.getMinX() - 0.05); x <= (int) Math.floor(bb.getMaxX() + 0.05); x++)
+            for (int y = (int) Math.floor(bb.getMinY() - 0.2); y <= (int) Math.floor(bb.getMaxY()); y++)
+                for (int z = (int) Math.floor(bb.getMinZ() - 0.05); z <= (int) Math.floor(bb.getMaxZ() + 0.05); z++)
+                    if (trialBlock(w.getBlockAt(x, y, z))) return true;
+        return false;
+    }
+
+    private boolean otherPlayer(org.bukkit.entity.Entity v) { return v instanceof Player q && !trying(q) && !saved.isEmpty() && plugin.restore().trial(); }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onHazard(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (!otherPlayer(e.getEntity())) return;
+        boolean stop = switch (e.getCause()) {
+            case FIRE, LAVA, HOT_FLOOR, CONTACT, CAMPFIRE, FREEZE, FIRE_TICK -> touchesTrial(e.getEntity());
+            case ENTITY_EXPLOSION, BLOCK_EXPLOSION -> e instanceof org.bukkit.event.entity.EntityDamageByEntityEvent d && d.getDamager().getScoreboardTags().contains(TRIAL_TNT);
+            default -> false;
+        };
+        if (!stop) return;
+        e.setCancelled(true);
+        if (e.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.FREEZE && e.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.CONTACT) e.getEntity().setFireTicks(0);
+        else if (e.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.FREEZE) e.getEntity().setFreezeTicks(0);
+    }
+
+    /** 써 보는 사람의 불·용암·불붙은 화살로 불이 붙지 않음 */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onCombust(org.bukkit.event.entity.EntityCombustEvent e) {
+        if (!otherPlayer(e.getEntity())) return;
+        boolean stop;
+        if (e instanceof org.bukkit.event.entity.EntityCombustByEntityEvent c) {
+            org.bukkit.entity.Entity by = c.getCombuster();
+            if (by instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof org.bukkit.entity.Entity s) by = s;
+            stop = by instanceof Player q && trying(q);
+        } else if (e instanceof org.bukkit.event.entity.EntityCombustByBlockEvent b && b.getCombuster() != null) stop = trialBlock(b.getCombuster()) || touchesTrial(e.getEntity());
+        else stop = touchesTrial(e.getEntity());
+        if (stop) e.setCancelled(true);
+    }
+
+    /** 써 보는 사람이 붙인 TNT (또는 써 보는 동안 놓인 TNT) 표시 */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTnt(org.bukkit.event.entity.EntitySpawnEvent e) {
+        if (!(e.getEntity() instanceof org.bukkit.entity.TNTPrimed t) || saved.isEmpty()) return;
+        org.bukkit.entity.Entity src = t.getSource();
+        if (src instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof org.bukkit.entity.Entity s) src = s;
+        if (src instanceof Player q && trying(q) || trialBlock(t.getLocation().getBlock())) t.addScoreboardTag(TRIAL_TNT);
+    }
+
+    /** 1.6.9: 써 보는 사람의 사망 문구는 본인에게만 */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeathText(PlayerDeathEvent e) {
+        Player p = e.getEntity();
+        if (!trying(p)) return;
+        try { // Paper: 원래 문구(받는 사람 언어로 보이는 문구)를 그대로 본인에게
+            Class<?> comp = Class.forName("net.kyori.adventure.text.Component");
+            Object msg = PlayerDeathEvent.class.getMethod("deathMessage").invoke(e);
+            PlayerDeathEvent.class.getMethod("deathMessage", comp).invoke(e, new Object[]{null});
+            if (msg != null) p.getClass().getMethod("sendMessage", comp).invoke(p, msg);
+            return;
+        } catch (ReflectiveOperationException | LinkageError ignored) { } // Spigot: 아래
+        String m = e.getDeathMessage();
+        e.setDeathMessage(null);
+        if (m != null && !m.isEmpty()) p.sendMessage("§7" + m);
+    }
+
     private static ItemStack[] copy(ItemStack[] a) {
         ItemStack[] r = new ItemStack[a.length];
         for (int k = 0; k < a.length; k++) r[k] = a[k] == null ? null : a[k].clone();

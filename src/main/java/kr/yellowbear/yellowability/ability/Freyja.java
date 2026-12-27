@@ -34,8 +34,12 @@ public class Freyja extends Ability {
 
     final class Valhalla implements Listener {
         @EventHandler(priority = EventPriority.MONITOR)
-        public void onDeath(PlayerDeathEvent e) {
-            Player v = e.getEntity();
+        public void onDeath(PlayerDeathEvent e) { died(e.getEntity()); }
+    }
+
+    /** 1.6.9: 싸우다 나가 탈락한 것도 죽은 것으로 셈 */
+    public void died(Player v) {
+        {
             if (!plugin().game().running()) return;
             for (Player p : v.getWorld().getPlayers()) {
                 if (p == v || p.isDead() || !plugin().abilities().has(p, Freyja.this) || !plugin().game().canUseAbility(p)) continue;

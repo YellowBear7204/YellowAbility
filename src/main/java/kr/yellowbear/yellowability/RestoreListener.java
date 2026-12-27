@@ -70,10 +70,19 @@ public class RestoreListener implements Listener {
     public void onBurn(BlockBurnEvent e) { if (on()) r.recordWithNeighbours(e.getBlock()); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onIgnite(BlockIgniteEvent e) { if (on()) r.record(e.getBlock()); }
+    public void onIgnite(BlockIgniteEvent e) {
+        if (!on()) return;
+        if (r.trial()) { // 1.6.9: 써 보는 중에는 써 보는 사람이 붙였거나 그 사람이 만든 불·용암에서 번진 불만 (다른 사람이 붙인 불은 그 사람 것)
+            org.bukkit.entity.Entity by = e.getIgnitingEntity();
+            if (by instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof org.bukkit.entity.Entity s) by = s;
+            boolean mine = by instanceof org.bukkit.entity.Player && by(by) || e.getIgnitingBlock() != null && r.recorded(e.getIgnitingBlock());
+            if (!mine) return;
+        }
+        r.record(e.getBlock());
+    }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onFlow(BlockFromToEvent e) { if (on()) r.record(e.getToBlock()); }
+    public void onFlow(BlockFromToEvent e) { if (on() && (!r.trial() || r.recorded(e.getBlock()))) r.record(e.getToBlock()); } // 1.6.9: 써 보는 중에는 써 보는 사람이 만든 물·용암에서 흐른 것만
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onFade(BlockFadeEvent e) { if (on()) r.record(e.getBlock()); }
