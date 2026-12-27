@@ -80,6 +80,9 @@ public class RestoreManager {
     }
 
     public boolean tracking() { return tracking; }
+
+    /** 1.6.7: 월드를 저장할 때 되돌릴 목록도 바로 저장 (그 사이에 서버가 튕겨도 저장된 월드와 목록이 어긋나지 않게) */
+    public void flushNow() { if (tracking && original.size() != savedSize) { savedSize = original.size(); saveFile(); } }
     private int savedSize;
 
     /** 바뀌기 직전의 블록을 기억 (처음 한 번만) */

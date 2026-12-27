@@ -35,5 +35,5 @@ public class Gargoyle extends Ability {
     public void onDamaged(Player p, EntityDamageEvent e) { if (active(p) && e.getCause() != EntityDamageEvent.DamageCause.VOID && e.getCause() != EntityDamageEvent.DamageCause.KILL) e.setDamage(e.getDamage() * 0.2); }
 
     @Override
-    public void reset(Player p) { if (active(p)) Fx.clearFrom(p, "gargoyle"); deactivate(p); } // 1.6.6: 다른 능력이 건 묶임은 그대로
+    public void reset(Player p) { Fx.clearFrom(p, "gargoyle"); deactivate(p); } // 1.6.7: 회수 때는 active 기록이 먼저 지워져 있어서 조건 없이 가고일 것만 풂 (다른 능력이 건 묶임은 그대로)
 }

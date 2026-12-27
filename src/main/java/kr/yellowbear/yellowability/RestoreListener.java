@@ -32,6 +32,10 @@ public class RestoreListener implements Listener {
     private final RestoreManager r;
     public RestoreListener(YellowAbility plugin) { this.r = plugin.restore(); }
 
+    /** 1.6.7: 월드 저장(자동 저장·save-all) 때 되돌릴 목록도 함께 저장 */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWorldSave(org.bukkit.event.world.WorldSaveEvent e) { r.flushNow(); }
+
     private boolean on() { return r.tracking(); }
     /** 1.6.5: 경기 월드에서만 막음 (다른 월드의 엔더 상자·액자·거치대는 그대로) */
     /** 1.6.6: 써 보기 중에는 써 보는 사람이 바꾼 것만 (다른 사람이 지은 것은 되돌리지 않음) */

@@ -65,7 +65,9 @@ public class GameListener implements Listener {
     private static final Map<UUID, Hit> LAST = new HashMap<>(); // 맞은 사람 → 마지막으로 때린 플레이어
     private static final Map<UUID, Map<UUID, Long>> HITS = new HashMap<>(); // 맞은 사람 → 때린 사람마다 마지막 때 (어시스트)
     /** 1.3.1: 경기 시작 때 지난 타격 기록을 비움 (로비에서 때린 것이 처치·어시스트로 잡히지 않게) */
-    public static void clearHits() { LAST.clear(); HITS.clear(); }
+    public static void clearHits() { LAST.clear(); HITS.clear(); COMBAT.clear(); }
+    /** 1.6.7: 끊김 유예의 "싸우다 나감" 판정용. 능력으로 막혀 피해가 0이 된 타격도 넣음 (처치·어시스트는 LAST·HITS 그대로) */
+    private static final Map<UUID, Hit> COMBAT = new HashMap<>();
 
     /** 1.3.1: 채팅(다른 스레드)에서 읽는 팀 정보. 메인 스레드에서 0.5초마다 새로 만들어 바꿔 끼움 (참가자 → 팀 색, 탈락자는 "") */
     private static volatile Map<UUID, String> CHAT_TEAM = Map.of();
@@ -100,6 +102,17 @@ public class GameListener implements Listener {
         return d.hasMetadata("ya_owner") ? UUID.fromString(d.getMetadata("ya_owner").get(0).asString()) : null;
     }
 
+    /** 1.6.7: 공격이 성립하는 타격(같은 팀·무적·관전·써 보기가 아닌 것)은 능력으로 막혔어도(취소·피해 0) 싸운 것으로 기억 */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onCombat(EntityDamageByEntityEvent e) {
+        if (!(e.getEntity() instanceof Player v)) return;
+        UUID by = source(e.getDamager());
+        if (by == null || by.equals(v.getUniqueId())) return;
+        Player a = Bukkit.getPlayer(by);
+        if (a == null || !game().running() || !game().canHarm(a, v)) return;
+        COMBAT.put(v.getUniqueId(), new Hit(by, System.currentTimeMillis()));
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onRemember(EntityDamageByEntityEvent e) {
         if (!(e.getEntity() instanceof Player v)) return;
@@ -111,9 +124,9 @@ public class GameListener implements Listener {
     /** 다음 사망의 처치자로 기록 (길동무처럼 능력이 대신 죽일 때) */
     public static void credit(Player v, Player by) { LAST.put(v.getUniqueId(), new Hit(by.getUniqueId(), System.currentTimeMillis())); }
 
-    /** 1.6.6: 10초 안에 이 사람을 때린 플레이어 (없으면 null). 끊김 유예에서 "싸우다 나감" 판정 */
+    /** 1.6.6: 10초 안에 이 사람을 때린 플레이어 (없으면 null). 끊김 유예에서 "싸우다 나감" 판정. 1.6.7: 막힌 타격도 셈 */
     public static Player recentHitter(Player v) {
-        Hit h = LAST.get(v.getUniqueId());
+        Hit h = COMBAT.get(v.getUniqueId());
         Player k = h != null && System.currentTimeMillis() - h.at() <= 10_000 ? Bukkit.getPlayer(h.by()) : null;
         return k == v ? null : k;
     }
